@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <Version>0.6.0</Version>
+    <Company>MaxaSoft</Company>
+    <Product>MaxaPCStatus</Product>
+    <Copyright>© 2026 Ognyan Zdravkov (MaxaSoft), MIT</Copyright>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+</Project>

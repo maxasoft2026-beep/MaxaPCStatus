@@ -1,0 +1,140 @@
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using MaxaPCStatus.Core;
+
+namespace MaxaPCStatus.App;
+
+/// <summary>--izmeri: мери всички видове и излиза. --snimki ПАПКА: снима екраните и излиза. --ezik КОД: на този език, без да се записва. --problem ИМЕ: старт с тестов проблем. --razmer ШxВ. --samo видове,със,запетая: мери или снима само тях. --fon: тръгва само до часовника. --probvai: тръгва скрито, отбелязва, че работи, и излиза (след обновяване).</summary>
+public sealed record Options(bool Measure, string? Shots, string? Scenario, string? Size, string? Only, bool Probe, string? Language = null)
+{
+    public static Options Parse(string[] a)
+    {
+        string? Val(string n) => Array.IndexOf(a, n) is >= 0 and var i && i + 1 < a.Length ? a[i + 1] : null;
+        var s = Val("--problem");
+        return new(a.Contains("--izmeri"), Val("--snimki"), TestScenarios.All.Contains(s) ? s : null, Val("--razmer"), Val("--samo"), a.Contains("--probvai"), Val("--ezik"));
+    }
+}
+
+public sealed class Settings
+{
+    /// <summary>Един от Strings.Languages.</summary>
+    public string Language { get; set; } = "";
+    /// <summary>Какво е избрано последно в инсталатора; нов избор там сменя езика на програмата.</summary>
+    public string SetupLanguage { get; set; } = "";
+    public string View { get; set; } = "portal";
+    public string Motion { get; set; } = "auto";
+    /// <summary>bit – Мбит/с, byte – МБ/с.</summary>
+    public string NetUnit { get; set; } = "bit";
+    /// <summary>Тръгва с Windows и стои до часовника. Инсталаторът търси точно тези думи във файла.</summary>
+    public bool Tray { get; set; } = true;
+    public bool TrayHint { get; set; }
+}
+
+public static class Store
+{
+    /// <summary>Инсталирана ли е, или се пуска от папка. Само инсталираната се обновява сама.</summary>
+    public static bool Installed { get; } = File.Exists(Path.Combine(AppContext.BaseDirectory, "unins000.exe"));
+    /// <summary>Пусната от папка, програмата пази всичко до себе си, за да се маха само с изтриване на папката.</summary>
+    public static string Dir { get; } = Environment.GetEnvironmentVariable("MAXAPCSTATUS_DATA") is { Length: > 0 } d ? d
+        : Installed ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MaxaPCStatus")
+        : Path.Combine(AppContext.BaseDirectory, "danni");
+    public static Version Version { get; } = UpdatePackage.ParseVersion(typeof(Store).Assembly.GetName().Version!.ToString(3))!;
+    static string FilePath => Path.Combine(Dir, "nastroyki.json");
+
+    public static Settings Load()
+    {
+        var s = Read();
+        if (SetupLanguage() is { } l && l != s.SetupLanguage) { s.Language = s.SetupLanguage = l; Save(s); }
+        if (!Strings.Languages.ContainsKey(s.Language)) s.Language = Strings.Default;
+        Strings.Use(s.Language);
+        return s;
+    }
+
+    static Settings Read()
+    {
+        try { return JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new(); }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return new(); }
+    }
+
+    static string? SetupLanguage()
+    {
+        try { return File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "language.txt")).Trim() is var l && Strings.Languages.ContainsKey(l) ? l : null; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    public static void Save(Settings s)
+    {
+        try { Directory.CreateDirectory(Dir); File.WriteAllText(FilePath, JsonSerializer.Serialize(s)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+}
+
+/// <summary>Връзките към сайта. Отварят се в браузъра само при натискане.</summary>
+public static class Links
+{
+    // Езиците на сайта; останалите отиват на английската страница.
+    static readonly string[] Site = ["en", "de", "fr", "es", "it", "pt", "nl", "pl", "cs", "hu", "ro", "ru", "el", "tr"];
+    public static string Donate(string language)
+    {
+        string l = language.Split('-')[0];
+        return $"https://maxasoft.app/{(l == "bg" ? "" : (Site.Contains(l) ? l : "en") + "/")}windows/{UpdatePackage.App.ToLowerInvariant()}/#donate";
+    }
+
+    public static void Open(string url)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true })?.Dispose(); }
+        catch (System.ComponentModel.Win32Exception e) { MainWindow.Log("Link: " + e.Message); }
+    }
+}
+
+/// <summary>Надписите за частта извън уеб екрана – от същия файл с преводи.</summary>
+public static class Strings
+{
+    public const string Default = "en";
+    /// <summary>Код и име на езика на самия език, в реда на менюто.</summary>
+    public static IReadOnlyDictionary<string, string> Languages { get; } = Load("langs");
+    static readonly Dictionary<string, string> English = Load(Default);
+    static Dictionary<string, string> _map = English;
+
+    static Dictionary<string, string> Load(string file)
+    {
+        try { return JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "www", "i18n", file + ".json"))) ?? []; }
+        catch (Exception e) when (e is IOException or JsonException) { return []; }
+    }
+    public static void Use(string language) => _map = language == Default ? English : Load(language);
+    public static string Text(string key) => _map.GetValueOrDefault(key) ?? English.GetValueOrDefault(key, key);
+}
+
+public static class Program
+{
+    [STAThread]
+    public static void Main(string[] args)
+    {
+        if (args is ["--mrezha", var pipe]) { Environment.ExitCode = NetHelper.Run(pipe); return; }
+        if (args is ["--spri", var action, var list]) { Environment.ExitCode = (int)ProcessHelper.RunElevatedPart(action, list); return; }
+        bool normal = args.Length == 0 || args is [Tray.Background];
+        // Само един прозорец: второто пускане показва вече отворения.
+        using var one = normal ? SingleInstance.Take(show: args.Length == 0) : null;
+        if (normal && one is null) return;
+        var updater = new Updater(Path.Combine(Store.Dir, "obnovyavane"), AppContext.BaseDirectory.TrimEnd('\\'), Store.Version, MainWindow.Log, Environment.GetEnvironmentVariable("MAXAPCSTATUS_VERSIONS_URL"));
+        if (Store.Installed && normal && updater.FindPending() && updater.Apply(reopen: string.Join(' ', args))) return;
+        var app = new Application { ShutdownMode = normal ? ShutdownMode.OnExplicitShutdown : ShutdownMode.OnMainWindowClose };
+        app.DispatcherUnhandledException += (_, e) =>
+        {
+            MainWindow.Log(e.Exception.ToString());
+            if (normal) MessageBox.Show(Strings.Text("err.general") + "\n\n" + e.Exception.Message, "MaxaPCStatus", MessageBoxButton.OK, MessageBoxImage.Error);
+            e.Handled = true;
+            app.Shutdown(1);
+        };
+        if (!normal)
+        {
+            var (opt, set) = (Options.Parse(args), Store.Load());
+            if (opt.Language is { } l && Strings.Languages.ContainsKey(l)) Strings.Use(set.Language = l);
+            app.Run(new MainWindow(opt, updater, set));
+            return;
+        }
+        using var tray = new Tray(app, updater, one!, open: args.Length == 0);
+        app.Run();
+    }
+}

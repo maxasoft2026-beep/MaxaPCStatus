@@ -1,0 +1,141 @@
+﻿; Инсталатор на MaxaPCStatus (Inno Setup 6/7). Прави го build.mjs. Само за потребителя, без администраторски права –
+; затова тихото обновяване не пита нищо. Пази копие от себе си за връщане назад.
+#ifndef AppVersion
+  #define AppVersion "0.0.0"
+#endif
+#ifndef DistDir
+  #define DistDir "..\dist\MaxaPCStatus"
+#endif
+
+[Setup]
+AppId={{2629FC6F-0966-4D95-84B6-25352A1D0943}
+AppName=MaxaPCStatus
+AppVersion={#AppVersion}
+AppVerName=MaxaPCStatus {#AppVersion}
+AppPublisher=MaxaSoft
+AppPublisherURL=https://maxasoft.app
+VersionInfoVersion={#AppVersion}
+VersionInfoDescription=MaxaPCStatus Setup
+VersionInfoCopyright=© 2026 Ognyan Zdravkov (MaxaSoft), MIT
+DefaultDirName={localappdata}\Programs\MaxaPCStatus
+DisableProgramGroupPage=yes
+DisableDirPage=yes
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0
+OutputBaseFilename=MaxaPCStatus-Setup-{#AppVersion}
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+ShowLanguageDialog=yes
+LanguageDetectionMethod=none
+CloseApplications=force
+RestartApplications=no
+SetupIconFile=..\src\MaxaPCStatus.App\app.ico
+UninstallDisplayIcon={app}\MaxaPCStatus.exe
+UninstallDisplayName=MaxaPCStatus
+#ifdef Sign
+SignTool=certum
+SignedUninstaller=yes
+#endif
+
+[Languages]
+; Английският е пръв и по подразбиране; избраният тук език става езикът на програмата (language.txt).
+; Редовете и текстовете ги прави build.mjs от www\i18n.
+#include LangFile
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+
+[Files]
+; Програмата е първа: ако е отворена и не може да се затвори, инсталирането спира, преди да е променило нещо.
+Source: "{#DistDir}\MaxaPCStatus.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#DistDir}\MaxaPCStatus*.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#DistDir}\*"; DestDir: "{app}"; Excludes: "*.pdb,\danni\*"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "THIRD-PARTY.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{srcexe}"; DestDir: "{app}\update"; DestName: "MaxaPCStatus-Setup-{#AppVersion}.exe"; Flags: external ignoreversion
+
+[Icons]
+Name: "{autoprograms}\MaxaPCStatus"; Filename: "{app}\MaxaPCStatus.exe"
+Name: "{autodesktop}\MaxaPCStatus"; Filename: "{app}\MaxaPCStatus.exe"; Tasks: desktopicon
+
+[Registry]
+; Тръгва с Windows, освен ако потребителят го е изключил от „Настройки“.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "MaxaPCStatus"; ValueData: """{app}\MaxaPCStatus.exe"" --fon"; Flags: uninsdeletevalue; Check: WantsTray
+
+[Run]
+Filename: "{app}\MaxaPCStatus.exe"; Description: "{cm:StartApp}"; Flags: postinstall nowait skipifsilent
+
+[UninstallDelete]
+Type: files; Name: "{app}\language.txt"
+Type: filesandordirs; Name: "{localappdata}\MaxaPCStatus"
+
+[Code]
+// Старите копия за връщане се махат чак след успешно инсталиране.
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  R: TFindRec;
+  D, L: String;
+begin
+  if CurStep <> ssPostInstall then Exit;
+  L := ActiveLanguage;
+  StringChangeEx(L, '_', '-', True);
+  SaveStringToFile(ExpandConstant('{app}\language.txt'), AnsiString(L), False);
+  D := ExpandConstant('{app}\update\');
+  if FindFirst(D + 'MaxaPCStatus-Setup-*.exe', R) then
+  try
+    repeat
+      if CompareText(R.Name, 'MaxaPCStatus-Setup-{#AppVersion}.exe') <> 0 then DeleteFile(D + R.Name);
+    until not FindNext(R);
+  finally
+    FindClose(R);
+  end;
+end;
+
+function WantsTray: Boolean;
+var
+  S: AnsiString;
+begin
+  Result := not (LoadStringFromFile(ExpandConstant('{localappdata}\MaxaPCStatus\nastroyki.json'), S) and (Pos('"Tray":false', String(S)) > 0));
+end;
+
+function HasDesktopRuntime10: Boolean;
+var
+  R: TFindRec;
+begin
+  Result := False;
+  if FindFirst(ExpandConstant('{commonpf64}\dotnet\shared\Microsoft.WindowsDesktop.App\10.*'), R) then
+  try
+    repeat
+      if R.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0 then Result := True;
+    until Result or not FindNext(R);
+  finally
+    FindClose(R);
+  end;
+end;
+
+function HasWebView2: Boolean;
+var
+  V, K: String;
+begin
+  K := '\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
+  Result := (RegQueryStringValue(HKLM32, 'SOFTWARE' + K, 'pv', V) or RegQueryStringValue(HKCU, 'Software' + K, 'pv', V)) and (V <> '') and (V <> '0.0.0.0');
+end;
+
+function Ask(const Message, Url: String): Boolean;
+var
+  Code: Integer;
+begin
+  Result := False;
+  if SuppressibleMsgBox(CustomMessage(Message), mbConfirmation, MB_YESNO, IDNO) = IDYES then
+    ShellExec('open', Url, '', '', SW_SHOWNORMAL, ewNoWait, Code);
+end;
+
+function InitializeSetup: Boolean;
+begin
+  Result := True;
+  if not HasDesktopRuntime10 then Result := Ask('NeedDotNet', 'https://dotnet.microsoft.com/download/dotnet/10.0')
+  else if not HasWebView2 then Result := Ask('NeedWebView', 'https://developer.microsoft.com/microsoft-edge/webview2/');
+end;

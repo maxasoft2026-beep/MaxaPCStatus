@@ -1,0 +1,321 @@
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+using MaxaPCStatus.Core;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.Wpf;
+
+namespace MaxaPCStatus.App;
+
+public sealed class MainWindow : Window
+{
+    const string Host = "maxapcstatus.example";
+    static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
+    };
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(nint h, int attr, ref int v, int size);
+
+    readonly Options _opt;
+    readonly Updater _updater;
+    readonly Settings _settings;
+    /// <summary>Потребителят е сменил настройка.</summary>
+    public event Action? SettingsChanged;
+    readonly WebView2 _web = new() { DefaultBackgroundColor = System.Drawing.Color.FromArgb(3, 5, 18) };
+    readonly Sensors _sensors = new();
+    readonly ProcessSampler _procs = new();
+    readonly NetMeter _net = new(pipe => Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "--mrezha " + pipe) { UseShellExecute = true, Verb = "runas" })?.Dispose(), Log);
+    readonly SemaphoreSlim _gate = new(1, 1);
+    readonly System.Threading.Timer _timer;
+    string? _scenario;
+    volatile string _page = "home";
+    volatile bool _awake;
+    (long Cpu, long At) _mark;
+    TaskCompletionSource<JsonElement>? _shown, _woke;
+
+    public MainWindow(Options opt, Updater updater, Settings settings)
+    {
+        _opt = opt;
+        _updater = updater;
+        _settings = settings;
+        _scenario = opt.Scenario;
+        Title = Strings.Text("app.title");
+        Background = new SolidColorBrush(Color.FromRgb(3, 5, 18));
+        var area = SystemParameters.WorkArea;
+        Width = Math.Min(1360, area.Width);
+        Height = Math.Min(820, area.Height);
+        MinWidth = 420; MinHeight = 480;
+        if (opt.Size?.Split('x') is [var w, var h] && int.TryParse(w, out int pw) && int.TryParse(h, out int ph)) { Width = pw; Height = ph; }
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        if (opt.Probe) { ShowInTaskbar = false; ShowActivated = false; WindowStartupLocation = WindowStartupLocation.Manual; Left = Top = -32000; }
+        Content = _web;
+        _timer = new(_ => Tick());
+        SourceInitialized += (_, _) => { int on = 1; DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 20, ref on, 4); };
+        Loaded += async (_, _) => await StartAsync();
+        StateChanged += async (_, _) => await VisibilityAsync(WindowState != WindowState.Minimized);
+        Closed += (_, _) => { _awake = false; _timer.Dispose(); _gate.Wait(2000); _net.Dispose(); _web.Dispose(); _sensors.Dispose(); };
+    }
+
+    async Task StartAsync()
+    {
+        try
+        {
+            var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Store.Dir, "webview"));
+            for (int i = 0; ; i++)
+                try { await _web.EnsureCoreWebView2Async(env); break; }
+                // Папката още се държи от предишно пускане, което не е затворило докрай.
+                catch (COMException e) when (e.HResult == unchecked((int)0x800700AA) && i < 8) { await Task.Delay(1000); }
+        }
+        catch (WebView2RuntimeNotFoundException)
+        {
+            if (!_opt.Probe) MessageBox.Show(Strings.Text("err.webview"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            Close();
+            return;
+        }
+        var core = _web.CoreWebView2;
+        core.SetVirtualHostNameToFolderMapping(Host, Path.Combine(AppContext.BaseDirectory, "www"), CoreWebView2HostResourceAccessKind.Deny);
+        core.Settings.AreDefaultContextMenusEnabled = false;
+        core.Settings.IsStatusBarEnabled = false;
+        core.Settings.IsZoomControlEnabled = false;
+        core.Settings.AreBrowserAcceleratorKeysEnabled = false;
+        core.NavigationStarting += (_, e) => e.Cancel = !e.Uri.StartsWith($"https://{Host}/", StringComparison.Ordinal);
+        core.NewWindowRequested += (_, e) => e.Handled = true;
+        core.WebMessageReceived += (_, e) => OnMessage(e.WebMessageAsJson);
+        core.ProcessFailed += (_, e) =>
+        {
+            Log($"ProcessFailed {e.ProcessFailedKind} {e.Reason}");
+            if (e.ProcessFailedKind != CoreWebView2ProcessFailedKind.BrowserProcessExited) return;
+            _awake = false;
+            _timer.Change(Timeout.Infinite, Timeout.Infinite);
+            if (_opt is { Measure: false, Shots: null, Probe: false }) MessageBox.Show(Strings.Text("err.browser"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            Application.Current.Shutdown(1);
+        };
+        core.Navigate($"https://{Host}/index.html");
+    }
+
+    /// <summary>Отваря страница от менюто; ако екранът още се зарежда, започва направо с нея.</summary>
+    public void ShowPage(string page) { _page = page; Send(new { type = "page", page }); }
+
+    void Send(object o)
+    {
+        if (_web.CoreWebView2 is { } c) c.PostWebMessageAsJson(JsonSerializer.Serialize(o, Json));
+    }
+
+    async void OnMessage(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var m = doc.RootElement;
+        switch (m.GetProperty("type").GetString())
+        {
+            case "ready":
+                Send(new { type = "init", settings = _settings, version = Store.Version.ToString(), installed = Store.Installed, service = HardwareReading.CurrentService, scenarios = TestScenarios.All, languages = Strings.Languages, page = _page, auto = _opt.Measure || _opt.Shots != null });
+                _awake = true;
+                await PrimeAsync();
+                _timer.Change(400, 1000);
+                if (_opt.Shots is { } dir) await ShotsAsync(dir);
+                else if (_opt.Probe) await ProbeAsync();
+                if (_opt.Measure) { await Task.Delay(1500); Send(new { type = "measure", only = _opt.Only?.Split(',') }); }
+                break;
+            case "page": _page = m.GetProperty("page").GetString() ?? "home"; _ = Task.Run(Tick); break;
+            case "settings":
+                _settings.View = m.GetProperty("view").GetString() ?? _settings.View;
+                _settings.Motion = m.GetProperty("motion").GetString() ?? _settings.Motion;
+                _settings.NetUnit = m.GetProperty("netUnit").GetString() == "byte" ? "byte" : "bit";
+                _settings.Tray = m.GetProperty("tray").GetBoolean();
+                Store.Save(_settings);
+                SettingsChanged?.Invoke();
+                break;
+            case "language":
+                if (m.GetProperty("id").GetString() is not { } lang || !Strings.Languages.ContainsKey(lang)) break;
+                Strings.Use(_settings.Language = lang);
+                Store.Save(_settings);
+                Title = Strings.Text("app.title");
+                SettingsChanged?.Invoke();
+                _web.CoreWebView2.Reload(); // екранът се зарежда наново на новия език и пак праща „ready“
+                break;
+            case "donate": Links.Open(Links.Donate(_settings.Language)); break;
+            case "stop": await StopAsync(m.Clone()); break;
+            case "update": Send(new { type = "update", result = await _updater.CheckAsync(byHand: true), version = _updater.Ready?.Version }); break;
+            case "hwInstall": Send(new { type = "hw", ok = await InstallServiceAsync() }); break;
+            case "netStart": await _net.RunAsync(TimeSpan.FromSeconds(20)); break;
+            case "scenario":
+                var id = m.GetProperty("id").GetString();
+                _scenario = TestScenarios.All.Contains(id) ? id : null;
+                _ = Task.Run(Tick);
+                break;
+            case "mBegin": _mark = (_procs.Tree(Environment.ProcessId).Cpu, Stopwatch.GetTimestamp()); break;
+            case "mEnd": Send(Usage()); break;
+            case "report": await ReportAsync(m.Clone()); break;
+            case "shown": _shown?.TrySetResult(m.Clone()); break;
+            case "woke": _woke?.TrySetResult(m.Clone()); break;
+            case "log": Log(m.GetProperty("text").GetString() ?? ""); break;
+        }
+    }
+
+    /// <summary>Спира или забавя програма. Процесите се търсят наново по име и време на пускане, а не се вярва само на номерата от екрана.</summary>
+    async Task StopAsync(JsonElement m)
+    {
+        string name = m.GetProperty("name").GetString() ?? "", id = m.GetProperty("action").GetString() ?? "";
+        if (!Enum.TryParse<StopAction>(id, true, out var action)) return;
+        var list = _procs.Pick(name, m.GetProperty("pids").EnumerateArray().Select(x => x.GetInt32()));
+        var r = list is null ? StopResult.Guarded : list.Count == 0 ? StopResult.Gone
+            : m.GetProperty("admin").GetBoolean() ? await ProcessHelper.AskAdminAsync(action, list)
+            : await Task.Run(() => ProcessControl.Run(action, list));
+        Send(new { type = "stopped", action = id, name, pids = m.GetProperty("pids"), result = r });
+        _ = Task.Run(Tick);
+    }
+
+    /// <summary>Услугата и драйверът се инсталират отделно, защото само за тях Windows иска администратор.</summary>
+    static async Task<bool> InstallServiceAsync()
+    {
+        try
+        {
+            var setup = Path.Combine(AppContext.BaseDirectory, "usluga", "MaxaPCStatus-Service-Setup.exe");
+            using var p = Process.Start(new ProcessStartInfo(setup, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART") { UseShellExecute = true, Verb = "runas" });
+            if (p is null) return false;
+            await p.WaitForExitAsync();
+            if (p.ExitCode != 0) Log($"Service setup: exit code {p.ExitCode}");
+            return p.ExitCode == 0;
+        }
+        catch (System.ComponentModel.Win32Exception e) { Log("Service setup: " + e.Message); return false; }
+    }
+
+    /// <summary>Проба след обновяване: екранът се зарежда скрито и чак тогава версията се приема за добра.</summary>
+    async Task ProbeAsync()
+    {
+        await Task.Delay(1000);
+        _shown = new();
+        Send(new { type = "show", view = "neon", page = "home" });
+        try { await _shown.Task.WaitAsync(TimeSpan.FromSeconds(40)); _updater.MarkStarted(); }
+        catch (TimeoutException) { Log("Probe: no screen"); }
+        Close();
+    }
+
+    object Usage()
+    {
+        var (cpu, mem, count) = _procs.Tree(Environment.ProcessId);
+        double sec = Stopwatch.GetElapsedTime(_mark.At).TotalSeconds;
+        return new { type = "usage", cpu = (cpu - _mark.Cpu) / 1e7 / sec / Environment.ProcessorCount * 100, mem, count };
+    }
+
+    /// <summary>Първо четене, от което се смята разликата. Минава през същия ключ като Tick – списъкът не се чете от две места наведнъж.</summary>
+    async Task PrimeAsync()
+    {
+        await _gate.WaitAsync();
+        try { await Task.Run(() => { _sensors.Read(); _procs.Sample(); }); }
+        finally { _gate.Release(); }
+    }
+
+    void Tick()
+    {
+        if (!_awake || !_gate.Wait(0)) return;
+        try
+        {
+            var rows = _procs.Sample();
+            if (_net.Rates is { } rates) rows = WithNet(rows, rates);
+            if (_page != "processes")
+            {
+                var all = rows.GroupBy(p => p.Name).Select(g => new ProcessRow(g.Key, g.First().Exe, 0, g.Count(), g.Sum(x => x.Cpu), g.Sum(x => x.Memory), g.Sum(x => x.Io), false, g.Sum(x => x.NetDown), g.Sum(x => x.NetUp))).ToList();
+                // Началният екран показва само първите по процесор, памет или мрежа.
+                rows = [.. all.OrderByDescending(p => p.Cpu).Take(8).Union(all.OrderByDescending(p => p.Memory).Take(8)).Union(all.Where(p => p.NetDown + p.NetUp > 0).OrderByDescending(p => p.NetDown + p.NetUp).Take(8))];
+            }
+            var sc = _scenario;
+            var snap = Evaluator.Build(TestScenarios.Apply(_sensors.Read(), sc), rows, sc);
+            Dispatcher.BeginInvoke(() => { if (_awake) Send(new { type = "data", snap, net = _net.State }); });
+        }
+        catch (Exception e) when (e is InvalidOperationException or IOException) { Log(e.ToString()); }
+        finally { _gate.Release(); }
+    }
+
+    static List<ProcessRow> WithNet(List<ProcessRow> rows, IReadOnlyDictionary<int, (double Down, double Up)> rates)
+    {
+        var known = rows.Select(r => r.Pid).ToHashSet();
+        var list = rows.Select(r => rates.TryGetValue(r.Pid, out var v) ? r with { NetDown = v.Down, NetUp = v.Up } : r).ToList();
+        // Процеси, които са се затворили между двете четения.
+        var gone = rates.Where(p => !known.Contains(p.Key)).ToList();
+        if (gone.Sum(p => p.Value.Down + p.Value.Up) > 0)
+            list.Add(new(Strings.Text("net.other"), "", 0, gone.Count, 0, 0, 0, true, gone.Sum(p => p.Value.Down), gone.Sum(p => p.Value.Up)));
+        return list;
+    }
+
+    /// <summary>Минимизиран прозорец: спира рисуването, спира измерванията и приспива браузърната част.</summary>
+    async Task VisibilityAsync(bool on)
+    {
+        if (_web.CoreWebView2 is not { } core || on == _awake) return;
+        _awake = on;
+        _net.Pause(!on);
+        if (on)
+        {
+            _web.Visibility = Visibility.Visible;
+            Send(new { type = "visible", on = true });
+            await PrimeAsync();
+            _timer.Change(300, 1000);
+            return;
+        }
+        _timer.Change(Timeout.Infinite, Timeout.Infinite);
+        Send(new { type = "visible", on = false });
+        await Task.Delay(150);
+        if (_awake) return;
+        _web.Visibility = Visibility.Hidden;
+        try { await core.TrySuspendAsync(); }
+        catch (Exception e) when (e is COMException or InvalidOperationException) { Log("Suspend: " + e.Message); }
+    }
+
+    async Task ReportAsync(JsonElement m)
+    {
+        // Последен ред: минимизиран прозорец.
+        var old = WindowState;
+        WindowState = WindowState.Minimized;
+        await Task.Delay(3000);
+        _mark = (_procs.Tree(Environment.ProcessId).Cpu, Stopwatch.GetTimestamp());
+        await Task.Delay(6000);
+        var u = JsonSerializer.SerializeToElement(Usage(), Json);
+        _woke = new();
+        WindowState = old;
+        var woke = await _woke.Task.WaitAsync(TimeSpan.FromSeconds(20));
+        var dir = Path.Combine(Store.Dir, "izmervaniya");
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, $"{Environment.MachineName}_{DateTime.Now:yyyy-MM-dd_HHmmss}.json");
+        await File.WriteAllTextAsync(path, JsonSerializer.Serialize(new
+        {
+            computer = Environment.MachineName, date = DateTime.Now, gpu = m.GetProperty("gpu"), size = m.GetProperty("size"), rows = m.GetProperty("rows"),
+            minimized = new { cpu = u.GetProperty("cpu"), mem = u.GetProperty("mem"), frames = woke.GetProperty("frames") },
+        }, new JsonSerializerOptions(Json) { WriteIndented = true }), Encoding.UTF8);
+        Send(new { type = "reported", path, minimized = new { cpu = u.GetProperty("cpu"), mem = u.GetProperty("mem"), frames = woke.GetProperty("frames") } });
+        if (_opt.Measure) Close();
+    }
+
+    async Task ShotsAsync(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        await Task.Delay(1500);
+        string[] views = ["neon", "reactor", "eye", "cosmos", "portal", "tunnel", "ocean", "manta", "nautilus", "whale"];
+        foreach (var v in _opt.Only?.Split(',') ?? views) await Shot(v, "home", v);
+        if (_opt.Only is null) foreach (var p in new[] { "processes", "settings", "help" }) await Shot("neon", p, "page_" + p);
+        Close();
+
+        async Task Shot(string view, string page, string name)
+        {
+            _shown = new();
+            Send(new { type = "show", view, page });
+            await _shown.Task.WaitAsync(TimeSpan.FromSeconds(60));
+            await Task.Delay(2600);
+            await using var f = File.Create(Path.Combine(dir, name + ".png"));
+            await _web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, f);
+        }
+    }
+
+    internal static void Log(string s)
+    {
+        try { Directory.CreateDirectory(Store.Dir); File.AppendAllText(Path.Combine(Store.Dir, "dnevnik.txt"), $"{DateTime.Now:s} {s}\n"); }
+        catch (IOException) { }
+    }
+}

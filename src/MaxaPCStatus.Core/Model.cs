@@ -1,0 +1,63 @@
+namespace MaxaPCStatus.Core;
+
+/// <summary>Състояние на елемент. Unknown никога не значи „наред“.</summary>
+public enum RingState { Ok, Hot, Broken, Unknown }
+
+/// <summary>Текст за превод: ключ от i18n и стойности за него. Core никога не съдържа готови надписи.</summary>
+public sealed record Msg(string Key, Dictionary<string, object>? Args = null);
+
+public sealed record Ring(string Id, double? Value, RingState State, Msg Sub, Msg? Badge = null);
+
+/// <summary>Проблем: заглавие (key) и съвет (key + ".advice"). Severity – по-голямото е по-важно. Notice – само обръща внимание, елементът остава цял.</summary>
+public sealed record Problem(string Ring, int Severity, string Key, Dictionary<string, object>? Args = null, bool Notice = false);
+
+public sealed record DriveState(string Name, string Label, long Total, long Free, bool Virtual, int Disk = -1)
+{
+    public double UsedPercent => Total <= 0 ? 0 : 100.0 * (Total - Free) / Total;
+}
+
+/// <summary>Health: 0 здрав, 1 предупреждение, 2 повреден, всичко друго – не се знае. Number е номерът в Windows, -1 – не се знае.</summary>
+public sealed record PhysicalDisk(string Name, int Health, long Size, string Kind, int Number = -1, bool Internal = false, bool InPool = false, bool Nvme = false);
+
+public sealed record ProcessRow(string Name, string Exe, int Pid, int Count, double Cpu, long Memory, double Io, bool Protected, double NetDown = 0, double NetUp = 0, bool Slow = false);
+
+/// <summary>Суровите измервания. null = не може да се провери.</summary>
+public sealed record Readings
+{
+    public double? Cpu { get; init; }
+    public int Threads { get; init; }
+    public bool CpuSustained { get; init; }
+    public long MemTotal { get; init; }
+    public long MemUsed { get; init; }
+    public double? Gpu { get; init; }
+    public IReadOnlyList<DriveState> Drives { get; init; } = [];
+    public IReadOnlyList<PhysicalDisk>? Disks { get; init; }
+    /// <summary>Томове, чието огледало изглежда разделено.</summary>
+    public IReadOnlyList<string> SplitMirrors { get; init; } = [];
+    /// <summary>Вътрешни дискове без буква.</summary>
+    public IReadOnlyList<string> UnusedDisks { get; init; } = [];
+    /// <summary>Само дисковете, чиято температура може да се прочете.</summary>
+    public IReadOnlyList<DiskTemp> DiskTemps { get; init; } = [];
+    public double? NetBitsPerSecond { get; init; }
+    public double NetLinkBits { get; init; }
+    public bool? NetConnected { get; init; }
+    // Следващите идват от услугата; без нея остават null.
+    public double? CpuTemp { get; init; }
+    /// <summary>Горещ е поне 15 секунди. Кратък връх при натоварване е нормален.</summary>
+    public bool CpuTempSustained { get; init; }
+    public double? GpuTemp { get; init; }
+    public IReadOnlyList<FanReading> Fans { get; init; } = [];
+    /// <summary>Версията на услугата; null, ако не работи.</summary>
+    public int? Service { get; init; }
+    public bool ServiceDriver { get; init; }
+    public bool? CpuFanStopped { get; init; }
+    public int? RaidFailedDisks { get; init; }
+}
+
+public sealed record Snapshot(
+    IReadOnlyList<Ring> Rings,
+    IReadOnlyList<Problem> Problems,
+    IReadOnlyList<string> Unknown,
+    IReadOnlyList<ProcessRow> Processes,
+    Readings Raw,
+    string? TestScenario);

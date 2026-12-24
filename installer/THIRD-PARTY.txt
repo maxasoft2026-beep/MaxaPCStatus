@@ -1,0 +1,21 @@
+MaxaPCStatus itself is under the MIT licence (LICENSE). It is distributed together with these components, all unmodified:
+
+In the program
+- Microsoft.Web.WebView2 1.0.4443.33 - Copyright (C) Microsoft Corporation, full licence text in
+  licenses\Microsoft.Web.WebView2.txt.
+- Microsoft.Diagnostics.Tracing.TraceEvent 4.0.2, Microsoft.Diagnostics.NETCore.Client, Microsoft.Extensions.* and
+  System.* - Copyright (c) Microsoft Corporation / .NET Foundation, MIT licence.
+
+In the optional temperature service
+- LibreHardwareMonitorLib 0.9.6 - Mozilla Public License 2.0
+  Source: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
+- BlackSharp.Core 1.0.7, DiskInfoToolkit 1.1.2, RAMSPDToolkit-NDD 1.4.2 - Mozilla Public License 2.0
+  Source: https://github.com/Blacktempel
+- HidSharp 2.6.4 - Copyright 2010-2025 James F. Bellinger, Apache License 2.0,
+  full notice in licenses\HidSharp.txt
+  https://www.apache.org/licenses/LICENSE-2.0
+- Mono.Posix.NETStandard 1.0.0 - MIT licence
+  Mozilla Public License 2.0: https://www.mozilla.org/MPL/2.0/
+- PawnIO 2.2.0 - GNU GPL 2 with an exception for programs that use it. The official installer is run unchanged.
+  Site and source: https://pawnio.eu  https://github.com/namazso/PawnIO
+  PawnIO stays installed when the service is removed, because other programs may use it. Remove it from "Installed apps".

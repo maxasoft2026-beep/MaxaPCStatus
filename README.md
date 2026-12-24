@@ -1,0 +1,65 @@
+# MaxaPCStatus
+
+**English** · [Български](#български)
+
+Free, open-source Windows program that shows the health and load of your computer on one screen, says in plain words what is wrong and lets you stop programs that slow it down.
+
+- **Licence:** MIT · **Publisher:** MaxaSoft · signed with a Certum Open Source Code Signing certificate
+- **Website:** https://maxasoft.app/en/windows/maxapcstatus/
+- **Requires:** Windows 10 / 11 (64-bit), [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64), Microsoft Edge WebView2
+
+## Features
+
+- **One screen** – processor, memory, graphics card, drives, RAID and network. What cannot be checked is grey, never “everything is fine”.
+- **Problems in plain words** – what is wrong and what to do: a failing, overheating, full or unused drive, a split Windows mirror, an overheating processor.
+- **Who is using it** – which programs load the processor, take the memory or use the network (the network by program needs administrator permission).
+- **Stop a program** – close it normally, force it to stop, or lower its priority. The program is matched by name and start time, not only by number. Processes that Windows, the antivirus or virtual machines need are protected.
+- **Temperatures** – graphics card and NVMe drives directly; processor, fans and ordinary drives through an optional service.
+- **Ten views**, from a light neon to animated 3D scenes. Nothing is drawn or measured while the window is minimized or only the icon next to the clock is visible.
+- **21 languages** – the language chosen in the installer becomes the language of the program.
+- **Quiet automatic updates** – one small check a day; only a file signed by MaxaSoft is installed, with automatic return to the previous version if the new one does not start.
+
+## The temperature driver
+
+Windows has no built-in way to read the processor temperature. The optional service (Settings → “Temperatures and fans” → “Turn on”) uses [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) and the signed open-source driver [PawnIO](https://pawnio.eu). Windows asks for administrator permission once, and again if a later version changes the service.
+
+- **FACEIT anti-cheat blocks this driver.** Do not turn the service on if you play games that use FACEIT.
+- PawnIO stays when the service is removed, because other programs may use it. Remove it from “Installed apps”.
+- Without the service everything else works.
+
+## Windows SmartScreen
+
+The program is new, so SmartScreen may not know it yet and may show a warning although the installer is signed. Check that the publisher is “Open Source Developer OGNYAN GEORGIEV ZDRAVKOV” and choose “More info” → “Run anyway”. The SHA-256 of the installer is on the website.
+
+## Privacy
+
+No telemetry and no account. Once a day the program asks maxasoft.app for a new version and sends only its name and version. The network measurement counts bytes and never looks at their contents.
+
+## Known limits
+
+- It does not watch the computer or warn about problems while its window is closed.
+- A healthy mirror and hardware RAID cannot be recognised yet and are shown in grey.
+- On many laptops the fans are not visible.
+
+## How it is built
+
+- `src/MaxaPCStatus.Core` – reading the data, deciding what is a problem, stopping processes, updates.
+- `src/MaxaPCStatus.App` – the window (WPF with WebView2); the screen is in `www`, the texts in `www/i18n`.
+- `src/MaxaPCStatus.Service` – the optional temperature service. It only reads.
+- `node build.mjs` – tests, program and installer (.NET 10 SDK, Node.js, Inno Setup 6 or 7). The last step signs the update file and needs the private key of MaxaSoft, which is not in this repository.
+
+Third-party components: [installer/THIRD-PARTY.txt](installer/THIRD-PARTY.txt).
+
+---
+
+## Български
+
+Безплатна програма за Windows с отворен код, която показва здравето и натоварването на компютъра на един екран, казва с прости думи какво не е наред и спира програмите, които го бавят.
+
+- **Лиценз:** MIT · **Издател:** MaxaSoft · подписана със сертификат Certum Open Source Code Signing
+- **Сайт:** https://maxasoft.app/windows/maxapcstatus/
+- **Спиране на програма** – нормално, принудително или с намален приоритет. Процесите, без които Windows, антивирусът и виртуалните машини не могат, са защитени.
+- **Температури** – за процесора, вентилаторите и обикновените дискове се включва услуга с драйвера PawnIO. **Защитата FACEIT блокира този драйвер**, затова не я включвайте, ако играете игри с FACEIT.
+- **SmartScreen** – програмата е нова и Windows може да покаже предупреждение. Проверете издателя „Open Source Developer OGNYAN GEORGIEV ZDRAVKOV“ и изберете „Повече информация“ → „Изпълни въпреки това“.
+- **Поверителност** – без телеметрия и без регистрация. При проверката за обновление се изпращат само името и версията.
+- Програмата не следи компютъра и не предупреждава, докато прозорецът ѝ е затворен.

@@ -1,0 +1,467 @@
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using MaxaPCStatus.Core;
+using Xunit;
+
+public class EvaluatorTests
+{
+    static readonly Readings Normal = new()
+    {
+        Cpu = 20, Threads = 8, MemTotal = 1000, MemUsed = 500, Disks = [new("A", 0, 1, "SSD")],
+        Drives = [new("C:", "", 1000, 400, false)], NetBitsPerSecond = 10, NetLinkBits = 100, NetConnected = true,
+    };
+    static Snapshot Run(Readings r) => Evaluator.Build(r, []);
+    static Ring Get(Snapshot s, string id) => s.Rings.Single(r => r.Id == id);
+
+    [Fact] public void NoProblemsButUnknownIsReported()
+    {
+        var s = Run(Normal);
+        Assert.Empty(s.Problems);
+        Assert.Equal(["gpu", "cpuTemp", "fans", "raid"], s.Unknown);
+        Assert.Equal(RingState.Unknown, Get(s, "raid").State);
+        Assert.Equal("cannotCheck", Get(s, "gpu").Sub.Key);
+    }
+
+    [Fact] public void HighLoadIsHotNotBroken()
+    {
+        var s = Run(TestScenarios.Apply(Normal, "load"));
+        Assert.Empty(s.Problems);
+        Assert.Equal(RingState.Hot, Get(s, "cpu").State);
+        Assert.Equal(RingState.Hot, Get(s, "mem").State);
+    }
+
+    [Theory]
+    [InlineData("split", "raid", "p.raidSplit")]
+    [InlineData("raid", "raid", "p.raid")] [InlineData("diskBad", "disk", "p.diskBad")] [InlineData("fan", "cpu", "p.fan")]
+    [InlineData("temp", "cpu", "p.temp")] [InlineData("diskFull", "disk", "p.diskFull")] [InlineData("diskTemp", "disk", "p.diskTemp")]
+    public void ScenarioBreaksItsRing(string scenario, string ring, string key)
+    {
+        var s = Run(TestScenarios.Apply(Normal, scenario));
+        Assert.Equal(key, Assert.Single(s.Problems).Key);
+        Assert.Equal(RingState.Broken, Get(s, ring).State);
+        Assert.Single(s.Rings, r => r.State == RingState.Broken);
+    }
+
+    [Fact] public void MostSeriousIsFirst()
+    {
+        var s = Run(TestScenarios.Apply(Normal, "many"));
+        Assert.Equal(["p.diskBad", "p.raid", "p.fan"], s.Problems.Select(p => p.Key));
+    }
+
+    [Fact] public void VirtualFullDriveIsIgnored() =>
+        Assert.Empty(Run(Normal with { Drives = [new("V:", "", 100, 0, true), new("C:", "", 100, 50, false)] }).Problems);
+
+    [Fact] public void UnknownDiskHealthIsNotHealthy() =>
+        Assert.Contains("diskHealth", Run(Normal with { Disks = [new("A", 5, 1, "")] }).Unknown);
+
+    [Fact] public void GpuSumsProcessesPerEngine() =>
+        Assert.Equal(50, GpuCounter.Busiest([
+            ("pid_1_luid_0x0_0x1_phys_0_eng_0_engtype_3D", 20), ("pid_2_luid_0x0_0x1_phys_0_eng_0_engtype_3D", 30),
+            ("pid_1_luid_0x0_0x1_phys_0_eng_1_engtype_Copy", 40)]));
+
+    [Fact] public void RealSensorsWork()
+    {
+        using var s = new Sensors();
+        s.Read(); Thread.Sleep(300);
+        var r = s.Read();
+        Assert.InRange(r.Cpu!.Value, 0, 100);
+        Assert.True(r.MemUsed > 0 && r.MemUsed < r.MemTotal);
+        Assert.NotEmpty(r.Drives);
+        var p = new ProcessSampler();
+        p.Sample(); Thread.Sleep(300);
+        var rows = p.Sample();
+        Assert.Contains(rows, x => x.Pid == Environment.ProcessId && x.Memory > 0);
+        Assert.InRange(rows.Sum(x => x.Cpu), 0, 130);
+    }
+}
+
+public class DiskLayoutTests
+{
+    const long TB2 = 2_000_381_018_112;
+    static PhysicalDisk D(int n, bool inside = true, bool pool = false) => new("D" + n, 0, 2_000_398_934_016, "HDD", n, inside, pool);
+    static VolumeState V(string? l, uint s, params int[] d) => new(l, s, TB2, d);
+
+    // Точно както е на сървъра с разделеното огледало (24.12.2026).
+    [Fact] public void SplitMirrorIsFoundOnceAndNotAlsoAsUnused()
+    {
+        VolumeState[] v = [V("C:", 1, 2), V("E:", 0xEAFB3763, 0), V(null, 0xEAFB3763, 1)];
+        PhysicalDisk[] d = [D(0), D(1), D(2)];
+        Assert.Equal(["E:"], DiskLayout.SplitMirrors(v, d));
+        Assert.Empty(DiskLayout.Unused(v, d));
+    }
+
+    [Fact] public void WorkingMirrorIsQuiet()
+    {
+        VolumeState[] v = [new("E:", 7, 2 * TB2, [0, 1])];
+        Assert.Empty(DiskLayout.SplitMirrors(v, [D(0), D(1)]));
+        Assert.Empty(DiskLayout.Unused(v, [D(0), D(1)]));
+    }
+
+    [Fact] public void OrdinaryDisksExternalCloneAndMissingSerialAreNotMirrors()
+    {
+        Assert.Empty(DiskLayout.SplitMirrors([V("D:", 1, 0), V("E:", 2, 1)], [D(0), D(1)]));
+        Assert.Empty(DiskLayout.SplitMirrors([V("D:", 1, 0), V("E:", 1, 1)], [D(0), D(1, inside: false)]));
+        Assert.Empty(DiskLayout.SplitMirrors([V("D:", 0, 0), V("E:", 0, 1)], [D(0), D(1)]));
+        Assert.Empty(DiskLayout.SplitMirrors([V("D:", 1, 0), V("E:", 1, 0)], [D(0)]));
+    }
+
+    [Fact] public void UnusedIsOnlyInternalAndOutsideAPool()
+    {
+        VolumeState[] v = [V("C:", 1, 0), V(null, 2, 1)];
+        Assert.Equal(["D1"], DiskLayout.Unused(v, [D(0), D(1), D(2, inside: false), D(3, pool: true)]));
+        Assert.Empty(DiskLayout.Unused(null, [D(0), D(1)]));
+    }
+
+    [Fact] public void UnusedIsANoticeAndNothingIsBroken()
+    {
+        var s = Evaluator.Build(TestScenarios.Apply(new Readings(), "unused"), []);
+        Assert.True(Assert.Single(s.Problems).Notice);
+        Assert.DoesNotContain(s.Rings, r => r.State == RingState.Broken);
+    }
+
+    [Fact] public void RealVolumesAreRead()
+    {
+        var v = DiskLayout.Read();
+        Assert.NotNull(v);
+        Assert.Contains(v, x => x.Letter == Path.GetPathRoot(Environment.SystemDirectory)!.TrimEnd('\\') && x is { Serial: not 0, Disks.Count: > 0 });
+        Assert.Contains(Sensors.ReadDisks(), d => d is { Internal: true, Number: >= 0 });
+    }
+}
+
+public class DiskTemperatureTests
+{
+    static byte[] Health(byte warning, int main, params int[] sensors)
+    {
+        var b = new byte[512];
+        b[0] = warning;
+        BitConverter.TryWriteBytes(b.AsSpan(1), (ushort)(main + 273));
+        for (int i = 0; i < sensors.Length; i++) BitConverter.TryWriteBytes(b.AsSpan(200 + i * 2), (ushort)(sensors[i] + 273));
+        return b;
+    }
+
+    [Fact] public void ReadsKelvinAndOnlyRealSensors()
+    {
+        var t = DiskTemperature.Parse(Health(0, 61, 61, 76), 0, "A", 81)!;
+        Assert.Equal(61, t.Celsius);
+        Assert.Equal([61, 76], t.Sensors);
+        Assert.False(t.Hot);
+    }
+
+    [Fact] public void HotByItsOwnLimitOrItsOwnWarning()
+    {
+        Assert.True(DiskTemperature.Parse(Health(0, 81), 0, "A", 81)!.Hot);
+        Assert.False(DiskTemperature.Parse(Health(0, 95), 0, "A", null)!.Hot);
+        Assert.True(DiskTemperature.Parse(Health(2, 60), 0, "A", null)!.Hot);
+        Assert.False(DiskTemperature.Parse(Health(4, 60), 0, "A", null)!.Hot);
+    }
+
+    [Fact] public void EmptyOrShortReportIsUnknown()
+    {
+        Assert.Null(DiskTemperature.Parse(new byte[512], 0, "A", 81));
+        Assert.Null(DiskTemperature.Parse(new byte[10], 0, "A", 81));
+    }
+
+    [Fact] public void UnknownSaysExactlyWhatIsMissing()
+    {
+        PhysicalDisk nvme = new("A", 0, 1, "SSD", 0, true, false, true), hdd = new("B", 0, 1, "HDD", 1, true);
+        var r = new Readings { Disks = [nvme], DiskTemps = [new(0, "A", 50, [], null, false)], Drives = [new("C:", "", 100, 50, false, 0)] };
+        Assert.Contains("cpuTemp", Evaluator.Build(r, []).Unknown);
+        Assert.Contains("temps", Evaluator.Build(r with { Disks = [nvme, hdd] }, []).Unknown);
+        Assert.Contains("diskTemps", Evaluator.Build(r with { Disks = [nvme, hdd], CpuTemp = 50 }, []).Unknown);
+        Assert.Equal("sub.diskTemp", Evaluator.Build(r, []).Rings.Single(x => x.Id == "disk").Sub.Key);
+        Assert.Equal("sub.disk", Evaluator.Build(r with { DiskTemps = [] }, []).Rings.Single(x => x.Id == "disk").Sub.Key);
+    }
+
+    [Fact] public void RealNvmeDisksAnswer()
+    {
+        foreach (var d in Sensors.ReadDisks().Where(d => d.Nvme && d.Number >= 0))
+            Assert.InRange(DiskTemperature.Read(d.Number, d.Name, DiskTemperature.ReadLimit(d.Number))!.Celsius, 5, 110);
+    }
+}
+
+public class HardwareTests
+{
+    static readonly PhysicalDisk Hdd = new("B", 0, 1, "HDD", 1, true);
+
+    [Fact] public void PicksTheMainCpuSensor()
+    {
+        Assert.Equal(62.5, HardwareReading.PickCpu([("Core #1", 70f), ("Core (Tctl/Tdie)", 62.5f)]));
+        Assert.Equal(70, HardwareReading.PickCpu([("Core #1", 70f), ("Core #2", 60f), ("Core #1 Distance to TjMax", 90f)]));
+        Assert.Null(HardwareReading.PickCpu([("Core (Tctl/Tdie)", 0f), ("CPU Package", null)]));
+    }
+
+    [Fact] public void ServiceDisksFillOnlyTheMissingOnes()
+    {
+        DiskTemp own = new(0, "A", 50, [50], 81, false);
+        var all = DiskTemperature.Merge([own], [new(0, 44), new(1, 60), new(9, 30)], [Hdd]);
+        Assert.Equal([0, 1], all.Select(t => t.Number));
+        Assert.Equal(50, all[0].Celsius);
+        Assert.True(all[1].Hot);
+        Assert.False(DiskTemperature.Merge([], [new(1, 59)], [Hdd])[0].Hot);
+    }
+
+    [Fact] public void ShortCpuPeakIsNotAProblem()
+    {
+        var r = new Readings { CpuTemp = 96 };
+        Assert.DoesNotContain(Evaluator.FindProblems(r), p => p.Key == "p.temp");
+        Assert.Contains(Evaluator.FindProblems(r with { CpuTempSustained = true }), p => p.Key == "p.temp");
+        Assert.DoesNotContain("fans", Evaluator.Build(r with { Fans = [new("CPU Fan", 900)] }, []).Unknown);
+    }
+
+    [Fact] public async Task LinkReadsAndForgetsWhenTheServiceStops()
+    {
+        string name = "MaxaPCStatus.Test." + Guid.NewGuid().ToString("N");
+        using var link = new HardwareLink(name);
+        Assert.Null(link.Latest);
+        async Task<bool> Until(Func<HardwareReading?, bool> ok) { for (int i = 0; i < 100; i++) { if (ok(link.Latest)) return true; await Task.Delay(100); } return false; }
+        await using (var p = new System.IO.Pipes.NamedPipeServerStream(name, System.IO.Pipes.PipeDirection.Out, 1, System.IO.Pipes.PipeTransmissionMode.Byte, System.IO.Pipes.PipeOptions.Asynchronous))
+        {
+            await p.WaitForConnectionAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            await p.WriteAsync(System.Text.Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(new HardwareReading(1, true, 61, null, [], [new(1, 34)]), HardwareReading.Json) + "\n"));
+            Assert.True(await Until(r => r is { CpuTemp: 61, Driver: true, Disks: [{ Celsius: 34 }] }));
+        }
+        Assert.True(await Until(r => r is null));
+    }
+
+    [Fact] public void UpdateReopensTheWayItWas()
+    {
+        var u = new Updater(@"C:\x", @"C:\y", new(0, 5, 0), _ => { });
+        Assert.Contains("-ArgumentList '--fon'", u.Script("s.exe", "0.6.0", null, "--fon"));
+        Assert.EndsWith("Start-Process -FilePath $exe", u.Script("s.exe", "0.6.0", null, "").TrimEnd());
+        Assert.DoesNotContain("--fon", u.Script("s.exe", "0.6.0", null, null));
+    }
+}
+
+public class NetworkTests
+{
+    static byte[] Event(int pid, int size, params byte[] remote) => [.. BitConverter.GetBytes(pid), .. BitConverter.GetBytes(size), .. remote, .. new byte[32]];
+
+    [Fact] public void CountsDownAndUpPerProcess()
+    {
+        var c = new NetCounter();
+        c.Add(11, Event(7, 1000, 8, 8, 8, 8)); c.Add(43, Event(7, 500, 8, 8, 8, 8)); c.Add(10, Event(7, 200, 8, 8, 8, 8));
+        c.Add(27, Event(9, 400, [0x20, 1, .. new byte[13], 1])); c.Add(58, Event(9, 40, [0x20, 1, .. new byte[13], 1]));
+        var r = c.Take(2);
+        Assert.Equal([750, 100], r[7]);
+        Assert.Equal([200, 20], r[9]);
+        Assert.Empty(c.Take(1));
+    }
+
+    [Fact] public void IgnoresLoopbackOtherEventsAndShortData()
+    {
+        var c = new NetCounter();
+        c.Add(10, Event(7, 100, 127, 0, 0, 1)); c.Add(26, Event(7, 100, [.. new byte[15], 1]));
+        c.Add(12, Event(7, 100, 8, 8, 8, 8)); c.Add(14, Event(7, 100, 8, 8, 8, 8)); c.Add(11, [1, 0, 0]);
+        Assert.Empty(c.Take(1));
+    }
+
+    [Fact] public async Task MeterReadsHelperPausesAndNoticesItsEnd()
+    {
+        byte got = 0;
+        using var m = new NetMeter(name => _ = Task.Run(async () =>
+        {
+            await using var p = new System.IO.Pipes.NamedPipeClientStream(".", name, System.IO.Pipes.PipeDirection.InOut, System.IO.Pipes.PipeOptions.Asynchronous);
+            await p.ConnectAsync(5000);
+            await p.WriteAsync("{\"7\":[750,100]}\n"u8.ToArray());
+            var b = new byte[1];
+            await p.ReadExactlyAsync(b);
+            got = b[0];
+        }));
+        Assert.Null(m.Rates);
+        var run = m.RunAsync(TimeSpan.FromSeconds(5));
+        for (int i = 0; i < 50 && m.State != NetState.On; i++) await Task.Delay(50);
+        Assert.Equal((750, 100), m.Rates![7]);
+        m.Pause(true);
+        await run.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal((byte)'p', got);
+        Assert.Equal(NetState.Failed, m.State);
+    }
+
+    [Fact] public async Task RefusedPermissionIsDenied()
+    {
+        using var m = new NetMeter(_ => throw new System.ComponentModel.Win32Exception(1223));
+        await m.RunAsync(TimeSpan.FromSeconds(1));
+        Assert.Equal(NetState.Denied, m.State);
+    }
+
+    [Fact] public async Task HelperWithoutRightsFailsCleanly()
+    {
+        if (Environment.IsPrivilegedProcess) return;
+        string said = "";
+        using var m = new NetMeter(name => _ = Task.Run(() => NetHelper.Run(name)), s => said += s);
+        await m.RunAsync(TimeSpan.FromSeconds(8));
+        Assert.Equal(NetState.Failed, m.State);
+        Assert.Contains("NetHelper", said);
+    }
+}
+
+public class UpdateTests
+{
+    static (byte[] File, UpdateSignature Sig, string Pub) Make(string version = "9.0.0")
+    {
+        using var key = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+        byte[] f = [1, 2, 3];
+        return (f, UpdatePackage.Sign(f, version, key), Convert.ToBase64String(key.ExportSubjectPublicKeyInfo()));
+    }
+
+    [Fact] public void OnlyOurUnchangedFileIsAccepted()
+    {
+        var (f, s, pub) = Make();
+        Assert.Null(UpdatePackage.Check(f, s, [pub]));
+        Assert.NotNull(UpdatePackage.Check([1, 2, 4], s, [pub]));
+        Assert.NotNull(UpdatePackage.Check([], s, [pub]));
+        Assert.NotNull(UpdatePackage.Check(f, null, [pub]));
+        Assert.NotNull(UpdatePackage.Check(f, s, UpdatePackage.TrustedKeys));
+        Assert.NotNull(UpdatePackage.Check(f, s with { Version = "9.0.1" }, [pub]));
+        Assert.NotNull(UpdatePackage.Check(f, s with { Product = "MaxaBackup" }, [pub]));
+        Assert.NotNull(UpdatePackage.Check(f, s with { Signature = "???" }, [pub]));
+    }
+
+    [Theory]
+    [InlineData("0.4.0", "https://x/y.exe", true)] [InlineData("0.3.0", "https://x/y.exe", false)] [InlineData("0.2.9", "https://x/y.exe", false)]
+    [InlineData("0.4.0", "http://x/y.exe", false)] [InlineData("abc", "https://x/y.exe", false)]
+    public void OnlyNewerOverHttps(string v, string url, bool ok) =>
+        Assert.Equal(ok, Updater.Parse("{\"apps\":{\"MaxaPCStatus\":{\"version\":\"" + v + "\",\"url\":\"" + url + "\",\"sha256\":\"\",\"size\":1}}}", new(0, 3, 0)) != null);
+
+    [Fact] public void OtherProgramsAreIgnored() => Assert.Null(Updater.Parse("""{"apps":{"MaxaScan":{"version":"9.0.0","url":"https://x"}}}""", new(0, 3, 0)));
+
+    [Fact] public void ChecksOnceADayAndDoesNotRepeatAFailedVersion()
+    {
+        var now = DateTime.UtcNow;
+        Assert.True(Updater.Due(new(), now));
+        Assert.False(Updater.Due(new() { CheckedUtc = now.AddHours(-19) }, now));
+        Assert.True(Updater.Due(new() { CheckedUtc = now.AddHours(-21) }, now));
+        Assert.True(Updater.TriedLately(new() { TriedVersion = "1.0.0", TriedUtc = now.AddDays(-1) }, "1.0.0", now));
+        Assert.False(Updater.TriedLately(new() { TriedVersion = "1.0.0", TriedUtc = now.AddDays(-1) }, "1.0.1", now));
+    }
+}
+
+/// <summary>Само върху процеси, които самият тест е пуснал.</summary>
+public class ProcessControlTests
+{
+    static (System.Diagnostics.Process P, ProcessKey Key) Start()
+    {
+        var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ping.exe", "-n 60 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true })!;
+        return (p, new(p.Id, p.StartTime.ToFileTimeUtc()));
+    }
+
+    [Fact] public void ForceStopsOnlyTheSameProcess()
+    {
+        var (p, key) = Start();
+        using (p)
+            try
+            {
+                Assert.Equal(StopResult.Gone, ProcessControl.Run(StopAction.Force, [key with { Created = key.Created - 1 }]));
+                Assert.False(p.HasExited);
+                Assert.Equal(StopResult.NoWindow, ProcessControl.Run(StopAction.Gentle, [key]));
+                Assert.False(p.HasExited);
+                Assert.Equal(StopResult.Done, ProcessControl.Run(StopAction.Slow, [key]));
+                Assert.Equal(System.Diagnostics.ProcessPriorityClass.BelowNormal, p.PriorityClass);
+                Assert.True(new ProcessSampler().Sample().Single(x => x.Pid == p.Id).Slow);
+                Assert.Equal(StopResult.Done, ProcessControl.Run(StopAction.Normal, [key]));
+                p.Refresh();
+                Assert.Equal(System.Diagnostics.ProcessPriorityClass.Normal, p.PriorityClass);
+                Assert.Equal(StopResult.Done, ProcessControl.Run(StopAction.Force, [key]));
+                Assert.True(p.WaitForExit(3000));
+                Assert.Equal(StopResult.Gone, ProcessControl.Run(StopAction.Force, [key]));
+            }
+            finally { if (!p.HasExited) p.Kill(); }
+    }
+
+    // Пробва се само „обичаен приоритет“: дори защитата да не работи, нищо не се разваля.
+    [Fact] public void ProtectedProcessKeepsTheWholeGroupUntouched()
+    {
+        var (p, key) = Start();
+        using (p)
+            try
+            {
+                p.PriorityClass = System.Diagnostics.ProcessPriorityClass.BelowNormal;
+                using var me = System.Diagnostics.Process.GetCurrentProcess();
+                Assert.Equal(StopResult.Guarded, ProcessControl.Run(StopAction.Normal, [key, new(me.Id, me.StartTime.ToFileTimeUtc())]));
+                Assert.Equal(StopResult.Guarded, ProcessControl.Run(StopAction.Normal, [key, new(4, 0)]));
+                p.Refresh();
+                Assert.Equal(System.Diagnostics.ProcessPriorityClass.BelowNormal, p.PriorityClass);
+            }
+            finally { p.Kill(); }
+    }
+
+    [Fact] public void PickMatchesNameAndRefusesProtected()
+    {
+        var s = new ProcessSampler();
+        var rows = s.Sample();
+        var guard = rows.First(r => r.Exe == "svchost.exe");
+        Assert.Null(s.Pick(guard.Name, [guard.Pid]));
+        Assert.True(rows.Single(r => r.Pid == Environment.ProcessId).Protected);
+        var free = rows.First(r => !r.Protected);
+        Assert.Equal([free.Pid], s.Pick(free.Name, [free.Pid, free.Pid])!.Select(x => x.Pid));
+        Assert.Empty(s.Pick(free.Name + "?", [free.Pid])!);
+        Assert.Contains("explorer.exe", new[] { "explorer.exe", "vmwp.exe", "lsass.exe" }.Where(ProcessSampler.IsProtected));
+    }
+
+    [Theory] [InlineData("Force", "x")] [InlineData("Nope", "1:2")] [InlineData("Force", "1:2:3")] [InlineData("7", "1:2")]
+    public void HelperRefusesBadArguments(string action, string list) => Assert.Equal(StopResult.Failed, ProcessHelper.RunElevatedPart(action, list));
+
+    [Fact] public void ArgumentsReadBack() => Assert.Equal("--spri Force 5:6,7:8", ProcessHelper.Arguments(StopAction.Force, [new(5, 6), new(7, 8)]));
+}
+
+public class TextTests
+{
+    static string Root([CallerFilePath] string f = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(f)!, "..", ".."));
+
+    [Fact] public void EveryKeyInCodeHasText()
+    {
+        using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Root(), "src/MaxaPCStatus.App/www/i18n/bg.json")));
+        var have = doc.RootElement.EnumerateObject().Select(p => p.Name).ToHashSet();
+        var need = new HashSet<string>();
+        foreach (var (f, src) in Sources())
+            foreach (Match m in Regex.Matches(src, """\b(?:T|new Msg|Text)\(\s*['"]([\w.]+)['"]\s*[,)]""")) need.Add(m.Groups[1].Value);
+        foreach (Match m in Regex.Matches(File.ReadAllText(Path.Combine(Root(), "src/MaxaPCStatus.App/www/index.html")), "data-t=\"([\\w.]+)\"")) need.Add(m.Groups[1].Value);
+        foreach (var k in new[] { "raid", "raidSplit", "diskUnused", "diskTemp", "fan", "temp", "diskBad", "diskWarn", "diskFull" }) { need.Add($"p.{k}"); need.Add($"p.{k}.advice"); if (k != "diskUnused") need.Add($"p.{k}.badge"); }
+        foreach (var k in new[] { "cpu", "mem", "gpu", "disk", "raid", "net" }) need.Add($"ring.{k}");
+        foreach (var k in new[] { "gpu", "temps", "cpuTemp", "diskTemps", "fans", "raid", "diskHealth" }) need.Add($"unknown.{k}");
+        foreach (var k in new[] { "mem", "net" }) need.Add($"top.{k}");
+        foreach (var k in new[] { "bit", "byte" }) need.Add($"unit.name.{k}");
+        foreach (var k in new[] { "ask", "wait", "denied", "failed", "start", "retry", "up", "down", "other" }) need.Add($"net.{k}");
+        foreach (var k in Enum.GetNames<StopAction>().Select(JsonNamingPolicy.CamelCase.ConvertName)) { need.Add($"stop.{k}"); need.Add($"stop.{k}Tip"); need.Add($"stop.done.{k}"); }
+        foreach (var k in Enum.GetValues<StopResult>().Except([StopResult.Done, StopResult.NeedsAdmin])) need.Add("stop.r." + JsonNamingPolicy.CamelCase.ConvertName(k.ToString()));
+        foreach (var k in TestScenarios.All) need.Add($"test.{k}");
+        foreach (var k in new[] { "neon", "reactor", "eye", "cosmos", "portal", "tunnel", "ocean", "manta", "nautilus", "whale" }) need.Add($"view.{k}");
+        Assert.Empty(need.Except(have));
+    }
+
+    static Dictionary<string, string> Lang(string l) => JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(Root(), $"src/MaxaPCStatus.App/www/i18n/{l}.json")))!;
+
+    [Fact] public void EveryLanguageIsComplete()
+    {
+        var langs = Lang("langs");
+        Assert.Equal(21, langs.Count);
+        Assert.Equal("en", langs.Keys.First());
+        Assert.DoesNotContain("uk", langs.Keys);
+        var en = Lang("en");
+        static string Marks(string s) => string.Join(' ', Regex.Matches(s, @"\{\w+\}").Select(m => m.Value).Order());
+        foreach (var l in langs.Keys)
+        {
+            var t = Lang(l);
+            Assert.True(en.Keys.ToHashSet().SetEquals(t.Keys), l + ": " + string.Join(' ', en.Keys.Except(t.Keys).Concat(t.Keys.Except(en.Keys))));
+            foreach (var (k, v) in en)
+            {
+                Assert.True(Marks(v) == Marks(t[k]), $"{l} {k}");
+                Assert.True(v.Length == 0 == (t[k].Trim().Length == 0), $"{l} {k}");
+            }
+        }
+    }
+
+    [Fact] public void NoVisibleTextOutsideTranslations()
+    {
+        foreach (var (f, src) in Sources())
+        {
+            var code = Regex.Replace(Regex.Replace(src, @"/\*.*?\*/", "", RegexOptions.Singleline), @"//.*", "");
+            Assert.False(Regex.IsMatch(code, "[А-Яа-я]"), f);
+        }
+    }
+
+    static IEnumerable<(string, string)> Sources() => new[] { "*.cs", "*.js", "*.glsl" }
+        .SelectMany(p => Directory.EnumerateFiles(Path.Combine(Root(), "src"), p, SearchOption.AllDirectories))
+        .Where(f => !Regex.IsMatch(f, @"[\\/](obj|bin)[\\/]")).Select(f => (f, File.ReadAllText(f)));
+}
