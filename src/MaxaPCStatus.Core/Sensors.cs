@@ -13,6 +13,7 @@ public sealed class Sensors : IDisposable
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     static extern nint CreateFileW(string name, uint access, uint share, nint sec, uint disp, uint flags, nint tmpl);
     [DllImport("kernel32.dll")] static extern bool CloseHandle(nint h);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern int QueryDosDeviceW(string name, [Out] char[] target, int len);
     [DllImport("kernel32.dll")]
     static extern bool DeviceIoControl(nint h, uint code, byte[] inBuf, int inLen, byte[] outBuf, int outLen, out int ret, nint ov);
 
@@ -138,10 +139,21 @@ public sealed class Sensors : IDisposable
         try
         {
             var o = new byte[1024];
-            if (!DeviceIoControl(h, 0x2D1400, new byte[12], 12, o, o.Length, out int n, 0) || n < 32) return true;
+            if (!DeviceIoControl(h, 0x2D1400, new byte[12], 12, o, o.Length, out int n, 0) || n < 32) return !IsWindowsVolume(Target(drive));
             return BitConverter.ToInt32(o, 28) is 14 or 15;
         }
         finally { CloseHandle(h); }
+    }
+
+    /// <summary>Динамичните дискове (огледала на Windows и том, останал от огледало) не отговарят на въпроса за вида си, но са истински.</summary>
+    public static bool IsWindowsVolume(string target) =>
+        target.StartsWith(@"\Device\HarddiskVolume", StringComparison.OrdinalIgnoreCase) || target.StartsWith(@"\Device\HarddiskDmVolumes\", StringComparison.OrdinalIgnoreCase);
+
+    static string Target(string drive)
+    {
+        var t = new char[1024];
+        int n = QueryDosDeviceW(drive, t, t.Length);
+        return n > 0 ? new string(t, 0, n).Split('\0')[0] : "";
     }
 
     /// <summary>Здравето на дисковете се чете бавно, затова е на заден план и веднъж на пет минути.</summary>

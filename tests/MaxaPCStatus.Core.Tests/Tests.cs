@@ -14,6 +14,14 @@ public class EvaluatorTests
     static Snapshot Run(Readings r) => Evaluator.Build(r, []);
     static Ring Get(Snapshot s, string id) => s.Rings.Single(r => r.Id == id);
 
+    [Theory]
+    [InlineData(@"\Device\HarddiskVolume8", true)]
+    [InlineData(@"\Device\HarddiskDmVolumes\PcDg0\Volume1", true)]
+    [InlineData(@"\Device\Volume{042dcf0d-1a8b-3c45-87b7-1a3469d2a54b}", false)]
+    [InlineData(@"\Device\VeraCryptVolumeX", false)]
+    [InlineData("", false)]
+    public void DynamicDisksAreRealDrives(string target, bool real) => Assert.Equal(real, Sensors.IsWindowsVolume(target));
+
     [Fact] public void NoProblemsButUnknownIsReported()
     {
         var s = Run(Normal);
