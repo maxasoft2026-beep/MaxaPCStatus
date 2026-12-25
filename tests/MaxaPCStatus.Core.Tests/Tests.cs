@@ -178,6 +178,53 @@ public class DiskLayoutTests
     }
 }
 
+public class DiskLifeTests
+{
+    static byte[] Smart(params (int Id, int Now, uint Raw)[] a)
+    {
+        var b = new byte[512];
+        for (int i = 0; i < a.Length; i++) { int at = 2 + i * 12; b[at] = (byte)a[i].Id; b[at + 3] = (byte)a[i].Now; BitConverter.TryWriteBytes(b.AsSpan(at + 5), a[i].Raw); }
+        return b;
+    }
+
+    // Истинските отчети на дисковете, с които е проверено.
+    [Fact] public void RealDisks()
+    {
+        Assert.Equal(new DiskLife(1, 95, 20516, 0), DiskLife.FromSmart(Smart((5, 100, 0), (9, 95, 20516), (177, 95, 85)), 1, "Samsung SSD 860 EVO 250GB", true));
+        Assert.Equal(new DiskLife(0, 91, 21224, null), DiskLife.FromSmart(Smart((9, 100, 21224), (231, 100, 91)), 0, "SPCC Solid State Disk", true));
+        Assert.Equal(new DiskLife(0, null, 34197, 0), DiskLife.FromSmart(Smart((5, 100, 0), (9, 61, 34197), (231, 50, 50)), 0, "ST2000DM008-2UB102", false));
+    }
+
+    [Fact] public void UnsureIsUnknownNotHealthy()
+    {
+        Assert.Null(DiskLife.FromSmart(Smart((9, 100, 5), (231, 100, 3)), 0, "NEW SSD", true)!.Left);
+        Assert.Null(DiskLife.FromSmart(Smart((9, 100, 5)), 0, "Samsung SSD", true)!.Left);
+        Assert.Null(DiskLife.FromSmart(new byte[512], 0, "A", true));
+        Assert.Null(DiskLife.FromSmart(new byte[10], 0, "A", true));
+        Assert.Null(DiskLife.FromNvme(new byte[512], 0));
+    }
+
+    [Fact] public void Nvme()
+    {
+        var b = new byte[512]; b[1] = 60; b[2] = 1; b[5] = 4; b[128] = 200;
+        Assert.Equal(new DiskLife(0, 96, 200, null), DiskLife.FromNvme(b, 0));
+        b[5] = 130;
+        Assert.Equal(0, DiskLife.FromNvme(b, 0)!.Left);
+    }
+
+    [Fact] public void WornDiskIsAProblemOnItsOwnCard()
+    {
+        var r = new Readings { Disks = [new("A", 0, 100_000_000_000, "SSD", 0, true), new("B", 0, 100_000_000_000, "SSD", 1, true)], DiskLives = [new(0, 11, 1, 0), new(1, 10, 1, 0)] };
+        var s = Evaluator.Build(r, []);
+        Assert.Equal(1, Assert.Single(s.Problems, p => p.Key == "p.diskWorn").Disk);
+        Assert.Equal([RingState.Ok, RingState.Broken], s.DiskCards.Select(c => c.State));
+        Assert.Equal(11, s.DiskCards[0].Life!.Left);
+    }
+
+    [Fact] public void OldServiceWithoutLivesStillReads() =>
+        Assert.Null(System.Text.Json.JsonSerializer.Deserialize<HardwareReading>("{\"service\":1,\"driver\":true,\"fans\":[],\"disks\":[]}", HardwareReading.Json)!.Lives);
+}
+
 public class DiskTemperatureTests
 {
     static byte[] Health(byte warning, int main, params int[] sensors)

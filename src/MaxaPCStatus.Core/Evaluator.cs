@@ -5,6 +5,8 @@ public static class Evaluator
 {
     public const double HotPercent = 90;
     public const double FullPercent = 97;
+    /// <summary>От колко процента оставащ ресурс надолу дискът се смята за износен.</summary>
+    public const int WornPercent = 10;
     public const double CpuTempCritical = 95;
 
     public static Snapshot Build(Readings r, IReadOnlyList<ProcessRow> processes, string? scenario = null)
@@ -58,7 +60,7 @@ public static class Evaluator
         double? full = total > 0 ? 100.0 * (total - free) / total : null;
         bool broken = problems.Any(p => !p.Notice && (p.Disk >= 0 ? p.Disk == d.Number : p.Key is "p.raidSplit" or "p.raidLost" or "p.diskFull" && on.Any(v => Equals(p.Args?.GetValueOrDefault("d"), v.Name))));
         return new DiskCard(d.Number, d.Name, d.Kind, d.Size, [.. on.Select(v => v.Name)], full, free, r.DiskTemps.FirstOrDefault(t => t.Number == d.Number)?.Celsius, d.Health,
-            broken ? RingState.Broken : d.Health is < 0 or > 2 ? RingState.Unknown : on.Any(v => v.UsedPercent >= HotPercent) ? RingState.Hot : RingState.Ok, d.Internal);
+            broken ? RingState.Broken : d.Health is < 0 or > 2 ? RingState.Unknown : on.Any(v => v.UsedPercent >= HotPercent) ? RingState.Hot : RingState.Ok, d.Internal, r.DiskLives.FirstOrDefault(l => l.Number == d.Number));
     })];
 
     public static List<Problem> FindProblems(Readings r)
@@ -73,6 +75,8 @@ public static class Evaluator
             else if (d.Health == 1) list.Add(new("disk", 80, "p.diskWarn", A(("name", d.Name)), Disk: d.Number));
         }
         foreach (var t in r.DiskTemps.Where(t => t.Hot)) list.Add(new("disk", 82, "p.diskTemp", A(("name", t.Name), ("t", t.Celsius)), Disk: t.Number));
+        foreach (var l in r.DiskLives.Where(l => l.Left <= WornPercent))
+            list.Add(new("disk", 72, "p.diskWorn", A(("name", r.Disks?.FirstOrDefault(d => d.Number == l.Number)?.Name ?? ""), ("n", l.Left!.Value)), Disk: l.Number));
         foreach (var d in r.SplitMirrors) list.Add(new("raid", 75, "p.raidSplit", A(("d", d))));
         foreach (var d in r.LostMirrors) list.Add(new("raid", 78, "p.raidLost", A(("d", d))));
         foreach (var x in r.Raids.Where(x => x.Health != 0)) list.Add(new("raid", x.Health == 2 ? 95 : 90, "p.raidWeak", A(("d", x.Name))));
@@ -88,7 +92,7 @@ public static class Evaluator
 /// <summary>Изкуствени проблеми. Променят само измерванията – минават през същата оценка като истинските.</summary>
 public static class TestScenarios
 {
-    public static readonly string[] All = ["raid", "mirror", "split", "lost", "unused", "diskBad", "fan", "temp", "diskTemp", "diskFull", "many", "disks", "load"];
+    public static readonly string[] All = ["raid", "mirror", "split", "lost", "unused", "diskBad", "fan", "temp", "diskTemp", "diskWorn", "diskFull", "many", "disks", "load"];
 
     public static Readings Apply(Readings r, string? id) => id switch
     {
@@ -101,12 +105,13 @@ public static class TestScenarios
         "fan" => r with { CpuFanStopped = true, CpuTemp = 88 },
         "temp" => r with { CpuTemp = 99, CpuTempSustained = true, CpuFanStopped = false, Cpu = 97, CpuSustained = true },
         "diskTemp" => r with { DiskTemps = [new(0, "TEST SSD 1TB", 86, [86, 97], 81, true)] },
+        "diskWorn" => r with { Disks = [new("TEST SSD 1TB", 0, 1_000_000_000_000, "SSD", 0, true)], DiskLives = [new(0, 6, 41_000, 0)] },
         "diskFull" => r with { Drives = [new("E:", "TEST", 1_000_000_000_000, 9_000_000_000, false)] },
         "disks" => r with
         {
             Disks = [new("TEST SSD 512GB", 0, 512_000_000_000, "SSD", 0, true, Nvme: true), new("TEST HDD 2TB", 0, 2_000_000_000_000, "HDD", 1, true), new("TEST HDD 2TB", 0, 2_000_000_000_000, "HDD", 2, true), new("TEST SSD 1TB", 1, 1_000_000_000_000, "SSD", 3, true)],
             Drives = [new("C:", "", 500_000_000_000, 290_000_000_000, false, [0]), new("E:", "", 1_990_000_000_000, 1_100_000_000_000, false, [1, 2]), new("F:", "", 990_000_000_000, 80_000_000_000, false, [3])],
-            DiskTemps = [new(0, "", 40, [40], 80, false), new(1, "", 43, [43], 60, false), new(2, "", 35, [35], 60, false)], Raids = [new("E:", 0, [1, 2])], SplitMirrors = [], UnusedDisks = [], LostMirrors = [],
+            DiskTemps = [new(0, "", 40, [40], 80, false), new(1, "", 43, [43], 60, false), new(2, "", 35, [35], 60, false)], DiskLives = [new(0, 97, 4_200, null), new(1, null, 34_197, 0), new(2, null, 34_198, 0), new(3, 8, 20_516, 3)], Raids = [new("E:", 0, [1, 2])], SplitMirrors = [], UnusedDisks = [], LostMirrors = [],
         },
         "many" => Apply(Apply(Apply(r, "raid"), "fan"), "diskBad"),
         "load" => r with { Cpu = 98, CpuSustained = true, MemUsed = (long)(r.MemTotal * .95) },

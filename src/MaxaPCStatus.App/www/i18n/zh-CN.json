@@ -274,5 +274,13 @@
   "watch.sampleText": "如果有问题，我会这样通知你。单击即可打开主界面。",
   "test.mirror": "正常镜像（不是问题）",
   "test.lost": "丢失的镜像",
-  "test.disks": "多个磁盘，其中一个有警告"
+  "test.disks": "多个磁盘，其中一个有警告",
+  "disk.left": "剩余寿命：{n}%",
+  "disk.noLife": "无法查看剩余寿命",
+  "disk.sectors": "坏扇区：{n}",
+  "disk.hours": "使用小时数：{n}",
+  "p.diskWorn": "磁盘“{name}”即将耗尽寿命",
+  "p.diskWorn.advice": "剩余寿命为 {n}%。请进行备份并计划更换。",
+  "p.diskWorn.badge": "寿命将尽",
+  "test.diskWorn": "寿命将尽的磁盘"
 }

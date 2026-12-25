@@ -274,5 +274,13 @@
   "watch.sampleText": "問題があるときはこのようにお知らせします。クリックするとメイン画面が開きます。",
   "test.mirror": "正常なミラー（問題ではありません）",
   "test.lost": "失われたミラー",
-  "test.disks": "複数のディスク（1 台に警告あり）"
+  "test.disks": "複数のディスク（1 台に警告あり）",
+  "disk.left": "残り寿命: {n}%",
+  "disk.noLife": "残り寿命は確認できません",
+  "disk.sectors": "不良セクター: {n}",
+  "disk.hours": "使用時間（時間）: {n}",
+  "p.diskWorn": "ドライブ「{name}」の寿命が残りわずかです",
+  "p.diskWorn.advice": "残り寿命は {n}% です。バックアップを取り、交換を計画してください。",
+  "p.diskWorn.badge": "寿命",
+  "test.diskWorn": "寿命の近いドライブ"
 }

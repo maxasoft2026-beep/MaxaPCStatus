@@ -109,6 +109,8 @@ sealed class HardwareReader : IDisposable
     long _at, _disksAt = -1;
     int _disksBusy;
     volatile IReadOnlyList<PlainDiskTemp> _disks = [];
+    volatile IReadOnlyList<DiskLife> _lives = [];
+    long _livesAt = -1;
 
     public HardwareReader() => _pc.Open();
 
@@ -118,13 +120,13 @@ sealed class HardwareReader : IDisposable
         lock (_lock)
         {
             long now = Environment.TickCount64;
-            if (_last is not null && now - _at < 2000) return _last with { Disks = _disks };
+            if (_last is not null && now - _at < 2000) return _last with { Disks = _disks, Lives = _lives };
             var cpu = new List<(string, float?)>();
             var gpu = new List<double>();
             var fans = new List<FanReading>();
             foreach (var h in _pc.Hardware) Walk(h);
             _at = now;
-            return _last = new(HardwareReading.CurrentService, PawnIo.IsInstalled, HardwareReading.PickCpu(cpu), gpu.Count > 0 ? gpu.Max() : null, fans, _disks);
+            return _last = new(HardwareReading.CurrentService, PawnIo.IsInstalled, HardwareReading.PickCpu(cpu), gpu.Count > 0 ? gpu.Max() : null, fans, _disks, _lives);
 
             void Walk(IHardware h)
             {
@@ -161,10 +163,42 @@ sealed class HardwareReader : IDisposable
                             using (c)
                                 if (int.TryParse(d["DeviceId"] as string, out int n) && Convert.ToInt32(c["Temperature"] ?? 0) is > 0 and < 150 and var t) list.Add(new(n, t));
                 _disks = list;
+                if (_livesAt < 0 || now - _livesAt >= 3_600_000) { _livesAt = now; _lives = ReadLives(); }
             }
             catch (Exception e) when (e is ManagementException or System.Runtime.InteropServices.COMException or UnauthorizedAccessException) { _disks = []; }
             finally { Volatile.Write(ref _disksBusy, 0); }
         });
+    }
+
+    /// <summary>Собственият SMART отчет на обикновените дискове, най-често веднъж на час – ресурсът се мени бавно.</summary>
+    static List<DiskLife> ReadLives()
+    {
+        var list = new List<DiskLife>();
+        try
+        {
+            var disks = new Dictionary<string, (int Number, string Model)>(StringComparer.OrdinalIgnoreCase);
+            using (var q = new ManagementObjectSearcher("SELECT Index, PNPDeviceID, Model FROM Win32_DiskDrive"))
+            using (var all = q.Get())
+                foreach (ManagementBaseObject d in all)
+                    using (d) if (d["PNPDeviceID"] is string id) disks[id] = (Convert.ToInt32(d["Index"]), d["Model"] as string ?? "");
+            var ssd = new HashSet<int>();
+            using (var q = new ManagementObjectSearcher(@"root\Microsoft\Windows\Storage", "SELECT DeviceId FROM MSFT_PhysicalDisk WHERE MediaType = 4"))
+            using (var all = q.Get())
+                foreach (ManagementBaseObject d in all)
+                    using (d) if (int.TryParse(d["DeviceId"] as string, out int n)) ssd.Add(n);
+            using var s = new ManagementObjectSearcher(@"root\wmi", "SELECT InstanceName, VendorSpecific FROM MSStorageDriver_ATAPISmartData");
+            using var smart = s.Get();
+            foreach (ManagementBaseObject o in smart)
+                using (o)
+                {
+                    // Името завършва с „_0“ след името на устройството.
+                    var name = o["InstanceName"] as string ?? "";
+                    int cut = name.LastIndexOf('_');
+                    if (cut > 0 && disks.TryGetValue(name[..cut], out var d) && o["VendorSpecific"] is byte[] b && DiskLife.FromSmart(b, d.Number, d.Model, ssd.Contains(d.Number)) is { } l) list.Add(l);
+                }
+        }
+        catch (Exception e) when (e is ManagementException or System.Runtime.InteropServices.COMException or UnauthorizedAccessException) { }
+        return list;
     }
 
     public void Dispose() { lock (_lock) _pc.Close(); }

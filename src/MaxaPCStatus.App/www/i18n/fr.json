@@ -274,5 +274,13 @@
   "watch.sampleText": "C’est ainsi que je vous préviendrai en cas de problème. Cliquez dessus pour ouvrir l’écran principal.",
   "test.mirror": "Miroir intact (pas un problème)",
   "test.lost": "Miroir perdu",
-  "test.disks": "Plusieurs disques, dont un avec avertissement"
+  "test.disks": "Plusieurs disques, dont un avec avertissement",
+  "disk.left": "Durée de vie restante : {n} %",
+  "disk.noLife": "Durée de vie restante non visible",
+  "disk.sectors": "Secteurs défectueux : {n}",
+  "disk.hours": "Heures d’utilisation : {n}",
+  "p.diskWorn": "Le disque « {name} » est presque usé",
+  "p.diskWorn.advice": "Il lui reste {n} % de sa durée de vie. Faites une sauvegarde et prévoyez un remplacement.",
+  "p.diskWorn.badge": "USÉ",
+  "test.diskWorn": "Disque usé"
 }

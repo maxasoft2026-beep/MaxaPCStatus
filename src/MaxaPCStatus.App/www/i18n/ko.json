@@ -274,5 +274,13 @@
   "watch.sampleText": "문제가 있으면 이렇게 알려 드립니다. 클릭하면 기본 화면이 열립니다.",
   "test.mirror": "정상 미러(문제 아님)",
   "test.lost": "사라진 미러",
-  "test.disks": "여러 디스크, 그중 하나에 경고"
+  "test.disks": "여러 디스크, 그중 하나에 경고",
+  "disk.left": "남은 수명: {n}%",
+  "disk.noLife": "남은 수명을 볼 수 없음",
+  "disk.sectors": "불량 섹터: {n}",
+  "disk.hours": "사용 시간(시간): {n}",
+  "p.diskWorn": "“{name}” 드라이브의 수명이 거의 다했습니다",
+  "p.diskWorn.advice": "수명이 {n}% 남았습니다. 백업을 만들고 교체를 계획하세요.",
+  "p.diskWorn.badge": "수명 임박",
+  "test.diskWorn": "수명이 다한 드라이브"
 }

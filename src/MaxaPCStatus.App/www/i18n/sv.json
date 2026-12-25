@@ -274,5 +274,13 @@
   "watch.sampleText": "Så här säger jag till om det finns ett problem. Klicka för att öppna huvudfönstret.",
   "test.mirror": "Frisk spegling (inget problem)",
   "test.lost": "Förlorad spegling",
-  "test.disks": "Flera diskar, en med varning"
+  "test.disks": "Flera diskar, en med varning",
+  "disk.left": "Återstående livslängd: {n} %",
+  "disk.noLife": "Återstående livslängd syns inte",
+  "disk.sectors": "Skadade sektorer: {n}",
+  "disk.hours": "Drifttimmar: {n}",
+  "p.diskWorn": "Disken ”{name}” är nästan utsliten",
+  "p.diskWorn.advice": "Den har {n} % av sin livslängd kvar. Gör en säkerhetskopia och planera ett byte.",
+  "p.diskWorn.badge": "UTSLITEN",
+  "test.diskWorn": "Utsliten disk"
 }

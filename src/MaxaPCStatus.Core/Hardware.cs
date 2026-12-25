@@ -8,10 +8,10 @@ public sealed record FanReading(string Name, int Rpm);
 public sealed record PlainDiskTemp(int Number, int Celsius);
 
 /// <summary>Един ред от услугата. Service е версията на услугата, Driver – зареден ли е драйверът за процесора.</summary>
-public sealed record HardwareReading(int Service, bool Driver, double? CpuTemp, double? GpuTemp, IReadOnlyList<FanReading> Fans, IReadOnlyList<PlainDiskTemp> Disks)
+public sealed record HardwareReading(int Service, bool Driver, double? CpuTemp, double? GpuTemp, IReadOnlyList<FanReading> Fans, IReadOnlyList<PlainDiskTemp> Disks, IReadOnlyList<DiskLife>? Lives = null)
 {
     /// <summary>Сменя се само когато се промени самата услуга; тогава програмата предлага да я обнови.</summary>
-    public const int CurrentService = 1;
+    public const int CurrentService = 2;
     public const string PipeName = "MaxaPCStatus.Sensors";
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

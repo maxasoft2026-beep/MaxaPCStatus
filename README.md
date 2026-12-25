@@ -12,7 +12,7 @@ Free, open-source Windows program that shows the health and load of your compute
 
 - **One screen** – processor, memory, graphics card, drives, RAID and network. What cannot be checked is grey, never “everything is fine”.
 - **Watches quietly** – while only the icon next to the clock is visible, it checks the disks, the Windows mirror, the free space and the temperatures once a minute and shows a Windows notification when something is really wrong. It can be turned off.
-- **Every drive on its own** – small satellites around the “Drives” portal and a page with a separate portal for each drive.
+- **Every drive on its own** – small satellites around the “Drives” portal and a page with a separate portal for each drive: health, life left (SSD), hours in use and bad sectors, read from the drive’s own report. It warns when an SSD has 10% of its life left or less.
 - **Problems in plain words** – what is wrong and what to do: a failing, overheating, full or unused drive, a split Windows mirror, an overheating processor.
 - **Who is using it** – which programs load the processor, take the memory or use the network (the network by program needs administrator permission).
 - **Stop a program** – close it normally, force it to stop, or lower its priority. The program is matched by name and start time, not only by number. Processes that Windows, the antivirus or virtual machines need are protected.

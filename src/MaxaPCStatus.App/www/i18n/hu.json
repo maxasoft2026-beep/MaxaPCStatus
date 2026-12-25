@@ -274,5 +274,13 @@
   "watch.sampleText": "Így szólok, ha probléma van. Kattintson rá a főablak megnyitásához.",
   "test.mirror": "Ép tükrözés (nem probléma)",
   "test.lost": "Elveszett tükrözés",
-  "test.disks": "Több meghajtó, az egyik figyelmeztetéssel"
+  "test.disks": "Több meghajtó, az egyik figyelmeztetéssel",
+  "disk.left": "Hátralévő élettartam: {n}%",
+  "disk.noLife": "A hátralévő élettartam nem látható",
+  "disk.sectors": "Hibás szektorok: {n}",
+  "disk.hours": "Üzemórák: {n}",
+  "p.diskWorn": "A(z) „{name}” meghajtó majdnem elhasználódott",
+  "p.diskWorn.advice": "Élettartamának {n}%-a van hátra. Készítsen biztonsági mentést, és tervezze be a cserét.",
+  "p.diskWorn.badge": "ELHASZNÁLT",
+  "test.diskWorn": "Elhasznált meghajtó"
 }

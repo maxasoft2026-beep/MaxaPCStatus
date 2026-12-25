@@ -274,5 +274,13 @@
   "watch.sampleText": "Così ti avviserò se c’è un problema. Fai clic per aprire la schermata principale.",
   "test.mirror": "Mirror integro (non è un problema)",
   "test.lost": "Mirror perso",
-  "test.disks": "Più dischi, uno con avviso"
+  "test.disks": "Più dischi, uno con avviso",
+  "disk.left": "Vita residua: {n}%",
+  "disk.noLife": "Vita residua non visibile",
+  "disk.sectors": "Settori danneggiati: {n}",
+  "disk.hours": "Ore di utilizzo: {n}",
+  "p.diskWorn": "Il disco “{name}” è quasi usurato",
+  "p.diskWorn.advice": "Gli resta il {n}% della sua vita. Fai un backup e prevedi la sostituzione.",
+  "p.diskWorn.badge": "USURATO",
+  "test.diskWorn": "Disco usurato"
 }

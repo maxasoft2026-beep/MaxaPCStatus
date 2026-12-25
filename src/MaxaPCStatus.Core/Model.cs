@@ -1,7 +1,7 @@
 namespace MaxaPCStatus.Core;
 
 /// <summary>Един истински диск: какво има на него, колко е пълен, колко е горещ и наред ли е. Percent е null, ако няма дял с буква.</summary>
-public sealed record DiskCard(int Number, string Name, string Kind, long Size, IReadOnlyList<string> Letters, double? Percent, long Free, int? Temp, int Health, RingState State, bool Internal);
+public sealed record DiskCard(int Number, string Name, string Kind, long Size, IReadOnlyList<string> Letters, double? Percent, long Free, int? Temp, int Health, RingState State, bool Internal, DiskLife? Life = null);
 
 /// <summary>Състояние на елемент. Unknown никога не значи „наред“.</summary>
 public enum RingState { Ok, Hot, Broken, Unknown }
@@ -41,6 +41,8 @@ public sealed record Readings
     public IReadOnlyList<string> UnusedDisks { get; init; } = [];
     /// <summary>Само дисковете, чиято температура може да се прочете.</summary>
     public IReadOnlyList<DiskTemp> DiskTemps { get; init; } = [];
+    /// <summary>Ресурс и часове работа – само за дисковете, които ги съобщават.</summary>
+    public IReadOnlyList<DiskLife> DiskLives { get; init; } = [];
     public double? NetBitsPerSecond { get; init; }
     public double NetLinkBits { get; init; }
     public bool? NetConnected { get; init; }

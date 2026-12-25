@@ -274,5 +274,13 @@
   "watch.sampleText": "Beginilah saya memberi tahu jika ada masalah. Klik untuk membuka layar utama.",
   "test.mirror": "Mirror sehat (bukan masalah)",
   "test.lost": "Mirror hilang",
-  "test.disks": "Beberapa disk, satu dengan peringatan"
+  "test.disks": "Beberapa disk, satu dengan peringatan",
+  "disk.left": "Sisa umur: {n}%",
+  "disk.noLife": "Sisa umur tidak terlihat",
+  "disk.sectors": "Sektor rusak: {n}",
+  "disk.hours": "Jam pemakaian: {n}",
+  "p.diskWorn": "Drive “{name}” hampir aus",
+  "p.diskWorn.advice": "Sisa umurnya {n}%. Buat cadangan dan rencanakan penggantian.",
+  "p.diskWorn.badge": "AUS",
+  "test.diskWorn": "Drive aus"
 }

@@ -274,5 +274,13 @@
   "watch.sampleText": "Así te avisaré si hay un problema. Haz clic en ella para abrir la pantalla principal.",
   "test.mirror": "Espejo correcto (no es un problema)",
   "test.lost": "Espejo perdido",
-  "test.disks": "Varios discos, uno con aviso"
+  "test.disks": "Varios discos, uno con aviso",
+  "disk.left": "Vida restante: {n} %",
+  "disk.noLife": "La vida restante no se puede ver",
+  "disk.sectors": "Sectores dañados: {n}",
+  "disk.hours": "Horas de uso: {n}",
+  "p.diskWorn": "El disco «{name}» está casi desgastado",
+  "p.diskWorn.advice": "Le queda un {n} % de vida. Haz una copia de seguridad y planea cambiarlo.",
+  "p.diskWorn.badge": "DESGASTADO",
+  "test.diskWorn": "Disco desgastado"
 }

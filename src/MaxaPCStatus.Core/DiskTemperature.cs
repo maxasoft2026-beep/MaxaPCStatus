@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 namespace MaxaPCStatus.Core;
 
 /// <summary>Температура на един диск. Limit – от колко градуса самият диск се смята за прегрял; null, ако не го съобщава.</summary>
-public sealed record DiskTemp(int Number, string Name, int Celsius, IReadOnlyList<int> Sensors, int? Limit, bool Hot);
+public sealed record DiskTemp(int Number, string Name, int Celsius, IReadOnlyList<int> Sensors, int? Limit, bool Hot, DiskLife? Life = null);
 
 /// <summary>
 /// Чете собствения отчет на NVMe диска (SMART / Health) – без драйвер и без администраторски права.
@@ -32,7 +32,7 @@ public static class DiskTemperature
         var sensors = new List<int>();
         for (int i = 0; i < 8; i++) if (Celsius(health, 200 + i * 2) is { } s) sensors.Add(s);
         // Бит 1 от предупрежденията: температурата е извън допустимото според самия диск.
-        return new(disk, name, t, sensors, limit, (health[0] & 2) != 0 || t >= limit);
+        return new(disk, name, t, sensors, limit, (health[0] & 2) != 0 || t >= limit, DiskLife.FromNvme(health, disk));
     }
 
     /// <summary>Обикновените дискове не казват своя граница: 60 °C е горната граница на производителите за твърд диск, 70 °C – за SATA SSD.</summary>

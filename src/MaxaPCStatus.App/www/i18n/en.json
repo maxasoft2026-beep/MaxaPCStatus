@@ -274,5 +274,13 @@
   "watch.sampleText": "This is how I will tell you if there is a problem. Click it to open the main screen.",
   "test.mirror": "Healthy mirror (not a problem)",
   "test.lost": "Lost mirror",
-  "test.disks": "Several disks, one with a warning"
+  "test.disks": "Several disks, one with a warning",
+  "disk.left": "Life left: {n}%",
+  "disk.noLife": "Life left cannot be seen",
+  "disk.sectors": "Bad sectors: {n}",
+  "disk.hours": "Hours in use: {n}",
+  "p.diskWorn": "Drive “{name}” is almost worn out",
+  "p.diskWorn.advice": "It has {n}% of its life left. Make a backup and plan a replacement.",
+  "p.diskWorn.badge": "WORN",
+  "test.diskWorn": "Worn-out drive"
 }

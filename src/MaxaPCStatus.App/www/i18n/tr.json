@@ -274,5 +274,13 @@
   "watch.sampleText": "Bir sorun olursa böyle haber vereceğim. Ana ekranı açmak için tıklayın.",
   "test.mirror": "Sağlam yansıtma (sorun değil)",
   "test.lost": "Kaybolan yansıtma",
-  "test.disks": "Birkaç disk, biri uyarılı"
+  "test.disks": "Birkaç disk, biri uyarılı",
+  "disk.left": "Kalan ömür: %{n}",
+  "disk.noLife": "Kalan ömür görülemiyor",
+  "disk.sectors": "Bozuk sektör: {n}",
+  "disk.hours": "Çalışma saati: {n}",
+  "p.diskWorn": "“{name}” diski neredeyse yıpranmış",
+  "p.diskWorn.advice": "Ömrünün %{n} kadarı kaldı. Yedek alın ve değiştirmeyi planlayın.",
+  "p.diskWorn.badge": "YIPRANMIŞ",
+  "test.diskWorn": "Yıpranmış disk"
 }

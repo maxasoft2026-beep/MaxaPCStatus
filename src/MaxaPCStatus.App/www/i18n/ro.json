@@ -274,5 +274,13 @@
   "watch.sampleText": "Așa vă anunț dacă apare o problemă. Faceți clic pe ea pentru a deschide ecranul principal.",
   "test.mirror": "Oglindă în regulă (nu este o problemă)",
   "test.lost": "Oglindă pierdută",
-  "test.disks": "Mai multe discuri, unul cu avertisment"
+  "test.disks": "Mai multe discuri, unul cu avertisment",
+  "disk.left": "Durată de viață rămasă: {n}%",
+  "disk.noLife": "Durata de viață rămasă nu se vede",
+  "disk.sectors": "Sectoare defecte: {n}",
+  "disk.hours": "Ore de funcționare: {n}",
+  "p.diskWorn": "Discul „{name}” este aproape uzat",
+  "p.diskWorn.advice": "Mai are {n}% din durata de viață. Faceți un backup și planificați înlocuirea.",
+  "p.diskWorn.badge": "UZAT",
+  "test.diskWorn": "Disc uzat"
 }

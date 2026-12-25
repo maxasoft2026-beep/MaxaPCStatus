@@ -274,5 +274,13 @@
   "watch.sampleText": "Tak powiadomię o problemie. Kliknij, aby otworzyć ekran główny.",
   "test.mirror": "Sprawna kopia lustrzana (to nie problem)",
   "test.lost": "Utracona kopia lustrzana",
-  "test.disks": "Kilka dysków, jeden z ostrzeżeniem"
+  "test.disks": "Kilka dysków, jeden z ostrzeżeniem",
+  "disk.left": "Pozostała żywotność: {n}%",
+  "disk.noLife": "Nie widać pozostałej żywotności",
+  "disk.sectors": "Uszkodzone sektory: {n}",
+  "disk.hours": "Godziny pracy: {n}",
+  "p.diskWorn": "Dysk „{name}” jest prawie zużyty",
+  "p.diskWorn.advice": "Zostało mu {n}% żywotności. Wykonaj kopię zapasową i zaplanuj wymianę.",
+  "p.diskWorn.badge": "ZUŻYTY",
+  "test.diskWorn": "Zużyty dysk"
 }

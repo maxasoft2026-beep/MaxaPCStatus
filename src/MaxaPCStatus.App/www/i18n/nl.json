@@ -274,5 +274,13 @@
   "watch.sampleText": "Zo laat ik het weten als er een probleem is. Klik erop om het hoofdscherm te openen.",
   "test.mirror": "Spiegel in orde (geen probleem)",
   "test.lost": "Verloren spiegel",
-  "test.disks": "Meerdere schijven, één met waarschuwing"
+  "test.disks": "Meerdere schijven, één met waarschuwing",
+  "disk.left": "Resterende levensduur: {n}%",
+  "disk.noLife": "Resterende levensduur niet zichtbaar",
+  "disk.sectors": "Beschadigde sectoren: {n}",
+  "disk.hours": "Gebruiksuren: {n}",
+  "p.diskWorn": "Schijf ‘{name}’ is bijna versleten",
+  "p.diskWorn.advice": "Hij heeft nog {n}% van zijn levensduur. Maak een back-up en plan vervanging.",
+  "p.diskWorn.badge": "VERSLETEN",
+  "test.diskWorn": "Versleten schijf"
 }

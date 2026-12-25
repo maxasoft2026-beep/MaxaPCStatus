@@ -274,5 +274,13 @@
   "watch.sampleText": "So melde ich mich, wenn es ein Problem gibt. Klicken Sie darauf, um das Hauptfenster zu öffnen.",
   "test.mirror": "Intakte Spiegelung (kein Problem)",
   "test.lost": "Verlorene Spiegelung",
-  "test.disks": "Mehrere Laufwerke, eines mit Warnung"
+  "test.disks": "Mehrere Laufwerke, eines mit Warnung",
+  "disk.left": "Restlebensdauer: {n} %",
+  "disk.noLife": "Restlebensdauer nicht sichtbar",
+  "disk.sectors": "Defekte Sektoren: {n}",
+  "disk.hours": "Betriebsstunden: {n}",
+  "p.diskWorn": "Laufwerk „{name}“ ist fast verschlissen",
+  "p.diskWorn.advice": "Es hat noch {n} % seiner Lebensdauer. Erstellen Sie eine Sicherung und planen Sie einen Austausch.",
+  "p.diskWorn.badge": "VERSCHLISSEN",
+  "test.diskWorn": "Verschlissenes Laufwerk"
 }

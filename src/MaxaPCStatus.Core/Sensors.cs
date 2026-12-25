@@ -53,7 +53,9 @@ public sealed class Sensors : IDisposable
 
     bool HotTemp(HardwareReading? hw) => (_hotTempSeconds = hw?.CpuTemp >= Evaluator.CpuTempCritical ? _hotTempSeconds + 1 : 0) >= 15;
 
-    Readings WithDisks(Readings r, HardwareReading? hw) => _disks is not { } i ? r with { DiskTemps = DiskTemperature.Merge(_temps, hw?.Disks ?? [], []) }
+    Readings WithDisks(Readings r, HardwareReading? hw) => WithTemps(r with { DiskLives = [.. _temps.Select(t => t.Life).OfType<DiskLife>(), .. (hw?.Lives ?? []).Where(l => _temps.All(t => t.Number != l.Number))] }, hw);
+
+    Readings WithTemps(Readings r, HardwareReading? hw) => _disks is not { } i ? r with { DiskTemps = DiskTemperature.Merge(_temps, hw?.Disks ?? [], []) }
         : r with { Disks = i.Disks, SplitMirrors = i.Split, UnusedDisks = i.Unused, Raids = i.Raids, LostMirrors = i.Lost, DiskTemps = DiskTemperature.Merge(_temps, hw?.Disks ?? [], i.Disks) };
 
     public Readings Read()

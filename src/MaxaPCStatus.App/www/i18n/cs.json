@@ -274,5 +274,13 @@
   "watch.sampleText": "Takto dám vědět, když nastane problém. Kliknutím otevřete hlavní obrazovku.",
   "test.mirror": "Zrcadlo v pořádku (není problém)",
   "test.lost": "Ztracené zrcadlo",
-  "test.disks": "Několik disků, jeden s varováním"
+  "test.disks": "Několik disků, jeden s varováním",
+  "disk.left": "Zbývající životnost: {n} %",
+  "disk.noLife": "Zbývající životnost není vidět",
+  "disk.sectors": "Vadné sektory: {n}",
+  "disk.hours": "Hodiny provozu: {n}",
+  "p.diskWorn": "Disk „{name}“ je téměř opotřebovaný",
+  "p.diskWorn.advice": "Zbývá mu {n} % životnosti. Vytvořte zálohu a naplánujte výměnu.",
+  "p.diskWorn.badge": "OPOTŘEBOVANÝ",
+  "test.diskWorn": "Opotřebovaný disk"
 }
