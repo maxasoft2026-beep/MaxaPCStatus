@@ -49,6 +49,7 @@ public sealed class Tray : IDisposable
     readonly Forms.NotifyIcon _icon;
     MainWindow? _window;
     Watcher? _watcher;
+    Recorder? _recorder;
     readonly System.Drawing.Icon _calm = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!)!, _alarm;
     bool _bad;
     bool _windowsEnds;
@@ -91,10 +92,21 @@ public sealed class Tray : IDisposable
     /// <summary>Пуска или спира следенето според настройките.</summary>
     void Watch()
     {
+        if (Stays && _settings.Box) _recorder ??= new(() => _watcher?.Temps ?? default, _settings.CrashBoot, (boot, last) => _app.Dispatcher.BeginInvoke(() => Crashed(boot, last)));
+        else if (_settings.Box) { _recorder?.Dispose(); _recorder = null; }
+        else { Recorder.Forget(_recorder); _recorder = null; (_settings.CrashAt, _settings.CrashShow) = (0, false); }
         if (Stays && _settings.Warn) { _watcher ??= new(() => _app.Dispatcher.Invoke(() => _window is { WindowState: not WindowState.Minimized }), (all, due) => _app.Dispatcher.BeginInvoke(() => Found(all, due))); return; }
         _watcher?.Dispose();
         _watcher = null;
         Mark([]);
+    }
+
+    void Crashed(long boot, long? last)
+    {
+        _settings.CrashBoot = boot;
+        if (last is { } at) (_settings.CrashAt, _settings.CrashShow) = (at, true);
+        Store.Save(_settings);
+        _window?.ShowCrash();
     }
 
     void Found(IReadOnlyList<Problem> all, IReadOnlyList<Problem> due)
@@ -208,5 +220,5 @@ public sealed class Tray : IDisposable
         }
     }
 
-    public void Dispose() { _watcher?.Dispose(); _icon.Visible = false; _icon.Dispose(); }
+    public void Dispose() { _recorder?.Dispose(); _watcher?.Dispose(); _icon.Visible = false; _icon.Dispose(); }
 }

@@ -178,6 +178,81 @@ public class DiskLayoutTests
     }
 }
 
+public class BlackBoxTests
+{
+    static BoxRecord At(long unix, params BoxProcess[] top) => new(unix, 12.5, 70, 60, null, top);
+
+    [Fact] public void KeepsTwoHoursAndConstantSize()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            const long start = 1_800_000_000;
+            using (var f = new BoxFile(path)) for (int i = 0; i < BoxFile.Slots + 50; i++) f.Write(At(start + i * 10, new BoxProcess("игра.exe", 50, 900)));
+            var r = BoxFile.Read(path);
+            Assert.Equal(BoxFile.Slots, r.Count);
+            Assert.Equal(start + 500, r[0].Unix);
+            Assert.Equal(start + (BoxFile.Slots + 49) * 10, r[^1].Unix);
+            Assert.Equal("игра.exe", r[^1].Top[0].Name);
+            Assert.Equal(BoxFile.Slot * BoxFile.Slots, new FileInfo(path).Length);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact] public void BrokenAndOldRecordsAreSkippedAndLongOnesFit()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            using (var f = new BoxFile(path))
+            {
+                f.Write(At(1_800_000_000));
+                f.Write(At(1_800_100_010, [.. Enumerable.Range(0, 5).Select(i => new BoxProcess(new string('ж', 40), i, i))]));
+                f.Write(At(1_800_100_020));
+            }
+            using (var raw = new FileStream(path, FileMode.Open)) { raw.Position = 1_800_100_020 / 10 % BoxFile.Slots * BoxFile.Slot + 5; raw.Write([1, 2, 3]); }
+            var r = Assert.Single(BoxFile.Read(path));
+            Assert.Equal(1_800_100_010, r.Unix);
+            Assert.InRange(r.Top.Count, 1, 4);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact] public void KeepsOnlyWhatWasBeforeTheSuddenStop()
+    {
+        string path = Path.GetTempFileName(), copy = path + ".2";
+        try
+        {
+            Assert.Null(BoxFile.Keep(path, copy, DateTimeOffset.UtcNow));
+            Assert.False(File.Exists(copy));
+            const long stop = 1_800_000_000;
+            using (var f = new BoxFile(path)) { for (int i = 0; i < 30; i++) f.Write(At(stop - i * 10)); f.Write(At(stop + 90_000)); }
+            Assert.Equal(stop, BoxFile.Keep(path, copy, DateTimeOffset.FromUnixTimeSeconds(stop + 60_000)));
+            var r = BoxFile.Read(copy);
+            Assert.Equal((30, stop), (r.Count, r[^1].Unix));
+            Assert.Null(BoxFile.Keep(path, copy, DateTimeOffset.FromUnixTimeSeconds(stop - 5000)));
+        }
+        finally { File.Delete(path); File.Delete(copy); }
+    }
+
+    [Fact] public void SumsByNameAndCountsNewProcesses()
+    {
+        List<RawProcess> now = [new(1, 0, "a.exe", 1, 300, 10 << 20, 0), new(2, 0, "a.exe", 1, 100, 10 << 20, 0), new(3, 0, "new.exe", 9, 500, 1 << 20, 0), new(4, 0, "big.exe", 1, 0, 99 << 20, 0)];
+        var (top, seen) = BoxSampler.Top(now, new() { [(1, 1)] = 200, [(2, 1)] = 0, [(4, 1)] = 0 }, 1000);
+        Assert.Equal([("new.exe", 50.0), ("a.exe", 20.0), ("big.exe", 0.0)], top.Select(x => (x.Name, x.Cpu)));
+        Assert.Equal(20, top[1].MemoryMb);
+        Assert.Equal(4, seen.Count);
+    }
+
+    [Fact] public void RealComputerGivesARecord()
+    {
+        var s = new BoxSampler();
+        Assert.Null(s.Next(DateTimeOffset.UtcNow));
+        Thread.Sleep(300);
+        Assert.InRange(s.Next(DateTimeOffset.UtcNow)!.Cpu, 0, 100);
+    }
+}
+
 public class DiskLifeTests
 {
     static byte[] Smart(params (int Id, int Now, uint Raw)[] a)
@@ -563,7 +638,7 @@ public class TextTests
         foreach (var k in Enum.GetNames<StopAction>().Select(JsonNamingPolicy.CamelCase.ConvertName)) { need.Add($"stop.{k}"); need.Add($"stop.{k}Tip"); need.Add($"stop.done.{k}"); }
         foreach (var k in Enum.GetValues<StopResult>().Except([StopResult.Done, StopResult.NeedsAdmin])) need.Add("stop.r." + JsonNamingPolicy.CamelCase.ConvertName(k.ToString()));
         foreach (var k in TestScenarios.All) need.Add($"test.{k}");
-        foreach (var k in new[] { "neon", "reactor", "eye", "cosmos", "portal", "tunnel", "ocean", "manta", "nautilus", "whale" }) need.Add($"view.{k}");
+        foreach (var k in new[] { "plain", "neon", "reactor", "eye", "cosmos", "portal", "tunnel", "ocean", "manta", "nautilus", "whale" }) need.Add($"view.{k}");
         Assert.Empty(need.Except(have));
     }
 

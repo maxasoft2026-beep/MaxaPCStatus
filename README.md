@@ -15,9 +15,10 @@ Free, open-source Windows program that shows the health and load of your compute
 - **Every drive on its own** – small satellites around the “Drives” portal and a page with a separate portal for each drive: health, life left (SSD), hours in use and bad sectors, read from the drive’s own report. It warns when an SSD has 10% of its life left or less.
 - **Problems in plain words** – what is wrong and what to do: a failing, overheating, full or unused drive, a split Windows mirror, an overheating processor.
 - **Who is using it** – which programs load the processor, take the memory or use the network (the network by program needs administrator permission).
+- **Black box** – remembers the last 2 hours: the load, the temperatures and the busiest programs, about every 10 seconds, in one small file that stays on the computer. If the computer stops suddenly, the record from before the stop is kept separately and one line on the home screen leads to it. It can be turned off, which also deletes the file.
 - **Stop a program** – close it normally, force it to stop, or lower its priority. The program is matched by name and start time, not only by number. Processes that Windows, the antivirus or virtual machines need are protected.
 - **Temperatures** – graphics card and NVMe drives directly; processor, fans and ordinary drives through an optional service.
-- **Ten views**, from a light neon to animated 3D scenes. Nothing is drawn while the window is minimized or only the icon next to the clock is visible.
+- **Eleven views**, from a simple one without graphics to animated 3D scenes. Nothing is drawn while the window is minimized or only the icon next to the clock is visible.
 - **21 languages** – the language chosen in the installer becomes the language of the program.
 - **Quiet automatic updates** – one small check a day; only a file signed by MaxaSoft is installed, with automatic return to the previous version if the new one does not start.
 
@@ -63,4 +64,5 @@ Third-party components: [installer/THIRD-PARTY.txt](installer/THIRD-PARTY.txt).
 - **Температури** – за процесора, вентилаторите и обикновените дискове се включва услуга с драйвера PawnIO. **Защитата FACEIT блокира този драйвер**, затова не я включвайте, ако играете игри с FACEIT.
 - **SmartScreen** – програмата е нова и Windows може да покаже предупреждение. Проверете издателя „Open Source Developer OGNYAN GEORGIEV ZDRAVKOV“ и изберете „Повече информация“ → „Изпълни въпреки това“.
 - **Поверителност** – без телеметрия и без регистрация. При проверката за обновление се изпращат само името и версията.
+- **Черна кутия** – помни последните 2 часа: натоварването, температурите и програмите, които товарят най-много. Ако компютърът спре внезапно, записът отпреди спирането се пази отделно. Файлът остава на компютъра и се изтрива, когато черната кутия се изключи.
 - **Следене** – докато се вижда само иконата до часовника, веднъж в минута се проверяват дисковете, огледалото на Windows, свободното място и температурите. При истински проблем Windows показва известие.

@@ -48,7 +48,7 @@ public sealed class Sensors : IDisposable
         RefreshDisks();
         RefreshTemps();
         var hw = _hw.Latest;
-        return WithDisks(new Readings { Drives = Drives(), CpuTemp = hw?.CpuTemp, CpuTempSustained = HotTemp(hw), Fans = hw?.Fans ?? [], Service = hw?.Service, ServiceDriver = hw?.Driver ?? false }, hw);
+        return WithDisks(new Readings { Drives = Drives(), CpuTemp = hw?.CpuTemp, CpuTempSustained = HotTemp(hw), GpuTemp = hw?.GpuTemp, Fans = hw?.Fans ?? [], Service = hw?.Service, ServiceDriver = hw?.Driver ?? false }, hw);
     }
 
     bool HotTemp(HardwareReading? hw) => (_hotTempSeconds = hw?.CpuTemp >= Evaluator.CpuTempCritical ? _hotTempSeconds + 1 : 0) >= 15;

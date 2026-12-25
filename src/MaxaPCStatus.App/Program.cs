@@ -22,7 +22,7 @@ public sealed class Settings
     public string Language { get; set; } = "";
     /// <summary>Какво е избрано последно в инсталатора; нов избор там сменя езика на програмата.</summary>
     public string SetupLanguage { get; set; } = "";
-    public string View { get; set; } = "portal";
+    public string View { get; set; } = "plain";
     public string Motion { get; set; } = "auto";
     /// <summary>bit – Мбит/с, byte – МБ/с.</summary>
     public string NetUnit { get; set; } = "bit";
@@ -31,6 +31,14 @@ public sealed class Settings
     public bool TrayHint { get; set; }
     /// <summary>Известие от Windows при проблем, докато големият екран е затворен.</summary>
     public bool Warn { get; set; } = true;
+    /// <summary>Черна кутия: помни последните два часа.</summary>
+    public bool Box { get; set; } = true;
+    /// <summary>Последното обработено внезапно спиране: кога компютърът е тръгнал пак.</summary>
+    public long CrashBoot { get; set; }
+    /// <summary>Последният запис преди него; 0 – няма.</summary>
+    public long CrashAt { get; set; }
+    /// <summary>Редът на началния екран още не е затворен.</summary>
+    public bool CrashShow { get; set; }
 }
 
 public static class Store

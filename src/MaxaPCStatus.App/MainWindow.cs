@@ -106,6 +106,9 @@ public sealed class MainWindow : Window
     /// <summary>Отваря страница от менюто; ако екранът още се зарежда, започва направо с нея.</summary>
     public void ShowPage(string page) { _page = page; Send(new { type = "page", page }); }
 
+    /// <summary>Редът след внезапно спиране.</summary>
+    public void ShowCrash() => Send(new { type = "crash", at = _settings.CrashAt, show = _settings.CrashShow });
+
     void Send(object o)
     {
         if (_web.CoreWebView2 is { } c) c.PostWebMessageAsJson(JsonSerializer.Serialize(o, Json));
@@ -133,9 +136,17 @@ public sealed class MainWindow : Window
                 _settings.NetUnit = m.GetProperty("netUnit").GetString() == "byte" ? "byte" : "bit";
                 _settings.Tray = m.GetProperty("tray").GetBoolean();
                 _settings.Warn = m.GetProperty("warn").GetBoolean();
+                bool box = m.GetProperty("box").GetBoolean(), boxChanged = box != _settings.Box;
+                _settings.Box = box;
                 Store.Save(_settings);
                 SettingsChanged?.Invoke();
+                if (boxChanged) { Store.Save(_settings); ShowCrash(); }
                 break;
+            case "box":
+                bool crash = m.GetProperty("crash").GetBoolean();
+                Send(new { type = "box", crash, rows = await Task.Run(() => BoxFile.Read(crash ? Recorder.Crash : Recorder.Now)) });
+                break;
+            case "crashSeen": _settings.CrashShow = false; Store.Save(_settings); break;
             case "language":
                 if (m.GetProperty("id").GetString() is not { } lang || !Strings.Languages.ContainsKey(lang)) break;
                 Strings.Use(_settings.Language = lang);
@@ -301,8 +312,8 @@ public sealed class MainWindow : Window
     {
         Directory.CreateDirectory(dir);
         await Task.Delay(1500);
-        string[] views = ["neon", "reactor", "eye", "cosmos", "portal", "tunnel", "ocean", "manta", "nautilus", "whale"];
-        string[] pages = ["disks", "processes", "settings", "help"];
+        string[] views = ["plain", "neon", "reactor", "eye", "cosmos", "portal", "tunnel", "ocean", "manta", "nautilus", "whale"];
+        string[] pages = ["disks", "processes", "past", "settings", "help"];
         foreach (var v in _opt.Only?.Split(',') ?? views) await (pages.Contains(v) ? Shot("neon", v, "page_" + v) : Shot(v, "home", v));
         if (_opt.Only is null) foreach (var p in pages) await Shot("neon", p, "page_" + p);
         Close();

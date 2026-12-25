@@ -26,6 +26,11 @@ public sealed class Watcher : IDisposable
 
     internal static string Path(string file) => System.IO.Path.Combine(Store.Dir, file);
 
+    /// <summary>Последните температури, най-много отпреди две минути.</summary>
+    public (double? Cpu, double? Gpu) Temps => Environment.TickCount64 - Volatile.Read(ref _tempsAt) < 120_000 ? (_cpuTemp, _gpuTemp) : default;
+    long _tempsAt = -120_000;
+    double? _cpuTemp, _gpuTemp;
+
     async Task LoopAsync()
     {
         try
@@ -51,6 +56,8 @@ public sealed class Watcher : IDisposable
             await Task.Delay(1000, _stop.Token);
             r = _sensors.ReadHealth();
         }
+        (_cpuTemp, _gpuTemp) = (r.CpuTemp, r.GpuTemp);
+        Volatile.Write(ref _tempsAt, Environment.TickCount64);
         var now = DateTime.UtcNow;
         var all = Evaluator.FindProblems(r);
         var due = _alerts.Next(all, now);
