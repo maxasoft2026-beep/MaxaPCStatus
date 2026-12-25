@@ -33,6 +33,8 @@ public sealed class Settings
     public bool Warn { get; set; } = true;
     /// <summary>Черна кутия: помни последните два часа.</summary>
     public bool Box { get; set; } = true;
+    /// <summary>Общата папка с другите компютри; празно – изключено.</summary>
+    public string Share { get; set; } = "";
     /// <summary>Последното обработено внезапно спиране: кога компютърът е тръгнал пак.</summary>
     public long CrashBoot { get; set; }
     /// <summary>Последният запис преди него; 0 – няма.</summary>
@@ -113,6 +115,7 @@ public static class Strings
         catch (Exception e) when (e is IOException or JsonException) { return []; }
     }
     public static void Use(string language) => _map = language == Default ? English : Load(language);
+    public static bool Has(string key) => English.ContainsKey(key);
     public static string Text(string key) => _map.GetValueOrDefault(key) ?? English.GetValueOrDefault(key, key);
 
     /// <summary>Текст със стойности, както го показва и екранът.</summary>

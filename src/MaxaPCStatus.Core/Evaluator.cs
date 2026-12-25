@@ -94,6 +94,21 @@ public static class TestScenarios
 {
     public static readonly string[] All = ["raid", "mirror", "split", "lost", "unused", "diskBad", "fan", "temp", "diskTemp", "diskWorn", "diskFull", "many", "disks", "load"];
 
+    /// <summary>Измислени компютри за снимките на екрана.</summary>
+    public static ShareState Computers(DateTimeOffset now)
+    {
+        SharedStatus Pc(string id, string name, int minutes, string state, double cpu, double mem, double? temp, int? disk, SharedDrive[] drives, params Problem[] p) =>
+            new(id, name, now.AddMinutes(-minutes).ToUnixTimeSeconds(), state, "1.0.0", cpu, mem, temp, null, disk, drives, p);
+        return new(ShareHealth.Ok,
+        [
+            new(Pc("00000001", "DESKTOP", 0, SharedStatus.On, 14, 46, 52, 41, [new("C:", 1_000_000_000_000, 540_000_000_000)]), true, false),
+            new(Pc("00000002", "LAPTOP", 95, SharedStatus.Off, 3, 38, 44, 36, [new("C:", 512_000_000_000, 200_000_000_000)]), false, false),
+            new(Pc("00000003", "OFFICE", 42, SharedStatus.On, 21, 57, null, null, [new("C:", 256_000_000_000, 90_000_000_000)]), false, true),
+            new(Pc("00000004", "SERVER", 1, SharedStatus.On, 32, 71, 66, 45, [new("C:", 500_000_000_000, 310_000_000_000), new("E:", 2_000_000_000_000, 40_000_000_000)],
+                new Problem("disk", 60, "p.diskFull", new() { ["d"] = "E:", ["free"] = 40_000_000_000L })), false, false),
+        ]);
+    }
+
     public static Readings Apply(Readings r, string? id) => id switch
     {
         "raid" => r with { RaidFailedDisks = 1 },

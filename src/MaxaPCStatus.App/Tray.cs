@@ -65,7 +65,7 @@ public sealed class Tray : IDisposable
         _icon.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) Open(); };
         _icon.BalloonTipClicked += (_, _) => Open();
         _icon.BalloonTipShown += (_, _) => MainWindow.Log("Notification shown");
-        app.SessionEnding += (_, _) => _windowsEnds = true;
+        app.SessionEnding += (_, _) => { _windowsEnds = true; _watcher?.Leave(SharedStatus.Off); };
         one.OnShow(() => app.Dispatcher.BeginInvoke(Open));
         app.Startup += (_, _) =>
         {
@@ -95,10 +95,33 @@ public sealed class Tray : IDisposable
         if (Stays && _settings.Box) _recorder ??= new(() => _watcher?.Temps ?? default, _settings.CrashBoot, (boot, last) => _app.Dispatcher.BeginInvoke(() => Crashed(boot, last)));
         else if (_settings.Box) { _recorder?.Dispose(); _recorder = null; }
         else { Recorder.Forget(_recorder); _recorder = null; (_settings.CrashAt, _settings.CrashShow) = (0, false); }
-        if (Stays && _settings.Warn) { _watcher ??= new(() => _app.Dispatcher.Invoke(() => _window is { WindowState: not WindowState.Minimized }), (all, due) => _app.Dispatcher.BeginInvoke(() => Found(all, due))); return; }
+        if (_settings.Share.Length == 0) _computers = null;
+        if (Stays && (_settings.Warn || _settings.Share.Length > 0))
+        {
+            if (_watcher is null)
+            {
+                _watcher = new(() => _app.Dispatcher.Invoke(() => _window is { WindowState: not WindowState.Minimized }), (all, due) => _app.Dispatcher.BeginInvoke(() => Found(all, due)),
+                s => _app.Dispatcher.BeginInvoke(() => Shared(s)), _settings.Share);
+                if (_window is not null) _watcher.CheckNow(); // току-що е включено от „Настройки“
+            }
+            else _watcher.Share(_settings.Share);
+            if (!_settings.Warn) Mark([]);
+            return;
+        }
+        // Изключено споделяне маха файла; изключена икона само казва, че този компютър вече няма да се обажда.
+        if (_settings.Share.Length == 0) _watcher?.Share(""); else _watcher?.Leave(SharedStatus.Off);
         _watcher?.Dispose();
         _watcher = null;
         Mark([]);
+    }
+
+    ShareState? _computers;
+
+    void Shared(ShareState s)
+    {
+        if (_settings.Share.Length == 0) return;
+        _computers = s;
+        _window?.ShowComputers(s);
     }
 
     void Crashed(long boot, long? last)
@@ -111,13 +134,15 @@ public sealed class Tray : IDisposable
 
     void Found(IReadOnlyList<Problem> all, IReadOnlyList<Problem> due)
     {
-        if (_watcher is null) return;
+        if (_watcher is null || !_settings.Warn) return;
         Mark(all);
         if (due.Count == 0) return;
-        string title = Strings.Text(due[0].Key, due[0].Args), text = Strings.Text(due[0].Key + ".advice", due[0].Args);
+        string title = TitleOf(due[0]), text = Strings.Text(due[0].Key + ".advice", due[0].Args);
         if (due.Count > 1) text += "\n" + Strings.Text("andMore", new() { ["n"] = due.Count - 1 });
         Notify(title, text);
     }
+
+    static string TitleOf(Problem p) => (p.Computer is null ? "" : p.Computer + ": ") + Strings.Text(p.Key, p.Args);
 
     void Notify(string title, string text) => _icon.ShowBalloonTip(15000, Cut(title, 62), Cut(text, 250), Forms.ToolTipIcon.Warning);
 
@@ -130,7 +155,7 @@ public sealed class Tray : IDisposable
     void Mark(IReadOnlyList<Problem> all)
     {
         var worst = all.FirstOrDefault(p => !p.Notice);
-        _icon.Text = Cut(worst is null ? Strings.Text("app.title") : Strings.Text("app.title") + "\n" + Strings.Text(worst.Key, worst.Args), 120);
+        _icon.Text = Cut(worst is null ? Strings.Text("app.title") : Strings.Text("app.title") + "\n" + TitleOf(worst), 120);
         if (_bad == worst is not null) return;
         _bad = !_bad;
         _icon.Icon = _bad ? _alarm : _calm;
@@ -156,6 +181,8 @@ public sealed class Tray : IDisposable
             _window = new(new Options(false, null, null, null, null, false), _updater, _settings);
             _window.SettingsChanged += Apply;
             _window.NoticeTried += TryNotice;
+            _window.ComputerRemoved += id => _watcher?.Remove(id);
+            _window.ShowComputers(_computers);
             _window.Closed += (_, _) => { _window = null; OnClosed(); };
             _window.Show();
         }
@@ -193,7 +220,7 @@ public sealed class Tray : IDisposable
         Quit();
     }
 
-    void Quit() { _watcher?.Dispose(); _watcher = null; _icon.Visible = false; _app.Shutdown(); }
+    void Quit() { _watcher?.Leave(SharedStatus.Off); _watcher?.Dispose(); _watcher = null; _icon.Visible = false; _app.Shutdown(); }
 
     void Apply()
     {

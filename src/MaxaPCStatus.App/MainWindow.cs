@@ -31,6 +31,9 @@ public sealed class MainWindow : Window
     public event Action? SettingsChanged;
     /// <summary>Натиснато е „Покажи пробно известие“.</summary>
     public event Action? NoticeTried;
+    /// <summary>Натиснато е „Махни“ за друг компютър.</summary>
+    public event Action<string>? ComputerRemoved;
+    ShareState? _computers;
     readonly WebView2 _web = new() { DefaultBackgroundColor = System.Drawing.Color.FromArgb(3, 5, 18) };
     readonly Sensors _sensors = new(Store.Installed ? Watcher.Path("ogledala.json") : null);
     readonly ProcessSampler _procs = new();
@@ -109,6 +112,25 @@ public sealed class MainWindow : Window
     /// <summary>Редът след внезапно спиране.</summary>
     public void ShowCrash() => Send(new { type = "crash", at = _settings.CrashAt, show = _settings.CrashShow });
 
+    /// <summary>Другите компютри от общата папка; null – още няма вести.</summary>
+    public void ShowComputers(ShareState? s) { _computers = s; Send(new { type = "share", folder = _settings.Share, state = s }); }
+
+    void ChooseFolder()
+    {
+        var d = new Microsoft.Win32.OpenFolderDialog { Title = Strings.Text("share.choose") };
+        if (Directory.Exists(_settings.Share)) d.InitialDirectory = _settings.Share;
+        if (d.ShowDialog(this) != true || d.FolderName == _settings.Share) return;
+        ChangeShare(d.FolderName);
+    }
+
+    void ChangeShare(string folder)
+    {
+        _settings.Share = folder;
+        Store.Save(_settings);
+        ShowComputers(null);
+        SettingsChanged?.Invoke();
+    }
+
     void Send(object o)
     {
         if (_web.CoreWebView2 is { } c) c.PostWebMessageAsJson(JsonSerializer.Serialize(o, Json));
@@ -122,6 +144,8 @@ public sealed class MainWindow : Window
         {
             case "ready":
                 Send(new { type = "init", settings = _settings, version = Store.Version.ToString(), installed = Store.Installed, service = HardwareReading.CurrentService, scenarios = TestScenarios.All, languages = Strings.Languages, page = _page, auto = _opt.Measure || _opt.Shots != null });
+                if (_opt.Shots != null) (_settings.Share, _computers) = ("X:\\", TestScenarios.Computers(DateTimeOffset.UtcNow));
+                ShowComputers(_computers);
                 _awake = true;
                 await PrimeAsync();
                 _timer.Change(400, 1000);
@@ -155,6 +179,9 @@ public sealed class MainWindow : Window
                 SettingsChanged?.Invoke();
                 _web.CoreWebView2.Reload(); // екранът се зарежда наново на новия език и пак праща „ready“
                 break;
+            case "shareChoose": ChooseFolder(); break;
+            case "shareOff": ChangeShare(""); break;
+            case "pcRemove": ComputerRemoved?.Invoke(m.GetProperty("id").GetString() ?? ""); break;
             case "notice": NoticeTried?.Invoke(); break;
             case "donate": Links.Open(Links.Donate(_settings.Language)); break;
             case "stop": await StopAsync(m.Clone()); break;
@@ -313,7 +340,7 @@ public sealed class MainWindow : Window
         Directory.CreateDirectory(dir);
         await Task.Delay(1500);
         string[] views = ["plain", "neon", "reactor", "eye", "cosmos", "portal", "tunnel", "ocean", "manta", "nautilus", "whale"];
-        string[] pages = ["disks", "processes", "past", "settings", "help"];
+        string[] pages = ["disks", "processes", "past", "computers", "settings", "help"];
         foreach (var v in _opt.Only?.Split(',') ?? views) await (pages.Contains(v) ? Shot("neon", v, "page_" + v) : Shot(v, "home", v));
         if (_opt.Only is null) foreach (var p in pages) await Shot("neon", p, "page_" + p);
         Close();

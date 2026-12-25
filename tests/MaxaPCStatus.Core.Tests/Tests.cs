@@ -617,6 +617,111 @@ public class ProcessControlTests
     [Fact] public void ArgumentsReadBack() => Assert.Equal("--spri Force 5:6,7:8", ProcessHelper.Arguments(StopAction.Force, [new(5, 6), new(7, 8)]));
 }
 
+public class SharedTests : IDisposable
+{
+    readonly string _dir = Directory.CreateTempSubdirectory("maxapc").FullName;
+    public void Dispose() => Directory.Delete(_dir, true);
+    static readonly DateTimeOffset T0 = new(2026, 12, 25, 8, 0, 0, TimeSpan.Zero);
+    const string A = "AAAAAAAA", B = "BBBBBBBB";
+    SharedFolder Open(string id, string name) => new(_dir, id, name, k => k != "p.fromTheFuture");
+    static SharedStatus Status(string id, string name, DateTimeOffset at, params Problem[] p) =>
+        SharedStatus.From(id, name, "1.0.0", at, new() { Drives = [new("C:", "secret label", 100, 40, false)] }, 12.4, 50, p);
+    static Problem Full(long free) => new("disk", 60, "p.diskFull", new() { ["d"] = "E:", ["free"] = free });
+
+    [Fact] public void TwoComputersSeeEachOther()
+    {
+        var (a, b) = (Open(A, "PC-A"), Open(B, "PC-B"));
+        a.Exchange(Status(A, "PC-A", T0));
+        var (health, all) = b.Exchange(Status(B, "PC-B", T0, Full(7)));
+        Assert.Equal(ShareHealth.Ok, health);
+        Assert.Equal(["PC-A", "PC-B"], all.Select(s => s.Name));
+        Assert.Equal(60, all[0].Drives[0].Percent);
+        Assert.Equal(7L, all[1].Problems[0].Args!["free"]);
+        Assert.DoesNotContain("secret label", string.Concat(Directory.GetFiles(_dir).Select(File.ReadAllText)));
+    }
+
+    [Fact] public void WritesEveryTwoMinutesOrWhenProblemsChange()
+    {
+        var a = Open(A, "PC-A");
+        long At(SharedStatus s) => a.Exchange(s).All[0].At - T0.ToUnixTimeSeconds();
+        Assert.Equal(0, At(Status(A, "PC-A", T0)));
+        Assert.Equal(0, At(Status(A, "PC-A", T0.AddSeconds(60))));
+        Assert.Equal(70, At(Status(A, "PC-A", T0.AddSeconds(70), Full(5))));
+        Assert.Equal(70, At(Status(A, "PC-A", T0.AddSeconds(130), Full(4))));
+        Assert.Equal(190, At(Status(A, "PC-A", T0.AddSeconds(190), Full(4))));
+    }
+
+    [Fact] public void BadFilesAreIgnoredAndTheLastGoodOneStays()
+    {
+        var (a, b) = (Open(A, "PC-A"), Open(B, "PC-B"));
+        b.Exchange(Status(B, "PC-B", T0));
+        Assert.Single(a.Exchange(null).All);
+        File.WriteAllText(Directory.GetFiles(_dir)[0], "{\"id\":\"BBBB");
+        File.WriteAllText(Path.Combine(_dir, "MaxaPCStatus_big.json"), new string(' ', SharedFolder.MaxBytes + 1));
+        File.WriteAllText(Path.Combine(_dir, "MaxaPCStatus_null.json"), "null");
+        File.WriteAllText(Path.Combine(_dir, "MaxaPCStatus_id.json"), """{"id":"../../x","name":"x","at":1,"state":"on"}""");
+        File.WriteAllText(Path.Combine(_dir, "other.json"), "{}");
+        Assert.Equal("PC-B", Assert.Single(a.Exchange(null).All).Name);
+        Assert.Equal(ShareHealth.NoFolder, new SharedFolder(Path.Combine(_dir, "none"), A, "PC-A", _ => true).Exchange(Status(A, "PC-A", T0)).Health);
+    }
+
+    [Fact] public void ForeignContentIsLimited()
+    {
+        var s = SharedFolder.Parse("""{"id":"BBBBBBBB","name":"a\u0007b","at":5,"state":"on","cpu":900,"problems":[{"key":"<b>","severity":1},{"key":"p.fromTheFuture","severity":999},null],"drives":[null]}""", k => k != "p.fromTheFuture")!;
+        Assert.Equal("ab", s.Name);
+        Assert.Equal(100, s.Cpu);
+        Assert.Equal(("p.other", 100), (Assert.Single(s.Problems).Key, s.Problems[0].Severity));
+        Assert.Empty(s.Drives);
+        Assert.Null(SharedFolder.Parse("""{"id":"BBBBBBBB","name":"a","at":5,"state":"x"}""", _ => true));
+    }
+
+    [Fact] public void LeavingSleepingComingBackAndForgetting()
+    {
+        var a = Open(A, "PC-A");
+        a.Exchange(Status(A, "PC-A", T0));
+        a.Leave(SharedStatus.Sleep);
+        Assert.Equal("sleep", a.Exchange(Status(A, "PC-A", T0.AddHours(1))).All[0].State);
+        a.Back();
+        Assert.Equal("on", a.Exchange(Status(A, "PC-A", T0.AddHours(2))).All[0].State);
+        a.Forget();
+        Assert.Empty(a.Exchange(Status(A, "PC-A", T0.AddHours(3))).All);
+        Assert.Empty(Directory.GetFiles(_dir));
+    }
+
+    [Fact] public void RemoveDeletesOnlyThatComputer()
+    {
+        var (a, b) = (Open(A, "PC-A"), Open(B, "PC-B"));
+        a.Exchange(Status(A, "PC-A", T0)); b.Exchange(Status(B, "PC-B", T0));
+        File.WriteAllText(Path.Combine(_dir, "mine.txt"), "x");
+        a.Exchange(null);
+        a.Remove(A); a.Remove("*"); a.Remove(B);
+        Assert.Equal("PC-A", Assert.Single(a.Exchange(null).All).Name);
+        Assert.True(File.Exists(Path.Combine(_dir, "mine.txt")));
+    }
+
+    [Fact] public void SilenceIsAProblemButSwitchingOffIsNot()
+    {
+        var board = new SharedBoard(A);
+        SharedStatus[] all = [Status(A, "PC-A", T0), Status(B, "PC-B", T0, Full(1)), Status("CCCCCCCC", "PC-C", T0) with { State = "off" }];
+        var first = board.Update(all, T0);
+        Assert.True(first.Computers[0].Mine);
+        Assert.Equal(("PC-B", "p.diskFull"), (Assert.Single(first.Problems).Computer, first.Problems[0].Key));
+        for (int i = 1; i < SharedBoard.SilentChecks; i++) Assert.DoesNotContain(board.Update(all, T0).Problems, p => p.Key == "p.silent");
+        var later = board.Update(all, T0);
+        Assert.Equal(("PC-B", "p.silent"), (Assert.Single(later.Problems).Computer, later.Problems[0].Key));
+        Assert.Equal([false, true, false], later.Computers.Select(c => c.Silent));
+        all[1] = Status(B, "PC-B", T0.AddHours(1));
+        Assert.Empty(board.Update(all, T0.AddHours(1)).Problems);
+    }
+
+    [Fact] public void SameProblemOnTwoComputersIsTwoNotices()
+    {
+        var p = Full(1);
+        Assert.NotEqual(Alerts.KeyOf(p with { Computer = "X" }), Alerts.KeyOf(p with { Computer = "Y" }));
+        Assert.Equal("p.diskFull|-1|E:", Alerts.KeyOf(p));
+    }
+}
+
 public class TextTests
 {
     static string Root([CallerFilePath] string f = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(f)!, "..", ".."));
@@ -629,8 +734,10 @@ public class TextTests
         foreach (var (f, src) in Sources())
             foreach (Match m in Regex.Matches(src, """\b(?:T|new Msg|Text)\(\s*['"]([\w.]+)['"]\s*[,)]""")) need.Add(m.Groups[1].Value);
         foreach (Match m in Regex.Matches(File.ReadAllText(Path.Combine(Root(), "src/MaxaPCStatus.App/www/index.html")), "data-t=\"([\\w.]+)\"")) need.Add(m.Groups[1].Value);
-        foreach (var k in new[] { "raid", "raidSplit", "raidLost", "raidWeak", "diskUnused", "diskTemp", "fan", "temp", "diskBad", "diskWarn", "diskFull" }) { need.Add($"p.{k}"); need.Add($"p.{k}.advice"); if (k != "diskUnused") need.Add($"p.{k}.badge"); }
+        foreach (var k in new[] { "raid", "raidSplit", "raidLost", "raidWeak", "diskUnused", "diskWorn", "diskTemp", "fan", "temp", "diskBad", "diskWarn", "diskFull" }) { need.Add($"p.{k}"); need.Add($"p.{k}.advice"); if (k != "diskUnused") need.Add($"p.{k}.badge"); }
         foreach (var k in new[] { "cpu", "mem", "gpu", "disk", "raid", "net" }) need.Add($"ring.{k}");
+        foreach (var k in new[] { "p.silent", "p.other" }) { need.Add(k); need.Add(k + ".advice"); }
+        foreach (var k in new[] { "share.noFolder", "share.readOnly", "share.change", "share.choose", "pc.off", "pc.sleep" }) need.Add(k);
         foreach (var k in new[] { "gpu", "temps", "cpuTemp", "diskTemps", "fans", "raid", "diskHealth" }) need.Add($"unknown.{k}");
         foreach (var k in new[] { "mem", "net" }) need.Add($"top.{k}");
         foreach (var k in new[] { "bit", "byte" }) need.Add($"unit.name.{k}");

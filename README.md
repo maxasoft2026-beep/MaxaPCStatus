@@ -16,6 +16,7 @@ Free, open-source Windows program that shows the health and load of your compute
 - **Problems in plain words** – what is wrong and what to do: a failing, overheating, full or unused drive, a split Windows mirror, an overheating processor.
 - **Who is using it** – which programs load the processor, take the memory or use the network (the network by program needs administrator permission).
 - **Black box** – remembers the last 2 hours: the load, the temperatures and the busiest programs, about every 10 seconds, in one small file that stays on the computer. If the computer stops suddenly, the record from before the stop is kept separately and one line on the home screen leads to it. It can be turned off, which also deletes the file.
+- **Several computers** – off by default. Each computer writes its state to a shared or synchronised folder of your choice and shows the others on one page. You are told when one of them has a problem or goes silent without being switched off normally.
 - **Stop a program** – close it normally, force it to stop, or lower its priority. The program is matched by name and start time, not only by number. Processes that Windows, the antivirus or virtual machines need are protected.
 - **Temperatures** – graphics card and NVMe drives directly; processor, fans and ordinary drives through an optional service.
 - **Eleven views**, from a simple one without graphics to animated 3D scenes. Nothing is drawn while the window is minimized or only the icon next to the clock is visible.
@@ -36,7 +37,7 @@ The program is new, so SmartScreen may not know it yet and may show a warning al
 
 ## Privacy
 
-No telemetry and no account. Once a day the program asks maxasoft.app for a new version and sends only its name and version. The network measurement counts bytes and never looks at their contents.
+No telemetry and no account. Once a day the program asks maxasoft.app for a new version and sends only its name and version. If you turn on “Several computers”, the computer name, load, temperatures, drives and problems are written to the folder you choose – never names of programs or files – and anyone who can open that folder can read them. The network measurement counts bytes and never looks at their contents.
 
 ## Known limits
 
@@ -65,4 +66,5 @@ Third-party components: [installer/THIRD-PARTY.txt](installer/THIRD-PARTY.txt).
 - **SmartScreen** – програмата е нова и Windows може да покаже предупреждение. Проверете издателя „Open Source Developer OGNYAN GEORGIEV ZDRAVKOV“ и изберете „Повече информация“ → „Изпълни въпреки това“.
 - **Поверителност** – без телеметрия и без регистрация. При проверката за обновление се изпращат само името и версията.
 - **Черна кутия** – помни последните 2 часа: натоварването, температурите и програмите, които товарят най-много. Ако компютърът спре внезапно, записът отпреди спирането се пази отделно. Файлът остава на компютъра и се изтрива, когато черната кутия се изключи.
+- **Няколко компютъра** – по подразбиране е изключено. Всеки компютър записва състоянието си в обща или синхронизирана папка по ваш избор и показва другите на един екран. Записват се името на компютъра, натоварването, температурите, дисковете и проблемите, никога имена на програми или файлове.
 - **Следене** – докато се вижда само иконата до часовника, веднъж в минута се проверяват дисковете, огледалото на Windows, свободното място и температурите. При истински проблем Windows показва известие.

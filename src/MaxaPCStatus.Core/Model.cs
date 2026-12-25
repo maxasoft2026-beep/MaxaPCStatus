@@ -12,7 +12,11 @@ public sealed record Msg(string Key, Dictionary<string, object>? Args = null);
 public sealed record Ring(string Id, double? Value, RingState State, Msg Sub, Msg? Badge = null);
 
 /// <summary>Проблем: заглавие (key) и съвет (key + ".advice"). Severity – по-голямото е по-важно. Notice – само обръща внимание, елементът остава цял.</summary>
-public sealed record Problem(string Ring, int Severity, string Key, Dictionary<string, object>? Args = null, bool Notice = false, int Disk = -1);
+public sealed record Problem(string Ring, int Severity, string Key, Dictionary<string, object>? Args = null, bool Notice = false, int Disk = -1)
+{
+    /// <summary>Името на другия компютър; null – този.</summary>
+    public string? Computer { get; init; }
+}
 
 public sealed record DriveState(string Name, string Label, long Total, long Free, bool Virtual, IReadOnlyList<int>? Disks = null)
 {

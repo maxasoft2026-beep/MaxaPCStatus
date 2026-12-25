@@ -10,7 +10,7 @@ public sealed class Alerts(string? file = null)
     HashSet<string> _before = [];
 
     /// <summary>Един и същ проблем на един и същ диск. Градусите и свободното място се менят, затова не влизат.</summary>
-    public static string KeyOf(Problem p) => $"{p.Key}|{p.Disk}|{p.Args?.GetValueOrDefault("d")}";
+    public static string KeyOf(Problem p) => $"{p.Key}|{p.Disk}|{p.Args?.GetValueOrDefault("d")}" + (p.Computer is null ? "" : "|" + p.Computer);
 
     /// <summary>Сериозното се припомня веднъж на ден, останалото – веднъж на седмица.</summary>
     static TimeSpan Quiet(Problem p) => TimeSpan.FromDays(p.Severity >= 75 ? 1 : 7);

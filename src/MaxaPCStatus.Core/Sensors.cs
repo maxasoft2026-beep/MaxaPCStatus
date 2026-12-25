@@ -51,6 +51,13 @@ public sealed class Sensors : IDisposable
         return WithDisks(new Readings { Drives = Drives(), CpuTemp = hw?.CpuTemp, CpuTempSustained = HotTemp(hw), GpuTemp = hw?.GpuTemp, Fans = hw?.Fans ?? [], Service = hw?.Service, ServiceDriver = hw?.Driver ?? false }, hw);
     }
 
+    /// <summary>Средно натоварване от предишното питане насам и заета памет, в проценти.</summary>
+    public (double? Cpu, double? Memory) ReadLoad()
+    {
+        var m = new MemStatus { Length = (uint)Marshal.SizeOf<MemStatus>() };
+        return (Cpu().Item1, GlobalMemoryStatusEx(ref m) && m.TotalPhys > 0 ? 100.0 * (m.TotalPhys - m.AvailPhys) / m.TotalPhys : null);
+    }
+
     bool HotTemp(HardwareReading? hw) => (_hotTempSeconds = hw?.CpuTemp >= Evaluator.CpuTempCritical ? _hotTempSeconds + 1 : 0) >= 15;
 
     Readings WithDisks(Readings r, HardwareReading? hw) => WithTemps(r with { DiskLives = [.. _temps.Select(t => t.Life).OfType<DiskLife>(), .. (hw?.Lives ?? []).Where(l => _temps.All(t => t.Number != l.Number))] }, hw);
