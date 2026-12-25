@@ -3,8 +3,8 @@ using System.Text;
 
 namespace MaxaPCStatus.Core;
 
-/// <summary>Том на Windows. Letter е null, когато няма буква или папка. Disks са номерата на дисковете, на които лежи.</summary>
-public sealed record VolumeState(string? Letter, uint Serial, long Length, IReadOnlyList<int> Disks);
+/// <summary>Том на Windows. Mirror – едни и същи данни на повече от един диск. Letter е null, когато няма буква или папка. Disks са номерата на дисковете, на които лежи.</summary>
+public sealed record VolumeState(string? Letter, uint Serial, long Length, IReadOnlyList<int> Disks, bool Mirror = false);
 
 /// <summary>Кой том на кой диск е. Работи без администраторски права.</summary>
 public static class DiskLayout
@@ -46,6 +46,7 @@ public static class DiskLayout
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     static extern bool GetVolumeInformationW(string root, nint label, int labelLen, out uint serial, out int max, out int flags, nint fs, int fsLen);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern uint GetDriveTypeW(string root);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool GetDiskFreeSpaceExW(string root, nint mine, out long total, nint free);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     static extern nint CreateFileW(string name, uint access, uint share, nint sec, uint disp, uint flags, nint tmpl);
     [DllImport("kernel32.dll")] static extern bool CloseHandle(nint h);
@@ -70,13 +71,22 @@ public static class DiskLayout
                 string first = new string(names, 0, n).Split('\0')[0].TrimEnd('\\');
                 if (Extents(v.TrimEnd('\\')) is not { } ext) { if (first != "") return null; continue; }
                 GetVolumeInformationW(v, 0, 0, out uint serial, out _, out _, 0, 0);
-                list.Add(new(first == "" ? null : first, serial, ext.Sum(e => e.Length), [.. ext.Select(e => e.Disk).Distinct()]));
+                long total = GetDiskFreeSpaceExW(v, 0, out long t, 0) ? t : 0;
+                list.Add(new(first == "" ? null : first, serial, ext.Sum(e => e.Length), [.. ext.Select(e => e.Disk).Distinct()], IsMirror(ext, total)));
             }
             while (FindNextVolumeW(h, name, name.Capacity));
             return Marshal.GetLastWin32Error() == 18 ? list : null; // 18 – няма повече томове
         }
         finally { FindVolumeClose(h); }
     }
+
+    /// <summary>
+    /// При огледало всеки диск държи целия том, затова файловата система е голяма колкото едно парче, а не колкото сбора им
+    /// (при разделяне и обединяване на дискове е сборът). Парчетата са еднакви и всяко е на свой диск.
+    /// </summary>
+    public static bool IsMirror(IReadOnlyList<(int Disk, long Length)> parts, long total) =>
+        parts.Count >= 2 && total > 0 && parts.Select(p => p.Disk).Distinct().Count() == parts.Count
+        && parts.All(p => p.Length == parts[0].Length) && total <= parts[0].Length && total > parts[0].Length * 0.9;
 
     static List<(int Disk, long Length)>? Extents(string volume)
     {

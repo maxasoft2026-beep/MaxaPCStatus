@@ -29,8 +29,10 @@ public sealed class MainWindow : Window
     readonly Settings _settings;
     /// <summary>Потребителят е сменил настройка.</summary>
     public event Action? SettingsChanged;
+    /// <summary>Натиснато е „Покажи пробно известие“.</summary>
+    public event Action? NoticeTried;
     readonly WebView2 _web = new() { DefaultBackgroundColor = System.Drawing.Color.FromArgb(3, 5, 18) };
-    readonly Sensors _sensors = new();
+    readonly Sensors _sensors = new(Store.Installed ? Watcher.Path("ogledala.json") : null);
     readonly ProcessSampler _procs = new();
     readonly NetMeter _net = new(pipe => Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "--mrezha " + pipe) { UseShellExecute = true, Verb = "runas" })?.Dispose(), Log);
     readonly SemaphoreSlim _gate = new(1, 1);
@@ -130,6 +132,7 @@ public sealed class MainWindow : Window
                 _settings.Motion = m.GetProperty("motion").GetString() ?? _settings.Motion;
                 _settings.NetUnit = m.GetProperty("netUnit").GetString() == "byte" ? "byte" : "bit";
                 _settings.Tray = m.GetProperty("tray").GetBoolean();
+                _settings.Warn = m.GetProperty("warn").GetBoolean();
                 Store.Save(_settings);
                 SettingsChanged?.Invoke();
                 break;
@@ -141,6 +144,7 @@ public sealed class MainWindow : Window
                 SettingsChanged?.Invoke();
                 _web.CoreWebView2.Reload(); // екранът се зарежда наново на новия език и пак праща „ready“
                 break;
+            case "notice": NoticeTried?.Invoke(); break;
             case "donate": Links.Open(Links.Donate(_settings.Language)); break;
             case "stop": await StopAsync(m.Clone()); break;
             case "update": Send(new { type = "update", result = await _updater.CheckAsync(byHand: true), version = _updater.Ready?.Version }); break;
@@ -298,8 +302,9 @@ public sealed class MainWindow : Window
         Directory.CreateDirectory(dir);
         await Task.Delay(1500);
         string[] views = ["neon", "reactor", "eye", "cosmos", "portal", "tunnel", "ocean", "manta", "nautilus", "whale"];
-        foreach (var v in _opt.Only?.Split(',') ?? views) await Shot(v, "home", v);
-        if (_opt.Only is null) foreach (var p in new[] { "processes", "settings", "help" }) await Shot("neon", p, "page_" + p);
+        string[] pages = ["disks", "processes", "settings", "help"];
+        foreach (var v in _opt.Only?.Split(',') ?? views) await (pages.Contains(v) ? Shot("neon", v, "page_" + v) : Shot(v, "home", v));
+        if (_opt.Only is null) foreach (var p in pages) await Shot("neon", p, "page_" + p);
         Close();
 
         async Task Shot(string view, string page, string name)

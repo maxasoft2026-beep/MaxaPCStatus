@@ -36,7 +36,7 @@ public sealed class SingleInstance : IDisposable
 }
 
 /// <summary>
-/// Иконата до часовника. Прозорецът се създава чак при натискане и се маха изцяло при затваряне, затова дотогава нищо не се мери и рисува.
+/// Иконата до часовника. Прозорецът се създава чак при натискане и се маха изцяло при затваряне; дотогава работи само лекото следене (Watcher).
 /// Тук е и тихото обновяване: веднъж на ден, инсталира се само когато прозорецът е затворен.
 /// </summary>
 public sealed class Tray : IDisposable
@@ -48,6 +48,9 @@ public sealed class Tray : IDisposable
     readonly Settings _settings = Store.Load();
     readonly Forms.NotifyIcon _icon;
     MainWindow? _window;
+    Watcher? _watcher;
+    readonly System.Drawing.Icon _calm = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!)!, _alarm;
+    bool _bad;
     bool _windowsEnds;
 
     bool Stays => Store.Installed && _settings.Tray;
@@ -55,16 +58,19 @@ public sealed class Tray : IDisposable
     public Tray(Application app, Updater updater, SingleInstance one, bool open)
     {
         (_app, _updater) = (app, updater);
-        _icon = new() { Text = Strings.Text("app.title"), Icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!), Visible = Stays };
+        _alarm = WithDot(_calm);
+        _icon = new() { Text = Strings.Text("app.title"), Icon = _calm, Visible = Stays };
         Menu();
         _icon.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) Open(); };
         _icon.BalloonTipClicked += (_, _) => Open();
+        _icon.BalloonTipShown += (_, _) => MainWindow.Log("Notification shown");
         app.SessionEnding += (_, _) => _windowsEnds = true;
         one.OnShow(() => app.Dispatcher.BeginInvoke(Open));
         app.Startup += (_, _) =>
         {
             if (open || !Stays) Open();
             if (Store.Installed) _ = UpdatesAsync();
+            Watch();
         };
     }
 
@@ -82,12 +88,62 @@ public sealed class Tray : IDisposable
         old?.Dispose();
     }
 
+    /// <summary>Пуска или спира следенето според настройките.</summary>
+    void Watch()
+    {
+        if (Stays && _settings.Warn) { _watcher ??= new(() => _app.Dispatcher.Invoke(() => _window is { WindowState: not WindowState.Minimized }), (all, due) => _app.Dispatcher.BeginInvoke(() => Found(all, due))); return; }
+        _watcher?.Dispose();
+        _watcher = null;
+        Mark([]);
+    }
+
+    void Found(IReadOnlyList<Problem> all, IReadOnlyList<Problem> due)
+    {
+        if (_watcher is null) return;
+        Mark(all);
+        if (due.Count == 0) return;
+        string title = Strings.Text(due[0].Key, due[0].Args), text = Strings.Text(due[0].Key + ".advice", due[0].Args);
+        if (due.Count > 1) text += "\n" + Strings.Text("andMore", new() { ["n"] = due.Count - 1 });
+        Notify(title, text);
+    }
+
+    void Notify(string title, string text) => _icon.ShowBalloonTip(15000, Cut(title, 62), Cut(text, 250), Forms.ToolTipIcon.Warning);
+
+    /// <summary>Пробно известие от „Настройки“, за да се види, че Windows го показва.</summary>
+    void TryNotice() => Notify(Strings.Text("watch.sample"), Strings.Text("watch.sampleText"));
+
+    static string Cut(string s, int max) => s.Length <= max ? s : s[..(max - 1)] + "…";
+
+    /// <summary>Червена точка върху иконата и името на проблема при посочване.</summary>
+    void Mark(IReadOnlyList<Problem> all)
+    {
+        var worst = all.FirstOrDefault(p => !p.Notice);
+        _icon.Text = Cut(worst is null ? Strings.Text("app.title") : Strings.Text("app.title") + "\n" + Strings.Text(worst.Key, worst.Args), 120);
+        if (_bad == worst is not null) return;
+        _bad = !_bad;
+        _icon.Icon = _bad ? _alarm : _calm;
+    }
+
+    static System.Drawing.Icon WithDot(System.Drawing.Icon icon)
+    {
+        using var b = icon.ToBitmap();
+        using (var g = System.Drawing.Graphics.FromImage(b))
+        {
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            float d = b.Width * .5f;
+            g.FillEllipse(System.Drawing.Brushes.White, b.Width - d - 1, b.Height - d - 1, d, d);
+            g.FillEllipse(System.Drawing.Brushes.Red, b.Width - d + 1, b.Height - d + 1, d - 4, d - 4);
+        }
+        return System.Drawing.Icon.FromHandle(b.GetHicon()); // живее до края на програмата
+    }
+
     void Open()
     {
         if (_window is null)
         {
             _window = new(new Options(false, null, null, null, null, false), _updater, _settings);
             _window.SettingsChanged += Apply;
+            _window.NoticeTried += TryNotice;
             _window.Closed += (_, _) => { _window = null; OnClosed(); };
             _window.Show();
         }
@@ -125,11 +181,12 @@ public sealed class Tray : IDisposable
         Quit();
     }
 
-    void Quit() { _icon.Visible = false; _app.Shutdown(); }
+    void Quit() { _watcher?.Dispose(); _watcher = null; _icon.Visible = false; _app.Shutdown(); }
 
     void Apply()
     {
         Menu();
+        Watch();
         if (!Store.Installed || _icon.Visible == _settings.Tray) return;
         _icon.Visible = _settings.Tray;
         try
@@ -151,5 +208,5 @@ public sealed class Tray : IDisposable
         }
     }
 
-    public void Dispose() { _icon.Visible = false; _icon.Dispose(); }
+    public void Dispose() { _watcher?.Dispose(); _icon.Visible = false; _icon.Dispose(); }
 }

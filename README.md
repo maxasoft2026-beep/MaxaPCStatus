@@ -11,11 +11,13 @@ Free, open-source Windows program that shows the health and load of your compute
 ## Features
 
 - **One screen** – processor, memory, graphics card, drives, RAID and network. What cannot be checked is grey, never “everything is fine”.
+- **Watches quietly** – while only the icon next to the clock is visible, it checks the disks, the Windows mirror, the free space and the temperatures once a minute and shows a Windows notification when something is really wrong. It can be turned off.
+- **Every drive on its own** – small satellites around the “Drives” portal and a page with a separate portal for each drive.
 - **Problems in plain words** – what is wrong and what to do: a failing, overheating, full or unused drive, a split Windows mirror, an overheating processor.
 - **Who is using it** – which programs load the processor, take the memory or use the network (the network by program needs administrator permission).
 - **Stop a program** – close it normally, force it to stop, or lower its priority. The program is matched by name and start time, not only by number. Processes that Windows, the antivirus or virtual machines need are protected.
 - **Temperatures** – graphics card and NVMe drives directly; processor, fans and ordinary drives through an optional service.
-- **Ten views**, from a light neon to animated 3D scenes. Nothing is drawn or measured while the window is minimized or only the icon next to the clock is visible.
+- **Ten views**, from a light neon to animated 3D scenes. Nothing is drawn while the window is minimized or only the icon next to the clock is visible.
 - **21 languages** – the language chosen in the installer becomes the language of the program.
 - **Quiet automatic updates** – one small check a day; only a file signed by MaxaSoft is installed, with automatic return to the previous version if the new one does not start.
 
@@ -37,8 +39,7 @@ No telemetry and no account. Once a day the program asks maxasoft.app for a new 
 
 ## Known limits
 
-- It does not watch the computer or warn about problems while its window is closed.
-- A healthy mirror and hardware RAID cannot be recognised yet and are shown in grey.
+- Hardware RAID cannot be recognised yet and is shown in grey. Windows mirrors are recognised.
 - On many laptops the fans are not visible.
 
 ## How it is built
@@ -62,4 +63,4 @@ Third-party components: [installer/THIRD-PARTY.txt](installer/THIRD-PARTY.txt).
 - **Температури** – за процесора, вентилаторите и обикновените дискове се включва услуга с драйвера PawnIO. **Защитата FACEIT блокира този драйвер**, затова не я включвайте, ако играете игри с FACEIT.
 - **SmartScreen** – програмата е нова и Windows може да покаже предупреждение. Проверете издателя „Open Source Developer OGNYAN GEORGIEV ZDRAVKOV“ и изберете „Повече информация“ → „Изпълни въпреки това“.
 - **Поверителност** – без телеметрия и без регистрация. При проверката за обновление се изпращат само името и версията.
-- Програмата не следи компютъра и не предупреждава, докато прозорецът ѝ е затворен.
+- **Следене** – докато се вижда само иконата до часовника, веднъж в минута се проверяват дисковете, огледалото на Windows, свободното място и температурите. При истински проблем Windows показва известие.

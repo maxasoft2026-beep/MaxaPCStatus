@@ -32,7 +32,7 @@ public class EvaluatorTests
     }
 
     [Theory]
-    [InlineData("split", "raid", "p.raidSplit")]
+    [InlineData("split", "raid", "p.raidSplit")] [InlineData("lost", "raid", "p.raidLost")]
     [InlineData("raid", "raid", "p.raid")] [InlineData("diskBad", "disk", "p.diskBad")] [InlineData("fan", "cpu", "p.fan")]
     [InlineData("temp", "cpu", "p.temp")] [InlineData("diskFull", "disk", "p.diskFull")] [InlineData("diskTemp", "disk", "p.diskTemp")]
     public void ScenarioBreaksItsRing(string scenario, string ring, string key)
@@ -120,6 +120,55 @@ public class DiskLayoutTests
         Assert.DoesNotContain(s.Rings, r => r.State == RingState.Broken);
     }
 
+    [Fact] public void MirrorIsToldApartFromStripeAndSpan()
+    {
+        Assert.True(DiskLayout.IsMirror([(0, TB2), (1, TB2)], TB2 - 4096));
+        Assert.False(DiskLayout.IsMirror([(0, TB2), (1, TB2)], 2 * TB2 - 4096));
+        Assert.False(DiskLayout.IsMirror([(0, TB2), (1, TB2 / 2)], TB2));
+        Assert.False(DiskLayout.IsMirror([(0, TB2), (0, TB2)], TB2 - 4096));
+        Assert.False(DiskLayout.IsMirror([(0, TB2)], TB2 - 4096));
+        Assert.False(DiskLayout.IsMirror([(0, TB2), (1, TB2)], 0));
+    }
+
+    [Fact] public void HealthyMirrorIsShownAndMissingDiskIsAProblem()
+    {
+        VolumeState[] v = [new("E:", 7, 2 * TB2, [0, 1], true)];
+        var ok = Evaluator.Build(new Readings { Raids = Mirrors.Healthy(v, [D(0), D(1)]) }, []);
+        Assert.Equal(RingState.Ok, ok.Rings.Single(r => r.Id == "raid").State);
+        Assert.DoesNotContain("raid", ok.Unknown);
+        var bad = Evaluator.Build(new Readings { Raids = Mirrors.Healthy(v, [D(0)]) }, []);
+        Assert.Equal("p.raidWeak", Assert.Single(bad.Problems).Key);
+        Assert.Equal(RingState.Broken, bad.Rings.Single(r => r.Id == "raid").State);
+        Assert.Empty(Mirrors.Healthy(null, []));
+    }
+
+    [Fact] public void LostMirrorIsRememberedAndForgottenAfterTwoWeeks()
+    {
+        var t = new DateTime(2026, 12, 25);
+        var (lost, known) = Mirrors.Compare([], [new("E:", 7, 2 * TB2, [0, 1], true)], t);
+        Assert.Empty(lost);
+        (lost, known) = Mirrors.Compare(known, null, t);                         // нечетливо – нищо не се променя
+        Assert.Empty(lost); Assert.Single(known);
+        (lost, known) = Mirrors.Compare(known, [V("E:", 7, 0)], t.AddDays(1));
+        Assert.Equal(["E:"], lost);
+        Assert.Equal(["E:"], Mirrors.Compare(known, [V("E:", 7, 0)], t.AddDays(10)).Lost);
+        Assert.Empty(Mirrors.Compare(known, [V("E:", 7, 0)], t.AddDays(16)).Lost);
+        Assert.Empty(Mirrors.Compare(known, [new("E:", 7, 2 * TB2, [0, 1], true)], t.AddDays(2)).Lost); // направено отново
+    }
+
+    // Балчо: два еднакви диска с едно и също име не бива да се бъркат.
+    [Fact] public void EveryDiskHasItsOwnCard()
+    {
+        PhysicalDisk[] d = [new("ST", 0, TB2, "HDD", 0, true), new("ST", 2, TB2, "HDD", 1, true), new("NV", 0, TB2, "SSD", 2, true), new("USB", 0, 0, "", 3)];
+        var s = Evaluator.Build(new Readings { Disks = d, Drives = [new("C:", "", 100, 40, false, [2]), new("E:", "", 100, 5, false, [0]), new("F:", "", 100, 50, false, [0])], DiskTemps = [new(1, "ST", 44, [44], 60, false)] }, []);
+        Assert.Equal([0, 1, 2], s.DiskCards.Select(c => c.Number));
+        Assert.Equal([RingState.Hot, RingState.Broken, RingState.Ok], s.DiskCards.Select(c => c.State));
+        Assert.Equal(["E:", "F:"], s.DiskCards[0].Letters);
+        Assert.Equal(72.5, s.DiskCards[0].Percent);
+        Assert.Null(s.DiskCards[1].Percent);
+        Assert.Equal(44, s.DiskCards[1].Temp);
+    }
+
     [Fact] public void RealVolumesAreRead()
     {
         var v = DiskLayout.Read();
@@ -165,7 +214,7 @@ public class DiskTemperatureTests
     [Fact] public void UnknownSaysExactlyWhatIsMissing()
     {
         PhysicalDisk nvme = new("A", 0, 1, "SSD", 0, true, false, true), hdd = new("B", 0, 1, "HDD", 1, true);
-        var r = new Readings { Disks = [nvme], DiskTemps = [new(0, "A", 50, [], null, false)], Drives = [new("C:", "", 100, 50, false, 0)] };
+        var r = new Readings { Disks = [nvme], DiskTemps = [new(0, "A", 50, [], null, false)], Drives = [new("C:", "", 100, 50, false, [0])] };
         Assert.Contains("cpuTemp", Evaluator.Build(r, []).Unknown);
         Assert.Contains("temps", Evaluator.Build(r with { Disks = [nvme, hdd] }, []).Unknown);
         Assert.Contains("diskTemps", Evaluator.Build(r with { Disks = [nvme, hdd], CpuTemp = 50 }, []).Unknown);
@@ -177,6 +226,47 @@ public class DiskTemperatureTests
     {
         foreach (var d in Sensors.ReadDisks().Where(d => d.Nvme && d.Number >= 0))
             Assert.InRange(DiskTemperature.Read(d.Number, d.Name, DiskTemperature.ReadLimit(d.Number))!.Celsius, 5, 110);
+    }
+}
+
+public class AlertTests
+{
+    static readonly DateTime T0 = new(2026, 12, 25, 8, 0, 0);
+    static Problem Bad(int disk = 0) => new("disk", 100, "p.diskBad", new() { ["name"] = "ST" }, Disk: disk);
+    static Problem Full(long free) => new("disk", 60, "p.diskFull", new() { ["d"] = "E:", ["free"] = free });
+
+    [Fact] public void TellsOnceAfterTwoChecksAndRemindsLater()
+    {
+        var a = new Alerts();
+        Assert.Empty(a.Next([Bad()], T0));
+        var due = a.Next([Bad()], T0.AddMinutes(1));
+        Assert.Single(due);
+        a.Told(due, T0.AddMinutes(1));
+        Assert.Empty(a.Next([Bad()], T0.AddMinutes(2)));
+        Assert.Equal(1, Assert.Single(a.Next([Bad(), Bad(1)], T0.AddMinutes(3)).Concat(a.Next([Bad(), Bad(1)], T0.AddMinutes(4)))).Disk);
+        Assert.Contains(a.Next([Bad()], T0.AddDays(1).AddMinutes(2)), p => p.Disk == 0);
+    }
+
+    [Fact] public void ShortProblemNoticeAndChangingNumbersDoNotNag()
+    {
+        var a = new Alerts();
+        a.Next([Bad()], T0); a.Next([], T0.AddMinutes(1));
+        Assert.Empty(a.Next([Bad()], T0.AddMinutes(2)));
+        var note = Bad() with { Notice = true };
+        a.Next([note], T0); Assert.Empty(a.Next([note], T0));
+        a.Next([Full(5)], T0); a.Told(a.Next([Full(4)], T0), T0);
+        Assert.Empty(a.Next([Full(3)], T0.AddDays(2)));
+        Assert.Single(a.Next([Full(3)], T0.AddDays(8)));
+    }
+
+    [Fact] public void RemembersAfterRestart()
+    {
+        string f = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "a.json");
+        new Alerts(f).Told([Bad()], T0);
+        var b = new Alerts(f);
+        b.Next([Bad()], T0.AddHours(1));
+        Assert.Empty(b.Next([Bad()], T0.AddHours(1)));
+        Directory.Delete(Path.GetDirectoryName(f)!, true);
     }
 }
 
@@ -417,7 +507,7 @@ public class TextTests
         foreach (var (f, src) in Sources())
             foreach (Match m in Regex.Matches(src, """\b(?:T|new Msg|Text)\(\s*['"]([\w.]+)['"]\s*[,)]""")) need.Add(m.Groups[1].Value);
         foreach (Match m in Regex.Matches(File.ReadAllText(Path.Combine(Root(), "src/MaxaPCStatus.App/www/index.html")), "data-t=\"([\\w.]+)\"")) need.Add(m.Groups[1].Value);
-        foreach (var k in new[] { "raid", "raidSplit", "diskUnused", "diskTemp", "fan", "temp", "diskBad", "diskWarn", "diskFull" }) { need.Add($"p.{k}"); need.Add($"p.{k}.advice"); if (k != "diskUnused") need.Add($"p.{k}.badge"); }
+        foreach (var k in new[] { "raid", "raidSplit", "raidLost", "raidWeak", "diskUnused", "diskTemp", "fan", "temp", "diskBad", "diskWarn", "diskFull" }) { need.Add($"p.{k}"); need.Add($"p.{k}.advice"); if (k != "diskUnused") need.Add($"p.{k}.badge"); }
         foreach (var k in new[] { "cpu", "mem", "gpu", "disk", "raid", "net" }) need.Add($"ring.{k}");
         foreach (var k in new[] { "gpu", "temps", "cpuTemp", "diskTemps", "fans", "raid", "diskHealth" }) need.Add($"unknown.{k}");
         foreach (var k in new[] { "mem", "net" }) need.Add($"top.{k}");

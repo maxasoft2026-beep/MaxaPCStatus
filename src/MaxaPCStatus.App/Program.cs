@@ -29,6 +29,8 @@ public sealed class Settings
     /// <summary>Тръгва с Windows и стои до часовника. Инсталаторът търси точно тези думи във файла.</summary>
     public bool Tray { get; set; } = true;
     public bool TrayHint { get; set; }
+    /// <summary>Известие от Windows при проблем, докато големият екран е затворен.</summary>
+    public bool Warn { get; set; } = true;
 }
 
 public static class Store
@@ -104,6 +106,18 @@ public static class Strings
     }
     public static void Use(string language) => _map = language == Default ? English : Load(language);
     public static string Text(string key) => _map.GetValueOrDefault(key) ?? English.GetValueOrDefault(key, key);
+
+    /// <summary>Текст със стойности, както го показва и екранът.</summary>
+    public static string Text(string key, Dictionary<string, object>? args) => System.Text.RegularExpressions.Regex.Replace(Text(key), @"\{(\w+)\}",
+        m => args?.GetValueOrDefault(m.Groups[1].Value) switch { null => "", long b when m.Groups[1].Value is "free" or "used" or "total" => Bytes(b), var v => v.ToString() ?? "" });
+
+    static string Bytes(double b)
+    {
+        string[] u = ["b", "kb", "mb", "gb", "tb"];
+        int i = 0;
+        while (b >= 1000 && i < 4) { b /= 1024; i++; }
+        return b.ToString(i < 3 || b >= 100 ? "0" : "0.0") + " " + Text("unit." + u[i]);
+    }
 }
 
 public static class Program

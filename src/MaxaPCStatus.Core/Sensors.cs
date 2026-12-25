@@ -19,20 +19,42 @@ public sealed class Sensors : IDisposable
     [DllImport("iphlpapi.dll")] static extern int GetBestInterface(uint dest, out int index);
     [DllImport("iphlpapi.dll")] static extern int GetIfEntry2([In, Out] byte[] row);
 
-    readonly GpuCounter _gpu = new();
+    /// <summary>Програмата пази тук кои огледала е виждала; null – не ги помни.</summary>
+    readonly string? _mirrorFile;
+    readonly int _diskEveryMs;
+    readonly Lazy<GpuCounter> _gpu = new(() => new());
     readonly HardwareLink _hw = new();
     readonly Dictionary<string, bool> _virtual = [];
     (long Idle, long Total) _cpu;
     (long Bytes, long Ticks, int Index) _net;
     int _hotSeconds, _hotTempSeconds;
     volatile DiskInfo? _disks;
-    sealed record DiskInfo(IReadOnlyList<PhysicalDisk> Disks, IReadOnlyList<string> Split, IReadOnlyList<string> Unused, Dictionary<string, int> DiskOf);
+    sealed record DiskInfo(IReadOnlyList<PhysicalDisk> Disks, IReadOnlyList<string> Split, IReadOnlyList<string> Unused, Dictionary<string, IReadOnlyList<int>> DisksOf, IReadOnlyList<RaidState> Raids, IReadOnlyList<string> Lost);
     volatile IReadOnlyList<DiskTemp> _temps = [];
     readonly Dictionary<int, int?> _limits = [];
     long _tempsAt;
     int _tempsBusy;
     long _disksAt = -1;
     int _disksBusy;
+
+    public Sensors(string? mirrorFile = null, int diskEveryMs = 300_000) => (_mirrorFile, _diskEveryMs) = (mirrorFile, diskEveryMs);
+
+    /// <summary>Прочетени ли са вече дисковете: първия път отнема няколко секунди.</summary>
+    public bool DisksReady => _disks is not null;
+
+    /// <summary>Само това, от което може да излезе предупреждение. За следене, докато прозорецът е затворен.</summary>
+    public Readings ReadHealth()
+    {
+        RefreshDisks();
+        RefreshTemps();
+        var hw = _hw.Latest;
+        return WithDisks(new Readings { Drives = Drives(), CpuTemp = hw?.CpuTemp, CpuTempSustained = HotTemp(hw), Fans = hw?.Fans ?? [], Service = hw?.Service, ServiceDriver = hw?.Driver ?? false }, hw);
+    }
+
+    bool HotTemp(HardwareReading? hw) => (_hotTempSeconds = hw?.CpuTemp >= Evaluator.CpuTempCritical ? _hotTempSeconds + 1 : 0) >= 15;
+
+    Readings WithDisks(Readings r, HardwareReading? hw) => _disks is not { } i ? r with { DiskTemps = DiskTemperature.Merge(_temps, hw?.Disks ?? [], []) }
+        : r with { Disks = i.Disks, SplitMirrors = i.Split, UnusedDisks = i.Unused, Raids = i.Raids, LostMirrors = i.Lost, DiskTemps = DiskTemperature.Merge(_temps, hw?.Disks ?? [], i.Disks) };
 
     public Readings Read()
     {
@@ -43,15 +65,14 @@ public sealed class Sensors : IDisposable
         RefreshDisks();
         RefreshTemps();
         var hw = _hw.Latest;
-        _hotTempSeconds = hw?.CpuTemp >= Evaluator.CpuTempCritical ? _hotTempSeconds + 1 : 0;
-        return new Readings
+        return WithDisks(new Readings
         {
             Cpu = cpu, CpuSustained = sustained, Threads = Environment.ProcessorCount,
             MemTotal = memOk ? (long)m.TotalPhys : 0, MemUsed = memOk ? (long)(m.TotalPhys - m.AvailPhys) : 0,
-            Gpu = _gpu.Read(), Drives = Drives(), Disks = _disks?.Disks, SplitMirrors = _disks?.Split ?? [], UnusedDisks = _disks?.Unused ?? [], DiskTemps = DiskTemperature.Merge(_temps, hw?.Disks ?? [], _disks?.Disks ?? []),
-            CpuTemp = hw?.CpuTemp, CpuTempSustained = _hotTempSeconds >= 15, GpuTemp = hw?.GpuTemp, Fans = hw?.Fans ?? [], Service = hw?.Service, ServiceDriver = hw?.Driver ?? false,
+            Gpu = _gpu.Value.Read(), Drives = Drives(),
+            CpuTemp = hw?.CpuTemp, CpuTempSustained = HotTemp(hw), GpuTemp = hw?.GpuTemp, Fans = hw?.Fans ?? [], Service = hw?.Service, ServiceDriver = hw?.Driver ?? false,
             NetBitsPerSecond = bps, NetLinkBits = link, NetConnected = on,
-        };
+        }, hw);
     }
 
     (double?, bool) Cpu()
@@ -93,7 +114,7 @@ public sealed class Sensors : IDisposable
                 if (d.DriveType != DriveType.Fixed || !d.IsReady) continue;
                 string name = d.Name.TrimEnd('\\');
                 if (!_virtual.TryGetValue(name, out bool v)) _virtual[name] = v = IsVirtual(name);
-                list.Add(new(name, d.VolumeLabel, d.TotalSize, d.AvailableFreeSpace, v, _disks?.DiskOf.GetValueOrDefault(name, -1) ?? -1));
+                list.Add(new(name, d.VolumeLabel, d.TotalSize, d.AvailableFreeSpace, v, _disks?.DisksOf.GetValueOrDefault(name)));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
@@ -118,12 +139,21 @@ public sealed class Sensors : IDisposable
     void RefreshDisks()
     {
         long now = Environment.TickCount64;
-        if (_disksAt >= 0 && now - _disksAt < 300_000 || Interlocked.Exchange(ref _disksBusy, 1) == 1) return;
+        if (_disksAt >= 0 && now - _disksAt < _diskEveryMs || Interlocked.Exchange(ref _disksBusy, 1) == 1) return;
         _disksAt = now;
         Task.Run(() =>
         {
-            try { var d = ReadDisks(); var v = DiskLayout.Read(); _disks = new(d, DiskLayout.SplitMirrors(v, d), DiskLayout.Unused(v, d),
-                (v ?? []).Where(x => x.Letter != null && x.Disks.Count == 1).GroupBy(x => x.Letter!).ToDictionary(g => g.Key, g => g.First().Disks[0])); }
+            try
+            {
+                var d = ReadDisks();
+                var v = DiskLayout.Read();
+                var split = DiskLayout.SplitMirrors(v, d);
+                var before = Mirrors.Load(_mirrorFile);
+                var (lost, known) = Mirrors.Compare(before, v, DateTime.UtcNow);
+                if (!known.SequenceEqual(before)) Mirrors.Save(_mirrorFile, known);
+                _disks = new(d, split, DiskLayout.Unused(v, d), (v ?? []).Where(x => x.Letter != null).GroupBy(x => x.Letter!).ToDictionary(g => g.Key, g => g.First().Disks),
+                    [.. Mirrors.Healthy(v, d), .. Mirrors.Spaces()], [.. lost.Except(split)]);
+            }
             catch (Exception e) when (e is ManagementException or COMException or UnauthorizedAccessException) { _disks = null; }
             finally { Volatile.Write(ref _disksBusy, 0); }
         });
@@ -170,5 +200,5 @@ public sealed class Sensors : IDisposable
         return list;
     }
 
-    public void Dispose() { _gpu.Dispose(); _hw.Dispose(); }
+    public void Dispose() { if (_gpu.IsValueCreated) _gpu.Value.Dispose(); _hw.Dispose(); }
 }

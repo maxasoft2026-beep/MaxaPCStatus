@@ -1,5 +1,8 @@
 namespace MaxaPCStatus.Core;
 
+/// <summary>Един истински диск: какво има на него, колко е пълен, колко е горещ и наред ли е. Percent е null, ако няма дял с буква.</summary>
+public sealed record DiskCard(int Number, string Name, string Kind, long Size, IReadOnlyList<string> Letters, double? Percent, long Free, int? Temp, int Health, RingState State, bool Internal);
+
 /// <summary>Състояние на елемент. Unknown никога не значи „наред“.</summary>
 public enum RingState { Ok, Hot, Broken, Unknown }
 
@@ -9,9 +12,9 @@ public sealed record Msg(string Key, Dictionary<string, object>? Args = null);
 public sealed record Ring(string Id, double? Value, RingState State, Msg Sub, Msg? Badge = null);
 
 /// <summary>Проблем: заглавие (key) и съвет (key + ".advice"). Severity – по-голямото е по-важно. Notice – само обръща внимание, елементът остава цял.</summary>
-public sealed record Problem(string Ring, int Severity, string Key, Dictionary<string, object>? Args = null, bool Notice = false);
+public sealed record Problem(string Ring, int Severity, string Key, Dictionary<string, object>? Args = null, bool Notice = false, int Disk = -1);
 
-public sealed record DriveState(string Name, string Label, long Total, long Free, bool Virtual, int Disk = -1)
+public sealed record DriveState(string Name, string Label, long Total, long Free, bool Virtual, IReadOnlyList<int>? Disks = null)
 {
     public double UsedPercent => Total <= 0 ? 0 : 100.0 * (Total - Free) / Total;
 }
@@ -52,6 +55,10 @@ public sealed record Readings
     public bool ServiceDriver { get; init; }
     public bool? CpuFanStopped { get; init; }
     public int? RaidFailedDisks { get; init; }
+    /// <summary>Огледалата, които се виждат.</summary>
+    public IReadOnlyList<RaidState> Raids { get; init; } = [];
+    /// <summary>Томове, които са били на два диска, а вече са на един.</summary>
+    public IReadOnlyList<string> LostMirrors { get; init; } = [];
 }
 
 public sealed record Snapshot(
@@ -59,5 +66,6 @@ public sealed record Snapshot(
     IReadOnlyList<Problem> Problems,
     IReadOnlyList<string> Unknown,
     IReadOnlyList<ProcessRow> Processes,
+    IReadOnlyList<DiskCard> DiskCards,
     Readings Raw,
     string? TestScenario);
