@@ -16,20 +16,24 @@ async function compile(name){const p=gl.createProgram(),src=await text(name);
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(name+': '+gl.getAttachedShaders(p).map(s=>gl.getShaderInfoLog(s)).join(' ')+gl.getProgramInfoLog(p));
  return {p,u:Object.fromEntries(NAMES.map(n=>[n.replace('[0]',''),gl.getUniformLocation(p,n)]))}}
 // use е каква част от времето на видеокартата може да заеме видът. gaps – паузата между кадрите, от плавно към пестеливо.
-export const MOTION={auto:{use:.38,max:.75,gaps:[33,50,66],flat:50},eco:{use:.15,max:.45,gaps:[66],flat:100},high:{use:.8,max:1,gaps:[33],flat:33},off:{use:1,max:.75,gaps:[40],flat:50}};
+// max е част от истинските точки на екрана: 1 значи точка в точка. Ако видеокартата не смогва, първо се разреждат кадрите и чак после пада остротата.
+export const MOTION={auto:{use:.38,max:1,gaps:[33,50,66],flat:50},eco:{use:.15,max:.6,gaps:[66],flat:100},high:{use:.8,max:1,gaps:[33],flat:33},off:{use:1,max:1,gaps:[40],flat:50}};
+// Телефоните имат по 3 и повече точки на единица; над 2,5 разликата не се вижда, а батерията се хаби.
+export const sharp=()=>Math.min(devicePixelRatio||1,2.5);
+const last=new Map();
 export async function glView(canvas,bg,over){if(!context(canvas))throw new Error('no webgl');const A=await program(bg),B=await program(over??'up');
- let q=.3,n=0,lv=0,tex=null,fb=null,tw=0,th=0;const px=new Uint8Array(4);
+ let q=last.get(bg)??.3,n=0,lv=0,tex=null,fb=null,tw=0,th=0;const px=new Uint8Array(4);
  const v={cost:0,get quality(){return q},gap:33,
- frame(t,L,cw,ch,mode){const M=MOTION[mode];lv=Math.min(lv,M.gaps.length-1);v.gap=M.gaps[lv];const ms=v.gap*M.use;q=Math.min(q,M.max);const dpr=Math.min(devicePixelRatio||1,1.5),bw=Math.max(8,Math.round(cw*q)),bh=Math.max(8,Math.round(ch*q)),rq=Math.min(dpr,q*2.2),w=B?Math.round(cw*rq):bw,h=B?Math.round(ch*rq):bh;
+ frame(t,L,cw,ch,mode){const M=MOTION[mode];lv=Math.min(lv,M.gaps.length-1);v.gap=M.gaps[lv];const ms=v.gap*M.use;const dpr=sharp(),max=M.max*dpr;if(mode==='off'&&n===0)q=max;q=Math.min(q,max);const bw=Math.max(8,Math.round(cw*q)),bh=Math.max(8,Math.round(ch*q)),rq=Math.min(dpr,q*2.2),w=B?Math.round(cw*rq):bw,h=B?Math.round(ch*rq):bh;
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   if(B&&(tw!==bw||th!==bh)){if(!tex){tex=gl.createTexture();fb=gl.createFramebuffer()}gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,bw,bh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
    for(const [a,b] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);
    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);tw=bw;th=bh}
-  n++;const probe=n===2||n===6||n===12||n%40===0;let t0=0;
+  n++;const probe=n===2||n===5||n===8||n===12||n===16||n===22||n%40===0;let t0=0;
   if(probe){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);t0=performance.now()}
   gl.bindFramebuffer(gl.FRAMEBUFFER,B?fb:null);gl.viewport(0,0,bw,bh);use(A,t,L,bw);gl.drawArrays(gl.TRIANGLES,0,3);
   if(B){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);use(B,t,L,w);if(!over)gl.uniform2f(B.u.H,bw,bh);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(B.u.B,0);gl.drawArrays(gl.TRIANGLES,0,3)}
-  if(probe){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);const c=performance.now()-t0;if(n>2){v.cost=v.cost?v.cost*.4+c*.6:c;const k=Math.sqrt(ms/Math.max(v.cost,.5));if(k<.88||k>1.25){const nq=Math.min(M.max,Math.max(.16,q*Math.min(1.5,Math.max(.5,k))));if(nq!==q){v.cost*=(nq/q)**2;q=nq}}if(q<.38&&lv<M.gaps.length-1)lv++;else if(q>.66&&lv>0)lv--}}},
+  if(probe){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);const c=performance.now()-t0;if(n>2){v.cost=v.cost?v.cost*.4+c*.6:c;const k=Math.sqrt(ms/Math.max(v.cost,.5));if(k<.88||k>1.25){const nq=Math.min(max,Math.max(.16,q*Math.min(1.5,Math.max(.5,k))));if(nq!==q){v.cost*=(nq/q)**2;q=nq;last.set(bg,q)}}if(q<.7*max&&lv<M.gaps.length-1)lv++;else if(q>.97*max&&k>1.3&&lv>0)lv--}}},
  dispose(){if(tex){gl.deleteTexture(tex);gl.deleteFramebuffer(fb)}}};
  function use(P,t,L,w){gl.useProgram(P.p);const u=P.u,f=(n,...a)=>{if(u[n])gl['uniform'+a.length+'f'](u[n],...a)};f('t',t);f('sc',w/L.W);f('MX',L.moon);f('VS',L.W,L.H);f('H',...L.u(L.hero));f('J1',...L.j1);f('J2',...L.j2);
   gl.uniform2fv(u.uQ,L.rings.flatMap(r=>L.u(r)));gl.uniform3fv(u.uC,rings.flatMap(r=>r.rgb));gl.uniform3fv(u.uL,rings.flatMap(r=>[r.v/100,r.brk,r.unk]))}
