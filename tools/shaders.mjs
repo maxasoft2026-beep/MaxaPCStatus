@@ -25,6 +25,8 @@ p=sub(p,[['precision highp float;uniform float t,sc;',U],
 ['lid>3.5&&lid<4.5?.75+.35*sin','brk(lid)>.5?.75+.35*sin'],
 ['vec3(-.265,.335,1.)','vec3(MX,.335,1.)'],
 ['gl_FragCoord.xy/sc-vec2(500.,750.)','gl_FragCoord.xy/sc-VS*.5'],['q=u/vec2(500.,750.)','q=u/(VS*.5)']]);
+// Въртенето на планетата идва от програмата (PL), за да следва товара.
+p=sub(p,[["uniform float t,sc,MX;", "uniform float t,sc,MX;uniform vec4 PL;"], ["g.xz*=R(t*.25);g.xy*=R(.3);", "g.xz*=R(PL.x);g.xy*=R(.3+PL.y);g.yz*=R(PL.z);"], ["core=L-.5*br-.13*sin", "core=L-(.5+.07*PL.w)*br-(.13+.07*PL.w)*sin"], ["e.xy*=R(t*.3);", "e.yz*=R(PL.y);e.xy*=R(PL.x*1.2);"], ["e.yz*=R(-1.2);", "e.yz*=R(-1.2+PL.z);"], ["(.05/(L*L*L+.12)+.035/(L*L+.3))", "(.05/(L*L*L+.12)+.035/(L*L+.3))*(1.+PL.w*vec3(.8,2.6,.2))"]]);
 fs.writeFileSync(out+'/portal.glsl',p);
 
 let c=sub(src('4_'),[['precision highp float;uniform float t;',U],
@@ -33,7 +35,8 @@ let c=sub(src('4_'),[['precision highp float;uniform float t;',U],
 ['col=mix(A*.35,B,smoothstep(.25,.75,v));}','col=mix(mix(A*.35,B,smoothstep(.25,.75,v)),lava,bk);}'],
 ['gl_FragCoord.xy-vec2(500.,700.)','gl_FragCoord.xy/sc-VS*.5-H']]);
 {const [a,,z]=cut(c,'vec2 q=gl_FragCoord.xy;','c=1.-exp(');c=a+'for(int i=0;i<6;i++){vec2 q=u+H-uQ[i];if(dot(q,q)<40000.)c=planet(q,float(i),uC[i]*.62,mix(uC[i],vec3(1.),.42),normalize(H-uQ[i])*.95,uL[i].y,c);}\n'+z}
-c=must(c,/c\*=q\.y<235\..*?;/,'');fs.writeFileSync(out+'/cosmos.glsl',c);
+c=must(c,/c\*=q\.y<235\..*?;/,'');// Засмукването (uS) и дупката (HS) идват от програмата.
+c=sub(c,[["uniform float t,sc,MX;", "uniform float t,sc,MX,uS[6];uniform vec2 HS;"], ["float w=t*.5,", "float w=HS.x,"], ["c=a+bgc*tr;", "c=a*(1.+HS.y*.55)+bgc*tr;"], ["for(int i=0;i<6;i++){vec2 q=u+H-uQ[i];if(dot(q,q)<40000.)c=planet(q,float(i),uC[i]*.62,mix(uC[i],vec3(1.),.42),normalize(H-uQ[i])*.95,uL[i].y,c);}", "for(int i=0;i<6;i++){vec2 q=u+H-uQ[i];float s=uS[i];if(dot(q,q)<40000.+s*80000.){vec2 g=normalize(H-uQ[i]);float x=dot(q,g),y=dot(q,vec2(-g.y,g.x)),X=max(x,0.),z=X/(1.+1.75*s);y=(y-s*.0017*X*X)*(1.+s*1.9*z/78.);q=g*(min(x,0.)+z)+vec2(-g.y,g.x)*y;\nc=planet(q,float(i),uC[i]*.62,mix(uC[i],vec3(1.),.42),g*.95,uL[i].y,c);c+=vec3(1.,.42,.16)*s*smoothstep(45.,200.,x)*smoothstep(82.,60.,length(q))*1.3;}}"]]);fs.writeFileSync(out+'/cosmos.glsl',c);
 
 const enc='gl_FragColor=vec4(sqrt(min(c,vec3(4.))*.25)+(h(vec3(gl_FragCoord.xy,1.))-.5)*.008,1.);}';
 const loopHead='float k=float(i),cx=mod(k,3.)-1.,ry=k<2.5?35.:-263.;vec2 v=u-vec2(cx*329.4,ry);';

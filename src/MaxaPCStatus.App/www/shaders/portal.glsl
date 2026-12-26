@@ -1,4 +1,4 @@
-precision highp float;uniform float t,sc,MX;uniform vec2 VS,H,J1,J2,uQ[6];uniform vec3 uC[6],uL[6];
+precision highp float;uniform float t,sc,MX;uniform vec4 PL;uniform vec2 VS,H,J1,J2,uQ[6];uniform vec3 uC[6],uL[6];
 vec3 colr(float id){return id<0.5?uC[0]:id<1.5?uC[1]:id<2.5?uC[2]:id<3.5?uC[3]:id<4.5?uC[4]:uC[5];}
 float load(float id){return id<0.5?uL[0].x:id<1.5?uL[1].x:id<2.5?uL[2].x:id<3.5?uL[3].x:id<4.5?uL[4].x:uL[5].x;}
 float brk(float id){return id<0.5?uL[0].y:id<1.5?uL[1].y:id<2.5?uL[2].y:id<3.5?uL[3].y:id<4.5?uL[4].y:uL[5].y;}
@@ -17,9 +17,9 @@ vec2 map(vec3 p){ringSpace(p);vec3 q=lq;float cut=-1.,bk=brk(lid);if(bk>.01){flo
 float a=tor(q,.86,.085+.012*clamp(sc*2.5-.3,0.,1.)*sin(lang*2.*PI*48.)*smoothstep(.0,.05,abs(q.z)));a=max(a,-(tor(q-vec3(0,0,-.09),.86,.034)));a=max(a,cut);
 float b=max(tor(q,.72,.03),cut);vec2 m=vec2(a,1.);if(b<m.x)m=vec2(b,2.);
 vec3 w=p-HC;float L=length(w);if(L>2.2){m.x=min(m.x,L-1.9);return m;}
-vec3 g=w;g.xz*=R(t*.25);g.xy*=R(.3);float br=1.+.025*sin(t*2.2);float gy=dot(sin(g*4.6),cos(g.zxy*4.6))/4.6;float cage=max(abs(length(g)-1.12*br)-.075,abs(gy)-.052)*.62;if(cage<m.x)m=vec2(cage,3.);
-float core=L-.5*br-.13*sin(w.x*7.+t*2.)*sin(w.y*6.-t*1.7)*sin(w.z*7.+t);core*=.6;if(core<m.x)m=vec2(core,4.);
-vec3 e=w;e.yz*=R(1.15+.25*sin(t*.4));e.xy*=R(t*.3);float o1=tor(e,1.52,.024);e=w;e.yz*=R(-1.2);e.xz*=R(.35);float o2=tor(e,1.66,.014);if(o1<m.x)m=vec2(o1,1.);if(o2<m.x)m=vec2(o2,5.);return m;}
+vec3 g=w;g.xz*=R(PL.x);g.xy*=R(.3+PL.y);g.yz*=R(PL.z);float br=1.+.025*sin(t*2.2);float gy=dot(sin(g*4.6),cos(g.zxy*4.6))/4.6;float cage=max(abs(length(g)-1.12*br)-.075,abs(gy)-.052)*.62;if(cage<m.x)m=vec2(cage,3.);
+float core=L-(.5+.07*PL.w)*br-(.13+.07*PL.w)*sin(w.x*7.+t*2.)*sin(w.y*6.-t*1.7)*sin(w.z*7.+t);core*=.6;if(core<m.x)m=vec2(core,4.);
+vec3 e=w;e.yz*=R(1.15+.25*sin(t*.4));e.yz*=R(PL.y);e.xy*=R(PL.x*1.2);float o1=tor(e,1.52,.024);e=w;e.yz*=R(-1.2+PL.z);e.xz*=R(.35);float o2=tor(e,1.66,.014);if(o1<m.x)m=vec2(o1,1.);if(o2<m.x)m=vec2(o2,5.);return m;}
 vec3 sky(vec3 d){float v=max(d.y,0.);vec3 c=mix(vec3(.02,.13,.20),vec3(.012,.012,.05),smoothstep(0.,.4,v));c+=vec3(.0,.45,.5)*exp(-v*16.)*.55;vec3 q=d*3.2;float a=fb(q*1.3+3.),b=fb(q*2.+a*2.5+9.);c+=vec3(.42,.05,.55)*pow(b,3.)*.95*smoothstep(-.02,.22,v)+vec3(.02,.35,.55)*pow(a,4.)*1.6;
 vec3 md=normalize(vec3(MX,.335,1.));vec3 u=normalize(cross(md,vec3(0,1,0))),w=cross(u,md);vec2 m=vec2(dot(d,u),dot(d,w))/.115;float r=length(m);float mk=0.;if(d.z>0.&&r<1.){vec3 N=vec3(m,sqrt(1.-r*r));float l=max(dot(N,normalize(vec3(-.8,-.25,.35))),0.);c=vec3(.75,.55,.95)*(l*(.5+.8*fb(N*vec3(2.,6.,2.)+4.)))+c*.12;mk=1.;}
 for(int k=0;k<2;k++){vec3 g=d*(k==0?130.:240.),i=floor(g);float s=h(i);if(s>.985)c+=(1.-mk)*vec3(.8,.93,1.)*smoothstep(.45,.0,length(fract(g)-.5))*(s-.985)*70.*smoothstep(.0,.12,v);}
@@ -28,7 +28,7 @@ vec3 env(vec3 d){vec3 c=sky(d)*1.2;c+=vec3(.5,.85,1.)*smoothstep(.93,.985,dot(d,
 vec3 nor(vec3 p){vec3 q=vec3(0);for(int i=0;i<4;i++){float k=float(i);vec3 e=vec3(mod(k,2.)*2.-1.,(k>1.5?1.:-1.),0.);e.z=e.x*e.y;q+=e*map(p+e*.0025).x;}return normalize(q);}
 vec3 trace(vec3 o,vec3 d,int N,float mx,out float hit){vec3 g=vec3(0);float s=0.;hit=-1.;vec2 m;vec3 p;for(int i=0;i<170;i++){if(i>=N)break;p=o+d*s;m=map(p);if(m.x<.0016){hit=s;break;}
 float da=length(vec2(length(lq.xy)-.72,lq.z));if(lang<load(lid)){float fl=brk(lid)>.5?.75+.35*sin(t*9.+lang*40.):1.;g+=colr(lid)*fl*min(m.x,.25)*.022/(da*da+.012);}
-float L=length(p-HC);if(L<3.4)g+=vec3(1.,.16,.42)*min(m.x,.3)*(.05/(L*L*L+.12)+.035/(L*L+.3));s+=m.x*.82;if(s>mx)break;}
+float L=length(p-HC);if(L<3.4)g+=vec3(1.,.16,.42)*min(m.x,.3)*(.05/(L*L*L+.12)+.035/(L*L+.3))*(1.+PL.w*vec3(.8,2.6,.2));s+=m.x*.82;if(s>mx)break;}
 if(hit<0.)return g;vec3 N3=nor(p),r=reflect(d,N3);float F=pow(1.-max(dot(-d,N3),0.),5.);map(p);float id=lid,an=lang;vec3 E=env(r),c;vec3 toH=HC-p;float hl=max(dot(N3,normalize(toH)),0.)/(1.+.10*dot(toH,toH));
 if(m.y<1.5){c=E*mix(vec3(.62,.68,.8),vec3(1.),F);c+=vec3(1.,.2,.45)*hl*.5;if(length(p-HC)>2.2)c+=colr(id)*(an<load(id)?.30:.05)*max(dot(N3,normalize(vec3(-lq.xy,-.1))),0.);}
 else if(m.y<2.5){c=an<load(id)?colr(id)*2.1+vec3(.16):vec3(.03,.05,.10)+E*.25;}

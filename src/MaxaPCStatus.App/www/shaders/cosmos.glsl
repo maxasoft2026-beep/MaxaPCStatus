@@ -1,4 +1,4 @@
-precision highp float;uniform float t,sc,MX;uniform vec2 VS,H,J1,J2,uQ[6];uniform vec3 uC[6],uL[6];
+precision highp float;uniform float t,sc,MX,uS[6];uniform vec2 HS;uniform vec2 VS,H,J1,J2,uQ[6];uniform vec3 uC[6],uL[6];
 vec3 colr(float id){return id<0.5?uC[0]:id<1.5?uC[1]:id<2.5?uC[2]:id<3.5?uC[3]:id<4.5?uC[4]:uC[5];}
 float load(float id){return id<0.5?uL[0].x:id<1.5?uL[1].x:id<2.5?uL[2].x:id<3.5?uL[3].x:id<4.5?uL[4].x:uL[5].x;}
 float brk(float id){return id<0.5?uL[0].y:id<1.5?uL[1].y:id<2.5?uL[2].y:id<3.5?uL[3].y:id<4.5?uL[4].y:uL[5].y;}
@@ -17,9 +17,10 @@ else col+=g*exp(-(d-r)/17.)*.85;return col;}
 void main(){vec2 u=gl_FragCoord.xy/sc-VS*.5-H;vec3 c;float b=length(u)/38.;
 if(b<11.){mat2 ro=R(-.16);vec2 e=ro*u;vec3 d=normalize(vec3(e/38.,22.)),p=vec3(0,0,-22.)+d*11.;mat2 ti=R(.17);p.yz*=ti;d.yz*=ti;vec3 hh=cross(p,d);float h2=dot(hh,hh);vec3 a=vec3(0);float tr=1.;bool in_=false;
 for(int i=0;i<230;i++){float r=length(p);if(r<1.){in_=true;break;}if(r>14.&&dot(p,d)>0.)break;float s=clamp(r*.055,.03,.4);vec3 o=p;d+=-1.5*h2*p/pow(r,5.)*s;p+=d*s;
-if(o.y*p.y<0.){vec3 q=mix(o,p,o.y/(o.y-p.y));float R0=length(q.xz);if(R0>2.5&&R0<6.6){float w=t*.5,cs=q.x/R0,sn=q.z/R0;vec2 k=R(w)*vec2(cs,sn);float m=fb(vec3(R0*5.,k*2.6))*.75+n(vec3(R0*17.,k*3.))*.45;float x=(R0-2.5)/4.1;float den=smoothstep(0.,.07,x)*pow(1.-x,1.4)*smoothstep(.22,.85,m)*1.9;
+if(o.y*p.y<0.){vec3 q=mix(o,p,o.y/(o.y-p.y));float R0=length(q.xz);if(R0>2.5&&R0<6.6){float w=HS.x,cs=q.x/R0,sn=q.z/R0;vec2 k=R(w)*vec2(cs,sn);float m=fb(vec3(R0*5.,k*2.6))*.75+n(vec3(R0*17.,k*3.))*.45;float x=(R0-2.5)/4.1;float den=smoothstep(0.,.07,x)*pow(1.-x,1.4)*smoothstep(.22,.85,m)*1.9;
 vec3 hc=mix(vec3(1.,.93,.8),vec3(1.,.42,.12),smoothstep(0.,.3,x));hc=mix(hc,vec3(.95,.08,.5),smoothstep(.25,.62,x));hc=mix(hc,vec3(.35,.1,1.),smoothstep(.6,1.,x));vec3 v=vec3(-sn,0.,cs);float dp=pow(1.+.5*dot(v,-normalize(d)),3.);a+=tr*hc*den*dp*1.7;tr*=1.-min(den,1.)*.6;}}}
-vec3 bgc=vec3(0);if(!in_){d.yz*=R(-.17);vec2 z=d.z>.05?d.xy/d.z*22.*38.:d.xy*3000.;z=z*ro;bgc=mix(sky(z),sky(u),smoothstep(8.,11.,b));}c=a+bgc*tr;c+=vec3(.5,.12,.5)*exp(-abs(b-3.6)*.75)*.22*(in_?0.:1.);}
+vec3 bgc=vec3(0);if(!in_){d.yz*=R(-.17);vec2 z=d.z>.05?d.xy/d.z*22.*38.:d.xy*3000.;z=z*ro;bgc=mix(sky(z),sky(u),smoothstep(8.,11.,b));}c=a*(1.+HS.y*.55)+bgc*tr;c+=vec3(.5,.12,.5)*exp(-abs(b-3.6)*.75)*.22*(in_?0.:1.);}
 else c=sky(u);
-for(int i=0;i<6;i++){vec2 q=u+H-uQ[i];if(dot(q,q)<40000.)c=planet(q,float(i),uC[i]*.62,mix(uC[i],vec3(1.),.42),normalize(H-uQ[i])*.95,uL[i].y,c);}
+for(int i=0;i<6;i++){vec2 q=u+H-uQ[i];float s=uS[i];if(dot(q,q)<40000.+s*80000.){vec2 g=normalize(H-uQ[i]);float x=dot(q,g),y=dot(q,vec2(-g.y,g.x)),X=max(x,0.),z=X/(1.+1.75*s);y=(y-s*.0017*X*X)*(1.+s*1.9*z/78.);q=g*(min(x,0.)+z)+vec2(-g.y,g.x)*y;
+c=planet(q,float(i),uC[i]*.62,mix(uC[i],vec3(1.),.42),g*.95,uL[i].y,c);c+=vec3(1.,.42,.16)*s*smoothstep(45.,200.,x)*smoothstep(82.,60.,length(q))*1.3;}}
 c=1.-exp(-c*1.35);gl_FragColor=vec4(pow(c,vec3(.88)),1.);}

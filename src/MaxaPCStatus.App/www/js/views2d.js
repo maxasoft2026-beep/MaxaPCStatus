@@ -18,9 +18,11 @@ const rSky=cached(L=>sky(L,[[L.W*.5,L.H*.2,L.W*.45,275,.3],[L.W*.05,L.H*.65,L.W*
 // Движението в Реактора. Скоростта следва товара; ъгълът се натрупва, за да не прескача, когато товарът се смени.
 // Хаосът е 0 в покой, около 0,6 при критичен уред и 1 при повреден: топчетата напускат орбитите си и се връщат.
 // Процентът на дисковете е заето място, а не работа, затова не ускорява нищо.
-export const spin={ph:[0,1,2,3,4,5,6],ch:[0,0,0,0,0,0,0],sp:[0,0,0,0,0,0,0],t:0};
-function turn(t){const dt=t>spin.t?Math.min(.2,t-spin.t):0;spin.t=t;const load=rings.map(r=>r.state==='broken'?1:r.id==='disk'||r.state==='unknown'?0:r.v/100),aim=rings.map(r=>r.state==='broken'?1:r.state==='hot'?.6:0);load.push(Math.max(...load));aim.push(Math.max(...aim));
- for(let i=0;i<7;i++){const k=t<=2.2?1:1-Math.exp(-dt*2);spin.ch[i]+=(aim[i]-spin.ch[i])*k;spin.sp[i]=.35+load[i]**2*3+spin.ch[i]*.6;spin.ph[i]+=dt*spin.sp[i]}}
+export const spin={ph:[0,1,2,3,4,5,6],ch:[0,0,0,0,0,0,0],sp:[0,0,0,0,0,0,0],t:0,pl:[0,0,0,0,0,0]};
+export function turn(t){const dt=t>spin.t?Math.min(.2,t-spin.t):0;spin.t=t;const load=rings.map(r=>r.state==='broken'?1:r.id==='disk'||r.state==='unknown'?0:r.v/100),aim=rings.map(r=>r.state==='broken'?1:r.state==='hot'?.6:0);load.push(Math.max(...load));aim.push(Math.max(...aim));
+ for(let i=0;i<7;i++){const k=t<=2.2?1:1-Math.exp(-dt*2);spin.ch[i]+=(aim[i]-spin.ch[i])*k;spin.sp[i]=.35+load[i]**2*3+spin.ch[i]*.6;spin.ph[i]+=dt*spin.sp[i]}
+ // Планетата на Портала: въртене, преобръщане в две посоки, хаос и отместване.
+ const c=spin.ch[6],p=spin.pl;p[0]=(p[0]+dt*spin.sp[6]*.7*(1+c*.6))%(T*5);p[1]=c*wob(400,t*1.3)*1.3;p[2]=c*wob(401,t*1.5)*1.3;p[3]=c;p[4]=c*wob(402,t*2.2)*13;p[5]=c*wob(403,t*2.5)*11}
 const wob=(i,t)=>(Math.sin(t*1.7+i*12.9)+Math.sin(t*3.1+i*4.1)*.6+Math.sin(t*5.7+i*7.7)*.35)/1.95;
 // Мястото на топче i по наклонена елипса; при хаос се отклонява и от време на време излита навън.
 function fly(X,Y,rx,ry,tilt,a,i,ch,t,min,far){a+=ch*wob(i,t)*1.1;const cs=Math.cos(tilt),sn=Math.sin(tilt),ex=Math.cos(a)*rx,ey=Math.sin(a)*ry;let x=ex*cs-ey*sn,y=ex*sn+ey*cs;if(ch>.02){const u=(t*(.22+rnd(i)*.2)+rnd(i+.4))%1,out=u>.55?Math.sin((u-.55)/.45*Math.PI):0,d=Math.hypot(x,y)||1,n=Math.max(min,d+ch*(wob(i+31,t*1.3)*26+out*far*(.5+rnd(i+.8)*.7))),q=wob(i+63,t)*ch*.5;x*=n/d;y*=n/d;const z=x*Math.cos(q)-y*Math.sin(q);y=x*Math.sin(q)+y*Math.cos(q);x=z}return [X+x,Y+y,ey>0]}
@@ -97,9 +99,36 @@ function orb(k,r,x,y,n,t){const R=88;let q=k.createRadialGradient(x,y,R*.7,x,y,R
  else glow(k,2.6,col(r,72),col(r,60,.25),()=>k.arc(x,y,R,0,T));
  k.lineWidth=3;k.strokeStyle=col(r,65,.75);for(let i=0;i<3;i++){const a=t*.35*(n%2?-1:1)+i*T/3;k.beginPath();k.arc(x,y,R+(r.brk>.5?20:11),a,a+1.25);k.stroke()}}
 
+// Лавата на Портала: при критичен или повреден уред планетата я хвърля по целия екран. Капката лепва, стича се и изстива.
+let drops=[],spots=[],lT=0,lNext=0,lDebt=0;
+const hot=(h,a=1)=>`hsla(${6+h*44},100%,${16+h*52}%,${a})`;
+function throwLava(L,big){const R=Math.random;let x=R()*L.W,y=R()*L.H*.96;for(const [a,b] of L.rings){const d=Math.hypot(x-a,y-b);if(d<120){const q=Math.atan2(y-b,x-a);x=a+Math.cos(q)*(120+R()*25);y=b+Math.sin(q)*(120+R()*25)}}
+ const a=Math.atan2(y-L.hero[1],x-L.hero[0])+(R()-.5)*.9;drops.push({x0:L.hero[0]+Math.cos(a)*95,y0:L.hero[1]+Math.sin(a)*95,x,y,s:0,d:.75+R()*.8,r:big?9+R()*13:3+R()*6})}
+function splash(p){const R=Math.random,r=p.r*1.3,n=14,e=[...Array(n)].map((_,i)=>r*(i%2?.62+R()*.25:.85+R()*.75));spots.push({x:p.x,y:p.y,r,s:0,o:R()*T,life:4+R()*3.5,edge:e,dots:[...Array(3+Math.floor(R()*4))].map(()=>[R()*T,r*(1.7+R()*1.3),r*(.08+R()*.13)]),drips:r>10?[...Array(1+Math.floor(R()*2.6))].map(()=>[(R()-.5)*r*1.1,r*(1.4+R()*4.2),r*(.15+R()*.13)]):[]})}
+// Петното е една гладка неправилна форма; струйките се стесняват и завършват с капка.
+function blob(k,p,g,m){const n=p.edge.length,P=p.edge.map((d,i)=>{const a=p.o+i/n*T;return [p.x+Math.cos(a)*d*g*m,p.y+Math.sin(a)*d*g*m*.88]}),mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];k.beginPath();k.moveTo(...mid(P[n-1],P[0]));for(let i=0;i<n;i++)k.quadraticCurveTo(...P[i],...mid(P[i],P[(i+1)%n]));k.closePath();k.fill();
+ for(const [x,l,w] of p.drips){const e=l*Math.min(1,p.s/2.6)**.6,X=p.x+x,W=w*m,Y=p.y+p.r*.35;k.beginPath();k.moveTo(X-W*2.3,Y-p.r*.2);k.quadraticCurveTo(X-W*.7,Y+e*.25,X-W*.75,Y+e);k.arc(X,Y+e,W*1.2,Math.PI*.85,Math.PI*.15,true);k.quadraticCurveTo(X+W*.7,Y+e*.25,X+W*2.3,Y-p.r*.2);k.fill()}
+ if(m===1)for(const [a,d,r] of p.dots){k.beginPath();k.arc(p.x+Math.cos(a)*d*g,p.y+Math.sin(a)*d*g,r,0,T);k.fill()}}
+function halo(k,x,y,r,h,a){const q=k.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,hot(h,a));q.addColorStop(1,hot(h,0));k.fillStyle=q;k.beginPath();k.arc(x,y,r,0,T);k.fill()}
+export const lava={draw(k,L,t){k.clearRect(0,0,L.W,L.H);const dt=t>lT?Math.min(.12,t-lT):0,c=spin.ch[6];lT=t;if(t<=2.2){drops=[];spots=[];return}
+ if(c>.3){lDebt+=dt*c*c*20;while(lDebt>=1){lDebt--;if(drops.length<70)throwLava(L,Math.random()<.45)}if(t>=lNext){for(let i=0;i<c*16;i++)throwLava(L,i%3===0);lNext=t+1.6+Math.random()*2.6/c}}
+ for(const p of spots)p.s+=dt;spots=spots.filter(p=>p.s<p.life);if(spots.length>70)spots.splice(0,spots.length-70);
+ for(const p of spots){const h=Math.max(0,1-p.s/p.life),a=Math.min(1,h*3.2),g=Math.min(1,.45+p.s*5);halo(k,p.x,p.y,p.r*3.2,h*.7,.45*a*h);k.fillStyle=hot(h*.42,a*.95);blob(k,p,g,1);k.fillStyle=hot(h*.7,a*h);blob(k,p,g,.74);k.fillStyle=hot(h,a*h*h);blob(k,p,g,.45)}
+ const left=[];for(const p of drops){p.s+=dt;if(p.s>=p.d){splash(p);continue}left.push(p);const G=520,at=s=>{const u=Math.max(0,s)/p.d;return [p.x0+(p.x-p.x0)*u,p.y0+(p.y-p.y0)*u-.5*G*p.d*p.d*u*(1-u),p.r*(.45+u*.75)]};
+  for(let j=14;j>0;j--){const [x,y,r]=at(p.s-j*.011);k.fillStyle=hot(.8-j*.045,.34-j*.021);k.beginPath();k.arc(x,y,r*(1.05-j*.055),0,T);k.fill()}
+  const [x,y,r]=at(p.s);halo(k,x,y,r*3,.6,.55);k.fillStyle=hot(.6);k.beginPath();k.arc(x,y,r,0,T);k.fill();k.fillStyle=hot(1);k.beginPath();k.arc(x-r*.15,y-r*.15,r*.58,0,T);k.fill()}drops=left}};
+
 // Пръстените и прашинките на Космос – над шейдъра с черната дупка и планетите.
-export const cosmosRings={draw(k,L,t){k.clearRect(0,0,L.W,L.H);const [X,Y]=L.hero;rings.forEach((r,n)=>{const [x,y]=L.rings[n];
- for(let i=0;i<34;i++){const u=(i/34+t*.05)%1,a0=Math.atan2(y-Y,x-X),D=Math.hypot(x-X,y-Y)-100,d=D*(1-u)+200*u;if(d<205||r.unk>.5)continue;const a=a0+u*u*1.1,j=Math.sin(i*41.7)*9*(1-u*.5);k.fillStyle=col(r,72,.75*Math.sin(Math.PI*Math.min(1,u*1.05)));k.beginPath();k.arc(X+Math.cos(a)*d+j,Y+Math.sin(a)*d+j*.7,(1.7+r.brk*.9)*(.5+Math.abs(Math.sin(i*9.1))),0,T);k.fill()}
- k.save();k.beginPath();k.rect(0,0,L.W,L.H);k.arc(x,y,79,0,T,true);k.clip();band(k,r,x,y,x<X?-.3:.3,false);k.restore();band(k,r,x,y,x<X?-.3:.3,true)})}};
-function band(k,r,x,y,tl,front){const c=Math.cos(tl),s=Math.sin(tl);const seg=(lit,rx)=>{for(let i=0;i<60;i++){const a=i/60*T+T/4;if((Math.sin(a)>=0)!==front||(i/60<r.v/100)!==lit||(r.brk>.4&&(i*7)%5<2))continue;for(const [e,mv] of [[a,1],[a+.075,0]]){const px=Math.cos(e)*rx,py=Math.sin(e)*rx*.3,m=r.brk*Math.sin(i*12.9)*13;const A=[x+px*c-py*s,y+px*s+py*c+m];mv?k.moveTo(...A):k.lineTo(...A)}}};
+// Засмукването: 0 до 50% товар, после расте; при критичен уред е силно, при повреден – най-силно. Уредът се приближава до дупката и се разтяга към нея.
+export const pull={s:[0,0,0,0,0,0],at:rings.map(()=>[0,0]),ph:[0,0,0,0,0,0],t:0};
+export function drawIn(L,t){const dt=t>pull.t?Math.min(.2,t-pull.t):0,k=t<=2.2?1:1-Math.exp(-dt*1.6);pull.t=t;rings.forEach((r,n)=>{const aim=r.state==='broken'?1:r.state==='hot'?.8:r.state==='unknown'||r.id==='disk'?0:Math.min(1,Math.max(0,(r.v-50)/40))*.5;const s=pull.s[n]+=(aim-pull.s[n])*k;pull.ph[n]+=dt*(.05+s*.2);
+  const [x,y]=L.rings[n],a=Math.atan2(L.hero[1]-y,L.hero[0]-x),d=s*44+s*s*wob(n+500,t*1.6)*6,q=s*s*wob(n+510,t*2)*6;pull.at[n][0]=Math.cos(a)*d-Math.sin(a)*q;pull.at[n][1]=Math.sin(a)*d+Math.cos(a)*q})}
+// Точка около уреда (x по посоката към дупката), разтеглена както в шейдъра.
+const stretch=(px,py,a,s,m)=>{const c=Math.cos(a),n=Math.sin(a);let x=px*c+py*n,y=-px*n+py*c;if(x>0){y/=1+s*1.9*x/78*m;x*=1+1.75*s*m;y-=s*.0017*x*x}return [x*c-y*n,x*n+y*c]};
+export const cosmosRings={draw(k,L,t){k.clearRect(0,0,L.W,L.H);const [X,Y]=L.hero;rings.forEach((r,n)=>{const s=pull.s[n],x=L.rings[n][0]+pull.at[n][0],y=L.rings[n][1]+pull.at[n][1],a0=Math.atan2(y-Y,x-X),D=Math.hypot(x-X,y-Y)-100,N=34+Math.round(s*110),end=205-s*100;
+ const D0=D+s*30,path=(u,j)=>{const d=D0*(1-u)+(end-5)*u,a=a0+u*u*1.1*(1-s)+s*(u*.12+u*u*u*2.3),z=j*(1-u*.85);return [X+Math.cos(a)*d-Math.sin(a)*z,Y+Math.sin(a)*d+Math.cos(a)*z,d]};
+ if(r.unk<=.5)for(let i=0;i<N;i++){const u=(rnd(i+n*7)+pull.ph[n]*(.8+rnd(i+.6)*.5))%1,j=(rnd(i+.3)-.5)*(20+s*34),[px,py,d]=path(u,j);if(d<end)continue;const al=Math.sin(Math.PI*Math.min(1,u*.95+.05)),z=(1.7+r.brk*.6+s*.5)*(.4+rnd(i+.9)*.8),hotter=s*u;
+  k.fillStyle=k.strokeStyle=hotter>.4?`rgba(255,${Math.round(235-hotter*70)},${Math.round(205-hotter*110)},${.85*al})`:col(r,72,.75*al);if(s>.12){k.lineWidth=z*1.2;k.lineCap='round';k.beginPath();k.moveTo(px,py);for(let q=1;q<4;q++){const e=path(Math.min(1,u+q*(.008+s*.016)),j);k.lineTo(e[0],e[1])}k.stroke();k.lineCap='butt'}else{k.beginPath();k.arc(px,py,z,0,T);k.fill()}}
+ const ah=Math.atan2(Y-y,X-x);k.save();k.beginPath();k.rect(0,0,L.W,L.H);for(let i=0;i<=48;i++){const a=-i/48*T,[u,v]=stretch(Math.cos(a)*79,Math.sin(a)*79,ah,s,1);i?k.lineTo(x+u,y+v):k.moveTo(x+u,y+v)}k.closePath();k.clip('evenodd');band(k,r,x,y,x<X?-.3:.3,false,ah,s,t);k.restore();band(k,r,x,y,x<X?-.3:.3,true,ah,s,t)})}};
+function band(k,r,x,y,tl,front,ah,su,t){const c=Math.cos(tl),s=Math.sin(tl);const seg=(lit,rx)=>{for(let i=0;i<60;i++){const a=i/60*T+T/4;if((Math.sin(a)>=0)!==front||(i/60<r.v/100)!==lit||(r.brk>.4&&(i*7)%5<2))continue;for(const [e,mv] of [[a,1],[a+.075,0]]){const px=Math.cos(e)*rx,py=Math.sin(e)*rx*.3,m=r.brk*Math.sin(i*12.9)*13;const f=su>.55?(su-.55)*wob(i,t*1.5)*34:0,[ux,uy]=stretch(px*c-py*s,px*s+py*c+m,ah,su,.38),A=[x+ux+f,y+uy+f*.6];mv?k.moveTo(...A):k.lineTo(...A)}}};
  for(const [rx,w] of [[122,6],[134,2]]){k.strokeStyle='rgba(150,170,240,.3)';k.lineWidth=w;k.beginPath();seg(false,rx);k.stroke();glow(k,w,col(r,72),col(r,62,.2),()=>seg(true,rx))}}
