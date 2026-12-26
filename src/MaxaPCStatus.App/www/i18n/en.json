@@ -263,6 +263,7 @@
   "p.raidWeak.badge": "BROKEN",
   "disk.noTemp": "no temperature",
   "disk.noLetter": "No drive letter",
+  "disk.parts": "One physical drive, partitions: {n}",
   "disk.virtual": "Virtual and cloud drives",
   "watch.title": "Warnings",
   "watch.tip": "While you see only the icon next to the clock, the program checks the disks, the mirror, the free space and the temperatures once a minute. If there is a real problem, Windows shows a notification and the icon gets a red dot. The same problem is not repeated all the time.",

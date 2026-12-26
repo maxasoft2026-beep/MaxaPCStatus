@@ -275,6 +275,7 @@ public sealed class MainWindow : Window
             catch (JsonException) { }
             Send(data is JsonObject o ? new { type = "data", pc, snap = o["snap"], net = o["net"] } : new { type = "lost", on = true });
         }
+        catch (Exception e) when (e is InvalidOperationException or COMException) { Log("Other: " + e.Message); }
         finally { Volatile.Write(ref _asking, 0); }
     }
 
@@ -376,7 +377,8 @@ public sealed class MainWindow : Window
 
     void Tick()
     {
-        if (_awake && _other is { } pc) { _ = OtherTickAsync(pc); return; }
+        // Екранът приема съобщения само от своята нишка, а часовникът работи в друга.
+        if (_awake && _other is { } pc) { Dispatcher.BeginInvoke(() => OtherTickAsync(pc)); return; }
         if (!_awake || !_gate.Wait(0)) return;
         try
         {

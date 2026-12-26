@@ -263,6 +263,7 @@
   "p.raidWeak.badge": "FALLO",
   "disk.noTemp": "sin temperatura",
   "disk.noLetter": "Sin letra",
+  "disk.parts": "Un solo disco dividido en particiones: {n}",
   "disk.virtual": "Discos virtuales y en la nube",
   "watch.title": "Avisos",
   "watch.tip": "Mientras solo veas el icono junto al reloj, el programa comprueba una vez por minuto los discos, el espejo, el espacio libre y las temperaturas. Si hay un problema real, Windows muestra una notificación y el icono lleva un punto rojo. El mismo problema no se repite continuamente.",

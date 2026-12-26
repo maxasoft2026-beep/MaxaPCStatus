@@ -263,6 +263,7 @@
   "p.raidWeak.badge": "TRASIG",
   "disk.noTemp": "ingen temperatur",
   "disk.noLetter": "Ingen enhetsbeteckning",
+  "disk.parts": "En fysisk disk, partitioner: {n}",
   "disk.virtual": "Virtuella diskar och molndiskar",
   "watch.title": "Varningar",
   "watch.tip": "Så länge du bara ser ikonen bredvid klockan kontrollerar programmet diskarna, speglingen, det lediga utrymmet och temperaturerna en gång i minuten. Vid ett verkligt problem visar Windows en avisering och ikonen får en röd prick. Samma problem upprepas inte hela tiden.",

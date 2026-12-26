@@ -263,6 +263,7 @@
   "p.raidWeak.badge": "AWARIA",
   "disk.noTemp": "brak temperatury",
   "disk.noLetter": "Bez litery",
+  "disk.parts": "Jeden dysk fizyczny, partycje: {n}",
   "disk.virtual": "Dyski wirtualne i w chmurze",
   "watch.title": "Ostrzeżenia",
   "watch.tip": "Dopóki widać tylko ikonę obok zegara, program raz na minutę sprawdza dyski, kopię lustrzaną, wolne miejsce i temperatury. W razie prawdziwego problemu Windows pokazuje powiadomienie, a na ikonie pojawia się czerwona kropka. Ten sam problem nie jest ciągle powtarzany.",

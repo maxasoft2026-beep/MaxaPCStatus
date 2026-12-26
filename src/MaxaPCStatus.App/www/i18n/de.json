@@ -263,6 +263,7 @@
   "p.raidWeak.badge": "DEFEKT",
   "disk.noTemp": "keine Temperatur",
   "disk.noLetter": "Kein Laufwerksbuchstabe",
+  "disk.parts": "Ein Laufwerk, aufgeteilt in Partitionen: {n}",
   "disk.virtual": "Virtuelle und Cloud-Laufwerke",
   "watch.title": "Warnungen",
   "watch.tip": "Solange Sie nur das Symbol neben der Uhr sehen, prüft das Programm einmal pro Minute die Laufwerke, die Spiegelung, den freien Speicherplatz und die Temperaturen. Bei einem echten Problem zeigt Windows eine Benachrichtigung und das Symbol bekommt einen roten Punkt. Dasselbe Problem wird nicht ständig wiederholt.",

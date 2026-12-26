@@ -263,6 +263,7 @@
   "p.raidWeak.badge": "故障",
   "disk.noTemp": "无温度",
   "disk.noLetter": "无盘符",
+  "disk.parts": "一块物理磁盘，分区数：{n}",
   "disk.virtual": "虚拟磁盘和云盘",
   "watch.title": "警告",
   "watch.tip": "当你只看到时钟旁的图标时，程序每分钟检查一次磁盘、镜像、可用空间和温度。如果确实有问题，Windows 会显示通知，图标上会出现红点。同一问题不会反复提醒。",

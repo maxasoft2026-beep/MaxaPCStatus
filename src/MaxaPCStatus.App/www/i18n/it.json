@@ -263,6 +263,7 @@
   "p.raidWeak.badge": "GUASTO",
   "disk.noTemp": "nessuna temperatura",
   "disk.noLetter": "Senza lettera",
+  "disk.parts": "Un solo disco diviso in partizioni: {n}",
   "disk.virtual": "Dischi virtuali e cloud",
   "watch.title": "Avvisi",
   "watch.tip": "Finché vedi solo l’icona accanto all’orologio, il programma controlla una volta al minuto i dischi, il mirror, lo spazio libero e le temperature. In caso di un problema reale, Windows mostra una notifica e sull’icona appare un punto rosso. Lo stesso problema non viene ripetuto di continuo.",

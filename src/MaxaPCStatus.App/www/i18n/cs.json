@@ -263,6 +263,7 @@
   "p.raidWeak.badge": "PORUCHA",
   "disk.noTemp": "bez teploty",
   "disk.noLetter": "Bez písmene",
+  "disk.parts": "Jeden disk rozdělený na části: {n}",
   "disk.virtual": "Virtuální a cloudové disky",
   "watch.title": "Upozornění",
   "watch.tip": "Dokud vidíte jen ikonu vedle hodin, program jednou za minutu kontroluje disky, zrcadlo, volné místo a teploty. Při skutečném problému Windows zobrazí oznámení a na ikoně se objeví červená tečka. Stejný problém se neopakuje pořád dokola.",

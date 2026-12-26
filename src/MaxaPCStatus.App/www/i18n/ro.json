@@ -263,6 +263,7 @@
   "p.raidWeak.badge": "DEFECT",
   "disk.noTemp": "fără temperatură",
   "disk.noLetter": "Fără literă",
+  "disk.parts": "Un singur disc fizic, partiții: {n}",
   "disk.virtual": "Discuri virtuale și în cloud",
   "watch.title": "Avertismente",
   "watch.tip": "Cât timp vedeți doar pictograma de lângă ceas, programul verifică o dată pe minut discurile, oglinda, spațiul liber și temperaturile. La o problemă reală, Windows afișează o notificare, iar pe pictogramă apare un punct roșu. Aceeași problemă nu este repetată mereu.",

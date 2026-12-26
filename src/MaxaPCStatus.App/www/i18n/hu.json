@@ -263,6 +263,7 @@
   "p.raidWeak.badge": "HIBÁS",
   "disk.noTemp": "nincs hőmérséklet",
   "disk.noLetter": "Nincs betűjele",
+  "disk.parts": "Egy fizikai meghajtó, partíciók: {n}",
   "disk.virtual": "Virtuális és felhőmeghajtók",
   "watch.title": "Figyelmeztetések",
   "watch.tip": "Amíg csak az óra melletti ikon látható, a program percenként egyszer ellenőrzi a meghajtókat, a tükrözést, a szabad helyet és a hőmérsékleteket. Valódi probléma esetén a Windows értesítést jelenít meg, az ikonon pedig piros pont látható. Ugyanaz a probléma nem ismétlődik folyton.",

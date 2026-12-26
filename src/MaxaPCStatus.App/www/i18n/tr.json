@@ -263,6 +263,7 @@
   "p.raidWeak.badge": "ARIZA",
   "disk.noTemp": "sıcaklık yok",
   "disk.noLetter": "Sürücü harfi yok",
+  "disk.parts": "Tek fiziksel disk, bölümler: {n}",
   "disk.virtual": "Sanal ve bulut diskler",
   "watch.title": "Uyarılar",
   "watch.tip": "Yalnızca saatin yanındaki simgeyi gördüğünüz sürece program dakikada bir diskleri, yansıtmayı, boş alanı ve sıcaklıkları denetler. Gerçek bir sorun olduğunda Windows bildirim gösterir ve simgede kırmızı bir nokta belirir. Aynı sorun sürekli tekrarlanmaz.",

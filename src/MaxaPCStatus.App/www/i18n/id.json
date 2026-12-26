@@ -263,6 +263,7 @@
   "p.raidWeak.badge": "RUSAK",
   "disk.noTemp": "tanpa suhu",
   "disk.noLetter": "Tanpa huruf drive",
+  "disk.parts": "Satu drive fisik, partisi: {n}",
   "disk.virtual": "Drive virtual dan cloud",
   "watch.title": "Peringatan",
   "watch.tip": "Selama Anda hanya melihat ikon di samping jam, program memeriksa disk, mirror, ruang kosong, dan suhu sekali per menit. Jika ada masalah nyata, Windows menampilkan notifikasi dan ikon diberi titik merah. Masalah yang sama tidak diulang terus-menerus.",

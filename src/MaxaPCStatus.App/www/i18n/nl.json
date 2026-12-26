@@ -263,6 +263,7 @@
   "p.raidWeak.badge": "KAPOT",
   "disk.noTemp": "geen temperatuur",
   "disk.noLetter": "Geen stationsletter",
+  "disk.parts": "Eén fysieke schijf, partities: {n}",
   "disk.virtual": "Virtuele schijven en cloudschijven",
   "watch.title": "Waarschuwingen",
   "watch.tip": "Zolang je alleen het pictogram naast de klok ziet, controleert het programma één keer per minuut de schijven, de spiegel, de vrije ruimte en de temperaturen. Bij een echt probleem toont Windows een melding en krijgt het pictogram een rode stip. Hetzelfde probleem wordt niet steeds herhaald.",

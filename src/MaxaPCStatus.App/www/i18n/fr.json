@@ -263,6 +263,7 @@
   "p.raidWeak.badge": "DÉFAUT",
   "disk.noTemp": "pas de température",
   "disk.noLetter": "Sans lettre",
+  "disk.parts": "Un seul disque, partitions : {n}",
   "disk.virtual": "Disques virtuels et cloud",
   "watch.title": "Avertissements",
   "watch.tip": "Tant que vous ne voyez que l’icône près de l’horloge, le programme vérifie une fois par minute les disques, le miroir, l’espace libre et les températures. En cas de vrai problème, Windows affiche une notification et l’icône reçoit un point rouge. Un même problème n’est pas répété sans cesse.",

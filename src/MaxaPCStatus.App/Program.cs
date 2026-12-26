@@ -160,7 +160,7 @@ public static class Program
         {
             var (opt, set) = (Options.Parse(args), Store.Load());
             if (opt.Language is { } l && Strings.Languages.ContainsKey(l)) Strings.Use(set.Language = l);
-            app.Run(new MainWindow(opt, updater, set, MainWindow.NewMeter()));
+            app.Run(new MainWindow(opt, updater, set, MainWindow.NewMeter(), new OtherPcs(Phone.PeersAsync)));
             return;
         }
         using var tray = new Tray(app, updater, one!, open: args.Length == 0);
