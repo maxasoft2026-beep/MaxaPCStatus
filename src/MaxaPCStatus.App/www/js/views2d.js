@@ -62,7 +62,10 @@ function look(L,t){if(t<=2.2){gaze.x=gaze.y=gaze.lid=0;gaze.load=strain();gT=-9;
  bNext=Math.min(bNext,Math.max(t,bAt)+blinkEvery()*1.25);if(t>=bNext){bAt=t;bNext=t+(Math.random()<.15?.6:blinkEvery()*(.75+Math.random()*.5))}
  const b=t-bAt,u=b<.17?b/.17:b<.25?1:1-(b-.25)/.27;gaze.lid=u<=0?0:u*u*(3-2*u)}
 // Окото: бяло, ирис, зеница, клепачи и мигли. При товар зеницата се разширява, бялото се зачервява, а клепачите се отварят повече.
-const EW=234,veins=[...Array(44)].map((_,i)=>{const d=i%2?1:-1,y=rnd(i+2.1)*1.7-.85,l=.4+rnd(i+5.3)*.6,p=rnd(i+8.7),pt=u=>[d*(EW-u*l*125),y*(24+u*70)+Math.sin(u*8+p*20)*5+Math.sin(u*21+p*50)*2],main=[...Array(10)].map((_,j)=>pt(j/9)),tw=[.35,.6,.8].slice(0,1+i%3).map((u,n)=>{const [x,w]=pt(u),g=(n%2?1:-1)*(p<.5?1:-1);return [[x,w],[x-d*11,w+g*(5+p*5)],[x-d*20,w+g*(8+p*13)],[x-d*31,w+g*(10+p*21)]]});return [main,tw,p]});
+const EW=234,RB=EW*1.08;
+// Капилярите лежат върху очната ябълка: s е разстоянието от средата по повърхността ѝ, y – височината. Всеки се разклонява и изтънява до нищо.
+const veins=(()=>{const out=[];let q=1;const r=()=>rnd(q+=1.37),grow=(d,s,y,h,len,w,deep)=>{const n=deep?7:14,v=[];for(let i=0;i<=n;i++){const u=i/n;v.push([s,y,w*(1-u)**.85]);if(deep<2&&i>1&&i<n-1&&r()<(deep?.3:.42))grow(d,s,y,h+(r()<.5?-1:1)*(.45+r()*.5),len*(1-u)*(.35+r()*.35),w*(1-u)*.7,deep+1);h=h*.9+(r()-.5)*.85;s-=Math.cos(h)*len/n;y+=Math.sin(h)*len/n}out.push([d,v,deep])};
+ for(let i=0;i<40;i++){const y=(r()-.5)*165;grow(i%2?1:-1,RB*1.5,y,y/75*.42,115+r()*155,1.8+r()*2,0)}return out})();
 const lid=(k,X,Y,h,from=-1,to=1)=>{for(let i=0;i<=40;i++){const u=from+(to-from)*i/40;k.lineTo(X+u*EW,Y-h*(1-u*u))}};
 const near=(L,n)=>L.rings[n].map((v,i)=>v+pull.at[n][i]);
 export const eye={draw(k,L,t){look(L,t);k.globalCompositeOperation='source-over';k.drawImage(eSky(L),0,0,L.W,L.H);const [X,Y]=L.hero,s=gaze.load,c=gaze.lid+(1-gaze.lid)*.13*(1-s),open_=1-gaze.lid,up=164-c*210-gaze.y*24*open_,low=126-c*80+gaze.y*20*open_,IX=X+gaze.x*92,IY=Y+gaze.y*58,PX=X+gaze.x*104,PY=Y+gaze.y*66,R=134,far=Math.min(1,Math.hypot(gaze.x,gaze.y)),P=43+s*17+Math.sin(t*.9)*1.5;
@@ -73,8 +76,10 @@ export const eye={draw(k,L,t){look(L,t);k.globalCompositeOperation='source-over'
   q=k.createRadialGradient(X,Y,60,X,Y,EW);q.addColorStop(0,'#efe6ff');q.addColorStop(.62,'#c3b0ee');q.addColorStop(1,'#5a3590');k.fillStyle=q;k.fillRect(X-EW,Y-170,EW*2,310);
   // Кървясало: зачервено към ъглите и разклонени жилки. Вижда се и в покой, а при товар се засилва.
   for(const d of [-1,1]){q=k.createRadialGradient(X+d*EW,Y,8,X+d*EW,Y,150);q.addColorStop(0,`rgba(215,20,50,${.5+s*.35})`);q.addColorStop(.5,`rgba(225,40,75,${.2+s*.25})`);q.addColorStop(1,'rgba(225,40,75,0)');k.fillStyle=q;k.fillRect(X-EW,Y-170,EW*2,310)}
-  const vein=(v,w,a)=>{k.lineWidth=w;k.strokeStyle=`rgba(196,8,42,${a})`;k.beginPath();for(const [x,y] of v)k.lineTo(X+x,Y+y);k.stroke()};k.lineJoin='round';
-  for(const [m,tw,p] of veins){const a=(.4+p*.35)*(.7+s*.6);vein(m,1.1+p*1.3+s*.7,a);for(const v of tw)vein(v,.8+s*.5,a*.8)}
+  const yaw=Math.asin(gaze.x*92/RB),thick=1+s*.45;
+  for(const deep of [2,1,0]){k.fillStyle=`rgba(${deep?208:190},${deep?28:12},${deep?62:44},${(.68-deep*.1)*(.88+s*.4)})`;k.beginPath();
+   for(const [d,v,g] of veins){if(g!==deep)continue;const L_=[],R_=[];let ox,oy;for(const [a,y,w] of v){const e=Math.max(-1.5,Math.min(1.5,d*a/RB+yaw)),c=Math.cos(e),x=X+RB*Math.sin(e),z=Y+y+gaze.y*58*c;if(ox!=null){const l=Math.hypot(x-ox,z-oy)||1,m=w*thick*(.45+.55*c)/2,nx=-(z-oy)/l*m,ny=(x-ox)/l*m;L_.push(x+nx,z+ny);R_.push(x-nx,z-ny)}ox=x;oy=z}
+    k.moveTo(L_[0],L_[1]);for(let i=2;i<L_.length;i+=2)k.lineTo(L_[i],L_[i+1]);for(let i=R_.length-2;i>=0;i-=2)k.lineTo(R_[i],R_[i+1]);k.closePath()}k.fill()}
   // Погледнато настрани, кръглото се вижда като елипса, сплескана по посока на погледа.
   const turnTo=Math.atan2(gaze.y,gaze.x);k.save();k.translate(IX,IY);k.rotate(turnTo);k.scale(1-.2*far,1);k.rotate(-turnTo);k.translate(-IX,-IY);
   q=k.createRadialGradient(IX,IY,P*.8,IX,IY,R);q.addColorStop(0,'#2a0648');q.addColorStop(.45,'#8a1fb0');q.addColorStop(.82,'#5b1494');q.addColorStop(1,'#16042c');k.fillStyle=q;k.beginPath();k.arc(IX,IY,R,0,T);k.fill();
