@@ -20,7 +20,7 @@ Free, open-source Windows program that shows the health and load of your compute
 - **On your phone** – off by default. Shows this computer in the browser of your phone through your own [Tailscale](https://tailscale.com) network, for viewing only. Scan the QR code in “Settings” and add the page to the home screen.
 - **Stop a program** – close it normally, force it to stop, or lower its priority. The program is matched by name and start time, not only by number. Processes that Windows, the antivirus or virtual machines need are protected.
 - **Temperatures** – graphics card and NVMe drives directly; processor, fans and ordinary drives through an optional service.
-- **Eleven views**, from a simple one without graphics to animated 3D scenes. Nothing is drawn while the window is minimized or only the icon next to the clock is visible.
+- **Seven views**, from a simple one without graphics to animated 3D scenes. Nothing is drawn while the window is minimized or only the icon next to the clock is visible.
 - **21 languages** – the language chosen in the installer becomes the language of the program.
 - **Quiet automatic updates** – one small check a day; only a file signed by MaxaSoft is installed, with automatic return to the previous version if the new one does not start.
 

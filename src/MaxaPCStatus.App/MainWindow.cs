@@ -367,7 +367,7 @@ public sealed class MainWindow : Window
     {
         Directory.CreateDirectory(dir);
         await Task.Delay(1500);
-        string[] views = ["plain", "neon", "reactor", "eye", "cosmos", "portal", "tunnel", "ocean", "manta", "nautilus", "whale"];
+        string[] views = ["plain", "neon", "reactor", "eye", "cosmos", "portal", "tunnel"];
         string[] pages = ["disks", "processes", "past", "computers", "settings", "help"];
         foreach (var v in _opt.Only?.Split(',') ?? views) await (pages.Contains(v) ? Shot("neon", v, "page_" + v) : Shot(v, "home", v));
         if (_opt.Only is null) foreach (var p in pages) await Shot("neon", p, "page_" + p);

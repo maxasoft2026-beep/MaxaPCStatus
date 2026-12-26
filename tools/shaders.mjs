@@ -45,8 +45,4 @@ function split(s,name,bgSubs,loopSubs){s=must(must(s,oldC,''),fade,'');s=sub(s,[
 const frag=[['gl_FragCoord.xy/sc-vec2(500.,750.)','gl_FragCoord.xy/sc-VS*.5']];
 fs.writeFileSync(out+'/tunnel_rings.glsl',split(src('6_'),'tunnel',[...frag,['(u-vec2(0.,460.))/520.','(u-H)/520.'],['smoothstep(120.,-120.,u.y)*smoothstep(900.,300.,abs(u.x))','smoothstep(250.,650.,length(u-H))']],
  [['-.4)*30.;gap=smoothstep(.05,.13,min(f,1.-f));','-.4)*30.*bk;gap=mix(1.,smoothstep(.05,.13,min(f,1.-f)),bk);'],['if(bad)pud=vec3(.09,.0,.02)+C*.10*pow(fb(vec3(v*.05,t)),2.);','if(bad)pud=mix(pud,vec3(.09,.0,.02)+C*.10*pow(fb(vec3(v*.05,t)),2.),bk);'],['c=mix(c,met+C*.12,m)','c=mix(c,(met+C*.12)*(an<L?1.:.4),m)']]));
-const sea=[...frag,['float Y=(u.y+750.)/1500.','float Y=u.y/VS.y+.5'],['vec2(-395.,520.)','J1'],['vec2(385.,560.)','J2'],['u-vec2(0.,455.)','u-H'],
- ['u.y<130.?mix(.38,1.,smoothstep(-60.,130.,u.y)):1.','u.y<H.y-325.?mix(.38,1.,smoothstep(H.y-515.,H.y-325.,u.y)):1.']];
-let rings;for(const [f,n] of [['7_','ocean'],['71_','manta'],['72_','nautilus'],['73_','whale']])rings=split(src(f),n,sea,[['-.25)*58.;','-.25)*58.*bk;']]);
-fs.writeFileSync(out+'/ocean_rings.glsl',rings);
 console.log(fs.readdirSync(out).join(' '));

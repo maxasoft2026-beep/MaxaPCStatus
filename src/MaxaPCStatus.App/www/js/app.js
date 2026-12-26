@@ -5,7 +5,7 @@ import {glView,idle,gpuName,MOTION,sharp} from './gl.js';
 import {neon,reactor,eye,gaze,cosmosRings} from './views2d.js';
 const $=s=>document.querySelector(s),PHONE=!!window.maxaPhone,host=window.maxaPhone??window.chrome?.webview,post=m=>host?.postMessage(m);
 const el=(tag,cls,txt,p)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;p?.append(e);return e};
-const VIEWS={plain:{kind:'plain'},neon:{kind:'neon',d2:neon},reactor:{kind:'reactor',d2:reactor},eye:{kind:'sym',d2:eye},cosmos:{kind:'sym',gl:['cosmos'],d2:cosmosRings},portal:{kind:'side',gl:['portal']},tunnel:{kind:'side',gl:['tunnel','tunnel_rings']},ocean:{kind:'side',gl:['ocean','ocean_rings']},manta:{kind:'side',gl:['manta','ocean_rings']},nautilus:{kind:'side',gl:['nautilus','ocean_rings']},whale:{kind:'side',gl:['whale','ocean_rings']}};
+const VIEWS={plain:{kind:'plain'},neon:{kind:'neon',d2:neon},reactor:{kind:'reactor',d2:reactor},eye:{kind:'sym',d2:eye},cosmos:{kind:'sym',gl:['cosmos'],d2:cosmosRings},portal:{kind:'side',gl:['portal']},tunnel:{kind:'side',gl:['tunnel','tunnel_rings']}};
 const S={view:'neon',motion:'auto',page:'home',snap:null,visible:true,scenarios:[],sort:'cpu',desc:true,group:true,q:'',measuring:false,panel:'cpu',net:'off',unit:'bit',tray:true,warn:true,box:true,hw:'',past:'',at:0,crashAt:0,share:'',pcs:null};
 const PANELS={cpu:'cpu',mem:'memory',gpu:'gpu',disk:'io',net:'net'},panels=id=>PANELS[id]&&!(id==='gpu'&&S.snap?.raw.gpu==null);
 if(PHONE)document.body.classList.add('phone');

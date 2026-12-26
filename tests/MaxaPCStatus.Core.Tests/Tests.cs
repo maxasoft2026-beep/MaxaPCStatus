@@ -835,7 +835,7 @@ public class TextTests
         foreach (var k in Enum.GetNames<StopAction>().Select(JsonNamingPolicy.CamelCase.ConvertName)) { need.Add($"stop.{k}"); need.Add($"stop.{k}Tip"); need.Add($"stop.done.{k}"); }
         foreach (var k in Enum.GetValues<StopResult>().Except([StopResult.Done, StopResult.NeedsAdmin])) need.Add("stop.r." + JsonNamingPolicy.CamelCase.ConvertName(k.ToString()));
         foreach (var k in TestScenarios.All) need.Add($"test.{k}");
-        foreach (var k in new[] { "plain", "neon", "reactor", "eye", "cosmos", "portal", "tunnel", "ocean", "manta", "nautilus", "whale" }) need.Add($"view.{k}");
+        foreach (var k in new[] { "plain", "neon", "reactor", "eye", "cosmos", "portal", "tunnel" }) need.Add($"view.{k}");
         Assert.Empty(need.Except(have));
     }
 
