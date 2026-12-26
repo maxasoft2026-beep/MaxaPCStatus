@@ -159,6 +159,8 @@
   "set.on": "Attivato",
   "set.off": "Disattivato",
   "set.trayTip": "Il programma si avvia con Windows e resta come piccola icona accanto all’orologio. Fai clic sull’icona per aprire la schermata principale. Quando la chiudi, resta solo l’icona.",
+  "load.t": "Quando il programma carica il computer",
+  "load.text": "La grafica viene disegnata solo mentre la finestra è aperta, e solo allora carica il processore e la scheda video. Accanto all’orologio il programma continua a sorvegliare il computer e non consuma quasi nulla: di solito meno dello 0,1% del processore.",
   "tray.open": "Apri MaxaPCStatus",
   "tray.exit": "Esci",
   "tray.hint": "Sono qui, accanto all’orologio. Fai clic sull’icona per aprirmi. Puoi disattivarlo in «Impostazioni».",

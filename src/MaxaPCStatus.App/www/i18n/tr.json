@@ -159,6 +159,8 @@
   "set.on": "Açık",
   "set.off": "Kapalı",
   "set.trayTip": "Program Windows ile birlikte başlar ve saatin yanında küçük bir simge olarak durur. Ana ekranı açmak için simgeye tıklayın. Kapattığınızda yalnızca simge kalır.",
+  "load.t": "Program bilgisayarı ne zaman yorar",
+  "load.text": "Grafikler yalnızca pencere açıkken çizilir ve işlemciyi ile ekran kartını yalnızca o zaman yorar. Saatin yanındayken program bilgisayarı izlemeyi sürdürür ve neredeyse hiçbir şey harcamaz: genellikle işlemcinin %0,1’inden azını.",
   "tray.open": "MaxaPCStatus’u aç",
   "tray.exit": "Çıkış",
   "tray.hint": "Buradayım, saatin yanında. Beni açmak için simgeye tıklayın. Bunu “Ayarlar” bölümünden kapatabilirsiniz.",

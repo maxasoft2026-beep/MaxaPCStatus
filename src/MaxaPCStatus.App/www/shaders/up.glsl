@@ -1,4 +1,4 @@
-precision highp float;uniform float sc;uniform vec2 VS;uniform sampler2D B;uniform vec2 H;
-vec4 cub(float v){vec4 n=vec4(1.,2.,3.,4.)-v,s=n*n*n;float x=s.x,y=s.y-4.*s.x,z=s.z-4.*s.y+6.*s.x;return vec4(x,y,z,6.-x-y-z)/6.;}
-void main(){vec2 T=H,p=gl_FragCoord.xy/(VS*sc)*T-.5,f=fract(p);p-=f;vec4 a=cub(f.x),b=cub(f.y),c=p.xxyy+vec2(-.5,1.5).xyxy,s=vec4(a.xz+a.yw,b.xz+b.yw),o=(c+vec4(a.yw,b.yw)/s)/T.xxyy;
-float x=s.x/(s.x+s.y),y=s.z/(s.z+s.w);vec3 q=mix(mix(texture2D(B,o.yw).rgb,texture2D(B,o.xw).rgb,x),mix(texture2D(B,o.yz).rgb,texture2D(B,o.xz).rgb,x),y),d=texture2D(B,gl_FragCoord.xy/(VS*sc)).rgb;gl_FragColor=vec4(mix(q,d,.12),1.);}
+precision highp float;uniform float sc;uniform vec2 VS;uniform sampler2D B;uniform vec2 Z;
+vec3 T(float x,float y){return texture2D(B,vec2(x,y)/Z).rgb;}
+void main(){vec2 p=gl_FragCoord.xy/(VS*sc)*Z,c=floor(p-.5)+.5,f=p-c,a=f*(-.5+f*(1.-.5*f)),b=1.+f*f*(-2.5+1.5*f),d=f*(.5+f*(2.-1.5*f)),e=f*f*(-.5+.5*f),m=b+d,l=c-1.,r=c+2.,o=c+d/m;
+vec3 s=T(o.x,l.y)*m.x*a.y+T(l.x,o.y)*a.x*m.y+T(o.x,o.y)*m.x*m.y+T(r.x,o.y)*e.x*m.y+T(o.x,r.y)*m.x*e.y;float w=m.x*a.y+a.x*m.y+m.x*m.y+e.x*m.y+m.x*e.y;gl_FragColor=vec4(max(s/w,0.),1.);}

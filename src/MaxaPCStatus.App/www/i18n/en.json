@@ -159,6 +159,8 @@
   "set.on": "On",
   "set.off": "Off",
   "set.trayTip": "The program starts with Windows and stays as a small icon next to the clock. Click the icon to open the main screen. When you close it, only the icon remains.",
+  "load.t": "When the program uses the computer",
+  "load.text": "The graphics are drawn only while the window is open, and only then do they load the processor and the graphics card. When the program sits next to the clock, it keeps watching over the computer and uses almost nothing: usually under 0.1% of the processor.",
   "tray.open": "Open MaxaPCStatus",
   "tray.exit": "Exit",
   "tray.hint": "I am here, next to the clock. Click the icon to open me. You can turn this off in “Settings”.",

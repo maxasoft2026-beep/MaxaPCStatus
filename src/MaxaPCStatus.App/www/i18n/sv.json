@@ -159,6 +159,8 @@
   "set.on": "På",
   "set.off": "Av",
   "set.trayTip": "Programmet startar med Windows och ligger kvar som en liten ikon bredvid klockan. Klicka på ikonen för att öppna huvudfönstret. När du stänger det finns bara ikonen kvar.",
+  "load.t": "När programmet belastar datorn",
+  "load.text": "Grafiken ritas bara medan fönstret är öppet, och bara då belastar den processorn och grafikkortet. Vid klockan fortsätter programmet att övervaka datorn och använder nästan ingenting: oftast under 0,1 % av processorn.",
   "tray.open": "Öppna MaxaPCStatus",
   "tray.exit": "Avsluta",
   "tray.hint": "Jag finns här, bredvid klockan. Klicka på ikonen för att öppna mig. Du kan stänga av detta i ”Inställningar”.",

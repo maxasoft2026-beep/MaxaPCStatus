@@ -159,6 +159,8 @@
   "set.on": "Aan",
   "set.off": "Uit",
   "set.trayTip": "Het programma start met Windows en blijft als klein pictogram naast de klok staan. Klik op het pictogram om het hoofdscherm te openen. Als je dat sluit, blijft alleen het pictogram over.",
+  "load.t": "Wanneer het programma de computer belast",
+  "load.text": "De graphics worden alleen getekend zolang het venster open is, en alleen dan belasten ze de processor en de videokaart. Naast de klok blijft het programma de computer bewaken en verbruikt het bijna niets: meestal minder dan 0,1% van de processor.",
   "tray.open": "MaxaPCStatus openen",
   "tray.exit": "Afsluiten",
   "tray.hint": "Ik ben hier, naast de klok. Klik op het pictogram om me te openen. Uitschakelen kan in “Instellingen”.",

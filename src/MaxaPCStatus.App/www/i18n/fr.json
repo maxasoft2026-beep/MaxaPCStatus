@@ -159,6 +159,8 @@
   "set.on": "Activé",
   "set.off": "Désactivé",
   "set.trayTip": "Le programme démarre avec Windows et reste sous forme de petite icône près de l’horloge. Cliquez sur l’icône pour ouvrir l’écran principal. Quand vous le fermez, seule l’icône reste.",
+  "load.t": "Quand le programme sollicite l’ordinateur",
+  "load.text": "Les graphismes ne sont dessinés que lorsque la fenêtre est ouverte ; ils ne sollicitent le processeur et la carte graphique qu’à ce moment-là. Près de l’horloge, le programme continue de surveiller l’ordinateur et ne consomme presque rien : en général moins de 0,1 % du processeur.",
   "tray.open": "Ouvrir MaxaPCStatus",
   "tray.exit": "Quitter",
   "tray.hint": "Je suis ici, près de l’horloge. Cliquez sur l’icône pour m’ouvrir. Vous pouvez désactiver cela dans « Paramètres ».",

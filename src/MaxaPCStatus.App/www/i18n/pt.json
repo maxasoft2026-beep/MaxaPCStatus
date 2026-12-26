@@ -159,6 +159,8 @@
   "set.on": "Ativado",
   "set.off": "Desativado",
   "set.trayTip": "O programa arranca com o Windows e fica como um pequeno ícone junto ao relógio. Clique no ícone para abrir o ecrã principal. Quando o fecha, fica apenas o ícone.",
+  "load.t": "Quando o programa sobrecarrega o computador",
+  "load.text": "Os gráficos só são desenhados enquanto a janela está aberta, e só então usam o processador e a placa gráfica. Junto ao relógio, o programa continua a vigiar o computador e quase não consome nada: normalmente menos de 0,1% do processador.",
   "tray.open": "Abrir o MaxaPCStatus",
   "tray.exit": "Sair",
   "tray.hint": "Estou aqui, junto ao relógio. Clique no ícone para me abrir. Pode desativar isto em «Definições».",

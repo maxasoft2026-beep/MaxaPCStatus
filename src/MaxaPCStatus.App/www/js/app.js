@@ -2,10 +2,10 @@ import {T,loadLanguage,setUnit,pct,bytes,speed,bits,fix,order} from './i18n.js';
 import {rings,setData,step} from './model.js';
 import {layout} from './layout.js';
 import {glView,idle,gpuName,MOTION,sharp} from './gl.js';
-import {neon,reactor,eye,gaze,cosmosRings,lava,turn,drawIn,pull,spin,rush,cracks} from './views2d.js';
+import {neon,reactor,eye,gaze,cosmosRings,lava,turn,drawIn,pull,spin,rush,shake,cracks} from './views2d.js';
 const $=s=>document.querySelector(s),PHONE=!!window.maxaPhone,host=window.maxaPhone??window.chrome?.webview,post=m=>host?.postMessage(m);
 const el=(tag,cls,txt,p)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;p?.append(e);return e};
-const VIEWS={plain:{kind:'plain'},neon:{kind:'neon',d2:neon},reactor:{kind:'reactor',d2:reactor},eye:{kind:'sym',d2:eye},cosmos:{kind:'sym',gl:['cosmos'],d2:cosmosRings},portal:{kind:'side',gl:['portal'],d2:lava},tunnel:{kind:'side',gl:['tunnel','tunnel_rings'],d2:cracks}};
+const VIEWS={plain:{kind:'plain'},neon:{kind:'neon',d2:neon},reactor:{kind:'reactor',d2:reactor},eye:{kind:'sym',d2:eye},cosmos:{kind:'sym',gl:['cosmos'],d2:cosmosRings},portal:{kind:'side',gl:['portal','portal_shake'],d2:lava},tunnel:{kind:'side',gl:['tunnel','tunnel_rings'],d2:cracks}};
 const S={view:'neon',motion:'auto',page:'home',snap:null,visible:true,scenarios:[],sort:'cpu',desc:true,group:true,q:'',measuring:false,panel:'cpu',net:'off',unit:'bit',tray:true,warn:true,box:true,hw:'',past:'',at:0,crashAt:0,share:'',pcs:null};
 const PANELS={cpu:'cpu',mem:'memory',gpu:'gpu',disk:'io',net:'net'},panels=id=>PANELS[id]&&!(id==='gpu'&&S.snap?.raw.gpu==null);
 if(PHONE)document.body.classList.add('phone');
@@ -14,15 +14,15 @@ let L,shown=null,draw3=null,frames=0,token=0,raf=0,last=0,dirty=true,start=perfo
 
 // ---- рисуване ----
 function resize(){const b=$('#home').getBoundingClientRect();if(b.width<10)return;const v=VIEWS[shown??S.view];if(v.kind==='plain')return plain();L=layout(v.kind,b.width,b.height);L.cw=b.width;L.ch=b.height;const d=sharp();c2.width=Math.round(b.width*d);c2.height=Math.round(b.height*d);L.d=d;
- const D=$('#dom');D.style.width=L.W+'px';D.style.height=L.H+'px';D.style.transform=`scale(${L.s})`;const put=(id,[x,y,w,h])=>Object.assign($(id).style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});put('#msg',L.msg);put('#top',L.top);put('#unk',L.unk);$('#hero').style.left=L.hero[0]+'px';$('#hero').style.top=L.hero[1]+'px';$('#hero').style.transform=$('#hero').style.opacity=$('#hero').style.fontSize='';heroText='';for(const p of pull.at)p[0]=p[1]=0;
+ const D=$('#dom');D.style.width=L.W+'px';D.style.height=L.H+'px';D.style.transform=`scale(${L.s})`;const put=(id,[x,y,w,h])=>Object.assign($(id).style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});put('#msg',L.msg);put('#top',L.top);put('#unk',L.unk);$('#hero').style.left=L.hero[0]+'px';$('#hero').style.top=L.hero[1]+'px';$('#hero').style.transform=$('#hero').style.opacity=$('#hero').style.fontSize='';for(const p of pull.at)p[0]=p[1]=0;
  rings.forEach((r,i)=>{r.el.style.translate='';r.el.style.left=L.rings[i][0]+'px';r.el.style.top=L.rings[i][1]+'px'});document.body.classList.toggle('tall',!L.wide);dirty=true;paintTop();wake()}
 // „Чист“: само текст и редове. Браузърът ги подрежда сам, нищо не се рисува и няма цикъл.
 function plain(){for(const e of [$('#dom'),$('#msg'),$('#top'),$('#unk'),$('#hero')])e.removeAttribute('style');for(const r of rings){r.el.style.left=r.el.style.top=''}L={wide:true};document.body.classList.remove('tall');paintTop()}
-// Надписът върви със зеницата и се смалява, за да се събере в нея на всеки език.
-let heroText='';function pupil(){const h=$('#hero'),x=gaze.x*52,y=gaze.y*27;if(h.textContent!==heroText){heroText=h.textContent;k.save();k.font=`700 33px ${getComputedStyle(h).fontFamily}`;h.style.fontSize=Math.min(33,33*150/k.measureText(heroText).width).toFixed(1)+'px';k.restore()}h.style.transform=`translate(-50%,-50%) translate(${x}px,${y}px)`;h.style.opacity=gaze.lid>.5?0:1}
+// При Окото надписът стои под долния клепач: зеницата е малка и дума не се чете в нея.
+function under(){const h=$('#hero'),v='translate(-50%,-50%) translate(0,207px)';if(h.style.transform!==v)h.style.transform=v}
 function loop(now){raf=0;if(!S.visible||S.page!=='home'||!shown||VIEWS[shown].kind==='plain')return;const v=VIEWS[shown],M=MOTION[S.motion],gap=draw3?.gap??M.flat;const animated=!v.d2?.still&&S.motion!=='off';
  if(now-last>=gap-3||(!animated&&now-last>=30)){const dt=Math.min(.2,(now-last)/1000);last=now;const moving=step(dt);
-  if(animated||moving||dirty){dirty=false;frames++;const t0=performance.now(),t=S.motion==='off'?2.2:2.2+(now-start)/1000;if(v.gl){turn(t);spin.at=shown==='portal'?spin.pl.slice(4):shown==='tunnel'?rush(t):[0,0];if(shown==='cosmos')drawIn(L,t);if(shown!=='portal'){const f=shown==='tunnel'?.45:1;rings.forEach((r,i)=>r.el.style.translate=pull.at[i].map(v=>(v*f).toFixed(1)+'px').join(' '))}}if(draw3)draw3.frame(t,L,L.cw,L.ch,S.motion);if(v.d2){k.setTransform(L.s*L.d,0,0,L.s*L.d,0,0);v.d2.draw(k,L,t);if(shown==='eye')pupil()}busy+=performance.now()-t0}
+  if(animated||moving||dirty){dirty=false;frames++;const t0=performance.now(),t=S.motion==='off'?2.2:2.2+(now-start)/1000;if(v.gl){turn(t);spin.at=shown==='portal'?spin.pl.slice(4):shown==='tunnel'?rush(t):[0,0];if(shown==='cosmos')drawIn(L,t)}if(v.gl||shown==='eye'){if(shown==='portal'||shown==='eye')shake(t);const f=shown==='tunnel'?.45:1;rings.forEach((r,i)=>r.el.style.translate=pull.at[i].map(v=>(v*f).toFixed(1)+'px').join(' '))}if(draw3)draw3.frame(t,L,L.cw,L.ch,S.motion);if(v.d2){k.setTransform(L.s*L.d,0,0,L.s*L.d,0,0);v.d2.draw(k,L,t);if(shown==='eye')under()}busy+=performance.now()-t0}
   else return}
  raf=requestAnimationFrame(loop)}
 function wake(){if(!raf&&VIEWS[shown]?.kind!=='plain'&&S.visible&&S.page==='home'){last=performance.now()-40;raf=requestAnimationFrame(loop)}}
@@ -36,7 +36,7 @@ cGl.addEventListener('webglcontextlost',e=>{e.preventDefault();post({type:'log',
 function build(){for(const e of document.querySelectorAll('[data-t]'))e.textContent=T(e.dataset.t);
  for(const r of rings){const b=el('button','ring',null,$('#rings'));el('span','name',T('ring.'+r.id),b);el('span','val','',b);el('span','sub','',b);if(r.id==='disk')el('span','sats',null,b);b.onclick=()=>panels(r.id)?panel(r.id):detail(r.id);r.el=b}
  for(const b of document.querySelectorAll('nav button[data-page]'))b.onclick=()=>page(b.dataset.page);$('#donate').textContent='❤ '+T('donate');$('#donate').title=T('donate.text');$('#donate').onclick=()=>post({type:'donate'});$('#testoff').onclick=()=>scenario('');$('#crashgo').onclick=()=>{seen();page('processes');past('crash')};$('#crashoff').onclick=seen;buildSettings();buildProcesses();
- $('#help').append(el('h1','',T('help.title')));for(const i of [1,2,3,10,4,6,7,8,9,5]){el('h2','',T(`help.${i}.t`),$('#help'));if(i===9){el('p','',T('phone.tip'),$('#help'));phoneSteps($('#help'))}el('p','',T(`help.${i}`),$('#help'));if(i===9){el('h2','',T('pwa.t'),$('#help'));installSteps($('#help'))}}
+ $('#help').append(el('h1','',T('help.title')));for(const i of [1,2,3,10,4,6,7,8,9,5]){el('h2','',T(`help.${i}.t`),$('#help'));if(i===9){el('p','',T('phone.tip'),$('#help'));phoneSteps($('#help'))}el('p','',T(`help.${i}`),$('#help'));if(i===7){el('h2','',T('load.t'),$('#help'));el('p','',T('load.text'),$('#help'))}if(i===9){el('h2','',T('pwa.t'),$('#help'));installSteps($('#help'))}}
  el('h2','','❤ '+T('donate'),$('#help'));el('p','',T('donate.text'),$('#help'));const db=el('button','primary donate',T('donate.open'),$('#help'));db.onclick=()=>post({type:'donate'})}
 const set=(e,t)=>{if(e.textContent!==t)e.textContent=t};
 function paint(){const s=S.snap;if(!s)return;for(const d of s.rings){const r=rings.find(x=>x.id===d.id),e=r.el,un=d.state==='unknown';e.dataset.state=d.state;e.dataset.id=d.id;e.style.setProperty('--p',(d.value??0)+'%');
@@ -144,7 +144,7 @@ function buildSettings(){const s=$('#settings');el('h1','',T('set.title'),s);if(
  el('h2','',T('set.motion'),s);const m=el('div','seg',null,s);for(const id of ['auto','eco','high','off']){const b=el('button','',T('motion.'+id),m);b.dataset.m=id;b.onclick=()=>{S.motion=id;save();marks()}}el('p','dim',T('set.motionTip'),s);
  el('h2','',T('set.unit'),s);const us=el('div','seg',null,s);for(const id of ['bit','byte']){const b=el('button','',T('unit.name.'+id),us);b.dataset.u=id;b.onclick=()=>{S.unit=id;setUnit(id);save();marks()}}el('p','dim',T('set.unitTip'),s);
  if(PHONE){el('p','dim',T('up.version',{v:S.version}),s);return marks()}
- if(S.installed){el('h2','',T('set.tray'),s);const ts=el('div','seg',null,s);for(const v of [true,false]){const b=el('button','',T(v?'set.on':'set.off'),ts);b.dataset.tray=v;b.onclick=()=>{S.tray=v;save();marks()}}el('p','dim',T('set.trayTip'),s);
+ if(S.installed){el('h2','',T('set.tray'),s);const ts=el('div','seg',null,s);for(const v of [true,false]){const b=el('button','',T(v?'set.on':'set.off'),ts);b.dataset.tray=v;b.onclick=()=>{S.tray=v;save();marks()}}el('p','dim',T('set.trayTip'),s);el('p','dim',T('load.text'),s);
   el('h2','',T('watch.title'),s);const ws=el('div','seg',null,s);for(const v of [true,false]){const b=el('button','',T(v?'set.on':'set.off'),ws);b.dataset.warn=v;b.onclick=()=>{S.warn=v;save();marks()}}el('p','dim',T('watch.tip'),s);const wb=el('button','primary',T('watch.try'),s);wb.onclick=()=>post({type:'notice'});
   el('h2','',T('box.title'),s);const bs=el('div','seg',null,s);for(const v of [true,false]){const b=el('button','',T(v?'set.on':'set.off'),bs);b.dataset.box=v;b.onclick=()=>{S.box=v;save();marks()}}el('p','dim',T('box.tip'),s);
   el('h2','',T('hw.title'),s);el('p','',null,s).id='hwt';const hb=el('button','primary',T('hw.start'),s);hb.id='hwb';hb.onclick=()=>{S.hw='wait';paintHw();post({type:'hwInstall'})};el('p','dim',T('hw.tip'),s);

@@ -159,6 +159,8 @@
   "set.on": "Be",
   "set.off": "Ki",
   "set.trayTip": "A program a Windowszal együtt indul, és kis ikonként az óra mellett marad. Az ikonra kattintva megnyílik a főablak. Ha bezárja, csak az ikon marad.",
+  "load.t": "Mikor terheli a program a számítógépet",
+  "load.text": "A grafika csak nyitott ablaknál rajzolódik ki, és csak ekkor terheli a processzort és a videokártyát. Az óra mellett a program tovább figyeli a számítógépet, és szinte semmit sem fogyaszt: általában a processzor kevesebb mint 0,1%-át.",
   "tray.open": "MaxaPCStatus megnyitása",
   "tray.exit": "Kilépés",
   "tray.hint": "Itt vagyok, az óra mellett. Kattintson az ikonra a megnyitáshoz. Ezt a „Beállítások” menüben kapcsolhatja ki.",

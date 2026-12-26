@@ -159,6 +159,8 @@
   "set.on": "Aktif",
   "set.off": "Nonaktif",
   "set.trayTip": "Program dimulai bersama Windows dan tetap ada sebagai ikon kecil di samping jam. Klik ikon untuk membuka layar utama. Saat layar utama ditutup, hanya ikonnya yang tersisa.",
+  "load.t": "Kapan program membebani komputer",
+  "load.text": "Grafik hanya digambar selama jendela terbuka, dan hanya saat itu membebani prosesor dan kartu grafis. Di samping jam, program tetap mengawasi komputer dan hampir tidak memakai apa pun: biasanya di bawah 0,1% prosesor.",
   "tray.open": "Buka MaxaPCStatus",
   "tray.exit": "Keluar",
   "tray.hint": "Saya ada di sini, di samping jam. Klik ikon untuk membuka saya. Anda dapat menonaktifkannya di “Pengaturan”.",

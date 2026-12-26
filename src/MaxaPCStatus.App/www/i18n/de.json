@@ -159,6 +159,8 @@
   "set.on": "Ein",
   "set.off": "Aus",
   "set.trayTip": "Das Programm startet mit Windows und bleibt als kleines Symbol neben der Uhr. Klicken Sie auf das Symbol, um das Hauptfenster zu öffnen. Wenn Sie es schließen, bleibt nur das Symbol.",
+  "load.t": "Wann das Programm den Computer belastet",
+  "load.text": "Die Grafik wird nur gezeichnet, solange das Fenster geöffnet ist, und nur dann belastet sie Prozessor und Grafikkarte. Neben der Uhr überwacht das Programm den Computer weiter und verbraucht fast nichts: meist unter 0,1 % des Prozessors.",
   "tray.open": "MaxaPCStatus öffnen",
   "tray.exit": "Beenden",
   "tray.hint": "Ich bin hier, neben der Uhr. Klicken Sie auf das Symbol, um mich zu öffnen. Ausschalten können Sie das in den „Einstellungen“.",

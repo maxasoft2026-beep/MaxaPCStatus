@@ -60,11 +60,12 @@ function look(L,t){if(t<=2.2){gaze.x=gaze.y=gaze.lid=0;gaze.load=strain();gT=-9;
  const k=1-Math.exp(-dt*9);gaze.x+=(gX-gaze.x)*k;gaze.y+=(gY-gaze.y)*k;gaze.load+=(strain()-gaze.load)*(1-Math.exp(-dt*1.5));gNow=gNo;
  bNext=Math.min(bNext,Math.max(t,bAt)+blinkEvery()*1.25);if(t>=bNext){bAt=t;bNext=t+(Math.random()<.15?.6:blinkEvery()*(.75+Math.random()*.5))}
  const b=t-bAt,u=b<.17?b/.17:b<.25?1:1-(b-.25)/.27;gaze.lid=u<=0?0:u*u*(3-2*u)}
-// Окото: бяло, ирис, зеница с надписа, клепачи и мигли. При товар зеницата се разширява, бялото се зачервява, а клепачите се отварят повече.
+// Окото: бяло, ирис, зеница, клепачи и мигли. При товар зеницата се разширява, бялото се зачервява, а клепачите се отварят повече.
 const EW=234,veins=[...Array(26)].map((_,i)=>[i%2?1:-1,rnd(i+2.1)*1.5-.75,.45+rnd(i+5.3)*.5,rnd(i+8.7)]);
 const lid=(k,X,Y,h,from=-1,to=1)=>{for(let i=0;i<=40;i++){const u=from+(to-from)*i/40;k.lineTo(X+u*EW,Y-h*(1-u*u))}};
-export const eye={draw(k,L,t){look(L,t);k.globalCompositeOperation='source-over';k.drawImage(eSky(L),0,0,L.W,L.H);const [X,Y]=L.hero,s=gaze.load,c=gaze.lid+(1-gaze.lid)*.13*(1-s),up=164-c*210,low=126-c*80,IX=X+gaze.x*46,IY=Y+gaze.y*24,PX=X+gaze.x*52,PY=Y+gaze.y*27,R=162,P=84+s*10+Math.sin(t*.9)*1.5;
- k.globalCompositeOperation='lighter';rings.forEach((r,n)=>stream(k,r,...L.rings[n],X,Y,t));
+const near=(L,n)=>L.rings[n].map((v,i)=>v+pull.at[n][i]);
+export const eye={draw(k,L,t){look(L,t);k.globalCompositeOperation='source-over';k.drawImage(eSky(L),0,0,L.W,L.H);const [X,Y]=L.hero,s=gaze.load,c=gaze.lid+(1-gaze.lid)*.13*(1-s),up=164-c*210,low=126-c*80,IX=X+gaze.x*46,IY=Y+gaze.y*24,PX=X+gaze.x*52,PY=Y+gaze.y*27,R=162,P=43+s*17+Math.sin(t*.9)*1.5;
+ k.globalCompositeOperation='lighter';rings.forEach((r,n)=>stream(k,r,...near(L,n),X,Y,t));
  let q=k.createRadialGradient(X,Y,90,X,Y,330);q.addColorStop(0,H(325,55,.5));q.addColorStop(.45,H(285,45,.25));q.addColorStop(1,H(270,40,0));k.fillStyle=q;k.beginPath();k.arc(X,Y,330,0,T);k.fill();k.globalCompositeOperation='source-over';
  const open=()=>{lid(k,X,Y,up);lid(k,X,Y,-low,1,-1);k.closePath()};
  if(up+low>1){k.save();k.beginPath();open();k.clip();
@@ -84,7 +85,7 @@ export const eye={draw(k,L,t){look(L,t);k.globalCompositeOperation='source-over'
  glow(k,2.2,H(322,74),H(320,60,.25),()=>lid(k,X,Y,-low));glow(k,4.5,H(320,78),H(320,60,.35),()=>lid(k,X,Y,up));
  k.lineCap='round';k.strokeStyle=H(312,76,.95);k.lineWidth=3.4;k.beginPath();for(let i=0;i<21;i++){const u=(i/20-.5)*1.86,x=X+u*EW,y=Y-up*(1-u*u),l=(30+14*(1-u*u))*(1-1.75*gaze.lid);k.moveTo(x,y);k.quadraticCurveTo(x+u*10,y-l*.55,x+u*34,y-l)}k.stroke();
  k.strokeStyle=H(312,70,.6);k.lineWidth=2;k.beginPath();for(let i=0;i<15;i++){const u=(i/14-.5)*1.6,x=X+u*EW,y=Y+low*(1-u*u);k.moveTo(x,y);k.quadraticCurveTo(x+u*4,y+7,x+u*14,y+15)}k.stroke();k.lineCap='butt';
- rings.forEach((r,n)=>orb(k,r,...L.rings[n],n,t))}};
+ rings.forEach((r,n)=>orb(k,r,...near(L,n),n,t))}};
 function stream(k,r,x,y,X,Y,t){const D=x<X?1:-1,x0=x+D*100,a=Math.atan2(y-Y,x-X),x1=X+Math.cos(a)*200,y1=Y+Math.sin(a)*200,N=Math.abs(y-Y)<50,cx=x0+D*(N?15:90),dd=N?212:290,dx=X+Math.cos(a)*dd,dy=Y+Math.sin(a)*dd;
  const pt=(u,j)=>{const m=1-u,w=(N?.8:1)*Math.sin(u*Math.PI)*Math.sin(u*9+t*1.6+j*1.7)*(5+j*2.2);return [m*m*m*x0+3*m*m*u*cx+3*m*u*u*dx+u*u*u*x1,m*m*m*y+3*m*m*u*y+3*m*u*u*dy+u*u*u*y1+w]};const dim=1-r.unk*.6;
  for(let j=0;j<5;j++){k.strokeStyle=col(r,66,(.28+(j===0)*.5)*dim);k.lineWidth=j===0?2.6:1.1;k.beginPath();for(let i=0;i<=24;i++){const u=i/24,p=pt(u,j);(r.brk>.3&&u>.38&&u<.62)||i===0?k.moveTo(...p):k.lineTo(...p)}k.stroke()}
@@ -120,11 +121,12 @@ export const lava={draw(k,L,t){k.clearRect(0,0,L.W,L.H);const dt=t>lT?Math.min(.
 
 // Тунелът взима цвета на най-натоварения уред и се ускорява, усуква и люлее с товара. Скоростта е до 3,4, защото над това при 20 кадъра шарката изглежда, че върви назад.
 export const ride={z:0,a:0,tint:0,twist:0,zoom:0,rgb:[.6,.3,.9],load:0,t:0,grow:[0,0,0,0,0,0]};
+// Уредите треперят от 70% нагоре, силно при критично натоварване и най-силно при повреда („Тунел“, „Портал“ и „Око“). Дискът трепери само при критично.
+export const shake=t=>rings.forEach((r,n)=>{const A=r.state==='broken'?14:r.state==='hot'?6+Math.max(0,r.v-90)*.6:r.id==='disk'||r.state==='unknown'?0:Math.min(1,Math.max(0,(r.v-70)/20))*3.5,o=pull.at[n],q=t<=2.2?0:A;o[0]=q*wob(n+610,t*7);o[1]=q*wob(n+620,t*8)});
 export function rush(t){const dt=t>ride.t?Math.min(.2,t-ride.t):0,k=t<=2.2?1:1-Math.exp(-dt*2);ride.t=t;let top=null,best=0;const power=r=>r.state==='broken'?1.2:r.state==='hot'?1:r.id==='disk'||r.state==='unknown'?0:r.v/100;
  for(const r of rings){const p=power(r);if(p>best){best=p;top=r}}const m=Math.min(1,best),c=spin.ch[6];ride.load+=(m-ride.load)*k;const l=ride.load**2;ride.z+=dt*(.55+l*2.2+c*.6);ride.a+=dt*(.05+l*.75+c*.5);
  const tint=Math.min(1,Math.max(0,(ride.load-.35)/.4));ride.tint=tint;if(top)for(let i=0;i<3;i++)ride.rgb[i]+=(top.rgb[i]-ride.rgb[i])*k;ride.twist=l*(.5+.75*Math.sin(t*.8))+c*wob(601,t)*.5;ride.zoom=l*.16*Math.sin(t*1.7)+c*wob(602,t*1.4)*.1;
- rings.forEach((r,n)=>{const A=r.state==='broken'?14:r.state==='hot'?6+Math.max(0,r.v-90)*.6:r.id==='disk'||r.state==='unknown'?0:Math.min(1,Math.max(0,(r.v-70)/20))*3.5,o=pull.at[n],q=t<=2.2?0:A;o[0]=q*wob(n+610,t*7);o[1]=q*wob(n+620,t*8);
-  const g=r.state==='broken'?1:r.state==='hot'?.55+Math.min(1,Math.max(0,r.v-90)/10)*.25:0;ride.grow[n]+=(g-ride.grow[n])*(t<=2.2?1:1-Math.exp(-dt*.9))});
+ shake(t);rings.forEach((r,n)=>{const g=r.state==='broken'?1:r.state==='hot'?.55+Math.min(1,Math.max(0,r.v-90)/10)*.25:0;ride.grow[n]+=(g-ride.grow[n])*(t<=2.2?1:1-Math.exp(-dt*.9))});
  return [l*62*Math.sin(t*1.1)+c*wob(603,t*1.5)*22,l*44*Math.sin(t*1.45+1)+c*wob(604,t*1.6)*18]}
 // Пукнатини от пръстена навън и малко навътре. Растат бавно и се затварят, когато уредът се успокои.
 const crackOf=rings.map((_,n)=>[...Array(11)].flatMap((_,i)=>{const s=n*100+i*13,a0=i/11*T+rnd(s)*.4,out=i%4!==3,lines=[];const walk=(x,y,a,len,w,from,d)=>{const p=[[x,y]];let q=0;for(let j=0;q<len;j++){const e=9+rnd(s+j*3+d*50)*13;a+=(j%2?1:-1)*rnd(s+j*3+1+d*50)*.75;x+=Math.cos(a)*e;y+=Math.sin(a)*e;q+=e;p.push([x,y]);if(d<2&&j>0&&rnd(s+j*3+2+d*50)>.62)walk(x,y,a+(rnd(s+j)>.5?.8:-.8),(len-q)*.6,w*.6,from+q,d+1)}lines.push({p,w,from,len})};

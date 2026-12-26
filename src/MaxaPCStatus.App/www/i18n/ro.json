@@ -159,6 +159,8 @@
   "set.on": "Activat",
   "set.off": "Dezactivat",
   "set.trayTip": "Programul pornește odată cu Windows și rămâne ca o pictogramă mică lângă ceas. Faceți clic pe pictogramă pentru a deschide ecranul principal. Când îl închideți, rămâne doar pictograma.",
+  "load.t": "Când solicită programul computerul",
+  "load.text": "Grafica este desenată doar cât timp fereastra este deschisă și doar atunci solicită procesorul și placa video. Lângă ceas, programul continuă să supravegheze computerul și nu consumă aproape nimic: de obicei sub 0,1% din procesor.",
   "tray.open": "Deschideți MaxaPCStatus",
   "tray.exit": "Ieșire",
   "tray.hint": "Sunt aici, lângă ceas. Faceți clic pe pictogramă ca să mă deschideți. Puteți dezactiva acest lucru din „Setări”.",

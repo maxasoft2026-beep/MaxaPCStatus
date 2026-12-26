@@ -159,6 +159,8 @@
   "set.on": "Zapnuto",
   "set.off": "Vypnuto",
   "set.trayTip": "Program se spouští s Windows a zůstává jako malá ikona vedle hodin. Kliknutím na ikonu otevřete hlavní obrazovku. Když ji zavřete, zůstane jen ikona.",
+  "load.t": "Kdy program zatěžuje počítač",
+  "load.text": "Grafika se vykresluje jen při otevřeném okně a jen tehdy zatěžuje procesor a grafickou kartu. Vedle hodin program počítač dál hlídá a nespotřebuje téměř nic: obvykle méně než 0,1 % procesoru.",
   "tray.open": "Otevřít MaxaPCStatus",
   "tray.exit": "Konec",
   "tray.hint": "Jsem tady, vedle hodin. Otevřete mě kliknutím na ikonu. Vypnout to můžete v „Nastavení“.",

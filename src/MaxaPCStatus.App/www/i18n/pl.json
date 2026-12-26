@@ -159,6 +159,8 @@
   "set.on": "Włączone",
   "set.off": "Wyłączone",
   "set.trayTip": "Program uruchamia się razem z Windows i pozostaje jako mała ikona obok zegara. Kliknij ikonę, aby otworzyć ekran główny. Po jego zamknięciu zostaje tylko ikona.",
+  "load.t": "Kiedy program obciąża komputer",
+  "load.text": "Grafika jest rysowana tylko przy otwartym oknie i tylko wtedy obciąża procesor i kartę graficzną. Obok zegara program nadal pilnuje komputera i prawie nic nie zużywa: zwykle poniżej 0,1% procesora.",
   "tray.open": "Otwórz MaxaPCStatus",
   "tray.exit": "Zakończ program",
   "tray.hint": "Jestem tutaj, obok zegara. Kliknij ikonę, aby mnie otworzyć. Możesz to wyłączyć w sekcji „Ustawienia”.",
