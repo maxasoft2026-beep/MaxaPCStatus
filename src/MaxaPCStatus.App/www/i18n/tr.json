@@ -317,5 +317,11 @@
   "p.other": "Bu sürümün tanımadığı bir sorun",
   "p.other.advice": "Ne olduğunu görmek için bu bilgisayardaki MaxaPCStatus’u güncelleyin.",
   "help.8.t": "Birden çok bilgisayar nasıl izlenir",
-  "help.8": "Her bilgisayarda “Ayarlar” bölümünde “Birden çok bilgisayar” seçeneğini açın ve aynı klasörü seçin. Ardından hepsi “Bilgisayarlar” sayfasında görünür. Birinde sorun çıkarsa veya yaklaşık 15 dakika haber alınamazsa Windows bir bildirim gösterir. Normal şekilde kapatılan bilgisayar alarm vermez."
+  "help.8": "Her bilgisayarda “Ayarlar” bölümünde “Birden çok bilgisayar” seçeneğini açın ve aynı klasörü seçin. Ardından hepsi “Bilgisayarlar” sayfasında görünür. Birinde sorun çıkarsa veya yaklaşık 15 dakika haber alınamazsa Windows bir bildirim gösterir. Normal şekilde kapatılan bilgisayar alarm vermez.",
+  "phone.title": "Telefonda",
+  "phone.tip": "Telefona aynı hesapla Tailscale yükleyin, adresi tarayıcıda açın ve ana ekrana ekleyin. Telefon yalnızca gösterir, hiçbir şeyi durduramaz veya değiştiremez. Adres yalnızca Tailscale içindeki kendi cihazlarınızda çalışır ve internete açık değildir. Bilgisayar açık olmalıdır.",
+  "phone.none": "Tailscale bu bilgisayarda çalışmıyor. Bir dakika sonra yeniden deneyeceğim.",
+  "phone.failed": "Tailscale adresi kabul etmedi. Tailscale ağınızda HTTPS’ye izin verildiğini kontrol edin. Bir dakika sonra yeniden deneyeceğim.",
+  "phone.copy": "Adresi kopyala",
+  "phone.lost": "Bilgisayarla bağlantı yok"
 }

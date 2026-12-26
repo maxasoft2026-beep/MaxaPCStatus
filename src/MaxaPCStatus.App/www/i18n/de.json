@@ -317,5 +317,11 @@
   "p.other": "Ein Problem, das diese Version nicht kennt",
   "p.other.advice": "Aktualisieren Sie MaxaPCStatus auf diesem Computer, um zu sehen, was es ist.",
   "help.8.t": "Mehrere Computer im Blick behalten",
-  "help.8": "Schalten Sie auf jedem Computer in den „Einstellungen“ „Mehrere Computer“ ein und wählen Sie denselben Ordner. Danach erscheinen alle unter „Computer“. Hat einer ein Problem oder meldet er sich etwa 15 Minuten nicht, zeigt Windows eine Benachrichtigung. Ein normal ausgeschalteter Computer löst keinen Alarm aus."
+  "help.8": "Schalten Sie auf jedem Computer in den „Einstellungen“ „Mehrere Computer“ ein und wählen Sie denselben Ordner. Danach erscheinen alle unter „Computer“. Hat einer ein Problem oder meldet er sich etwa 15 Minuten nicht, zeigt Windows eine Benachrichtigung. Ein normal ausgeschalteter Computer löst keinen Alarm aus.",
+  "phone.title": "Auf dem Handy",
+  "phone.tip": "Installieren Sie Tailscale mit demselben Konto auf dem Handy, öffnen Sie die Adresse im Browser und fügen Sie sie zum Startbildschirm hinzu. Das Handy zeigt nur an und kann nichts beenden oder ändern. Die Adresse funktioniert nur für Ihre eigenen Geräte in Tailscale und ist nicht im Internet erreichbar. Der Computer muss eingeschaltet sein.",
+  "phone.none": "Tailscale läuft auf diesem Computer nicht. Neuer Versuch in einer Minute.",
+  "phone.failed": "Tailscale hat die Adresse nicht angenommen. Prüfen Sie, ob HTTPS in Ihrem Tailscale-Netzwerk erlaubt ist. Neuer Versuch in einer Minute.",
+  "phone.copy": "Adresse kopieren",
+  "phone.lost": "Keine Verbindung zum Computer"
 }

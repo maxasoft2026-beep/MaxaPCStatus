@@ -17,7 +17,7 @@ namespace MaxaPCStatus.App;
 public sealed class MainWindow : Window
 {
     const string Host = "maxapcstatus.example";
-    static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
@@ -33,7 +33,10 @@ public sealed class MainWindow : Window
     public event Action? NoticeTried;
     /// <summary>Натиснато е „Махни“ за друг компютър.</summary>
     public event Action<string>? ComputerRemoved;
+    /// <summary>Включен или изключен е достъпът от телефона.</summary>
+    public event Action? PhoneChanged;
     ShareState? _computers;
+    PhoneState _phone = new("off");
     readonly WebView2 _web = new() { DefaultBackgroundColor = System.Drawing.Color.FromArgb(3, 5, 18) };
     readonly Sensors _sensors = new(Store.Installed ? Watcher.Path("ogledala.json") : null);
     readonly ProcessSampler _procs = new();
@@ -115,6 +118,8 @@ public sealed class MainWindow : Window
     /// <summary>Другите компютри от общата папка; null – още няма вести.</summary>
     public void ShowComputers(ShareState? s) { _computers = s; Send(new { type = "share", folder = _settings.Share, state = s }); }
 
+    public void ShowPhone(PhoneState s) { _phone = s; Send(new { type = "phone", state = s }); }
+
     void ChooseFolder()
     {
         var d = new Microsoft.Win32.OpenFolderDialog { Title = Strings.Text("share.choose") };
@@ -146,6 +151,7 @@ public sealed class MainWindow : Window
                 Send(new { type = "init", settings = _settings, version = Store.Version.ToString(), installed = Store.Installed, service = HardwareReading.CurrentService, scenarios = TestScenarios.All, languages = Strings.Languages, page = _page, auto = _opt.Measure || _opt.Shots != null });
                 if (_opt.Shots != null) (_settings.Share, _computers) = ("X:\\", TestScenarios.Computers(DateTimeOffset.UtcNow));
                 ShowComputers(_computers);
+                ShowPhone(_phone);
                 _awake = true;
                 await PrimeAsync();
                 _timer.Change(400, 1000);
@@ -182,6 +188,11 @@ public sealed class MainWindow : Window
             case "shareChoose": ChooseFolder(); break;
             case "shareOff": ChangeShare(""); break;
             case "pcRemove": ComputerRemoved?.Invoke(m.GetProperty("id").GetString() ?? ""); break;
+            case "phone": _settings.Phone = m.GetProperty("on").GetBoolean(); Store.Save(_settings); PhoneChanged?.Invoke(); break;
+            case "phoneCopy":
+                try { if (_phone.Url is { } url) Clipboard.SetText(url); }
+                catch (COMException e) { Log("Clipboard: " + e.Message); }
+                break;
             case "notice": NoticeTried?.Invoke(); break;
             case "donate": Links.Open(Links.Donate(_settings.Language)); break;
             case "stop": await StopAsync(m.Clone()); break;
@@ -264,17 +275,20 @@ public sealed class MainWindow : Window
             var rows = _procs.Sample();
             if (_net.Rates is { } rates) rows = WithNet(rows, rates);
             if (_page != "processes")
-            {
-                var all = rows.GroupBy(p => p.Name).Select(g => new ProcessRow(g.Key, g.First().Exe, 0, g.Count(), g.Sum(x => x.Cpu), g.Sum(x => x.Memory), g.Sum(x => x.Io), false, g.Sum(x => x.NetDown), g.Sum(x => x.NetUp))).ToList();
-                // Началният екран показва само първите по процесор, памет или мрежа.
-                rows = [.. all.OrderByDescending(p => p.Cpu).Take(8).Union(all.OrderByDescending(p => p.Memory).Take(8)).Union(all.Where(p => p.NetDown + p.NetUp > 0).OrderByDescending(p => p.NetDown + p.NetUp).Take(8))];
-            }
+                rows = Heaviest(rows);
             var sc = _scenario;
             var snap = Evaluator.Build(TestScenarios.Apply(_sensors.Read(), sc), rows, sc);
             Dispatcher.BeginInvoke(() => { if (_awake) Send(new { type = "data", snap, net = _net.State }); });
         }
         catch (Exception e) when (e is InvalidOperationException or IOException) { Log(e.ToString()); }
         finally { _gate.Release(); }
+    }
+
+    /// <summary>Началният екран показва само първите по процесор, памет или мрежа.</summary>
+    internal static List<ProcessRow> Heaviest(List<ProcessRow> rows)
+    {
+        var all = rows.GroupBy(p => p.Name).Select(g => new ProcessRow(g.Key, g.First().Exe, 0, g.Count(), g.Sum(x => x.Cpu), g.Sum(x => x.Memory), g.Sum(x => x.Io), false, g.Sum(x => x.NetDown), g.Sum(x => x.NetUp))).ToList();
+        return [.. all.OrderByDescending(p => p.Cpu).Take(8).Union(all.OrderByDescending(p => p.Memory).Take(8)).Union(all.Where(p => p.NetDown + p.NetUp > 0).OrderByDescending(p => p.NetDown + p.NetUp).Take(8))];
     }
 
     static List<ProcessRow> WithNet(List<ProcessRow> rows, IReadOnlyDictionary<int, (double Down, double Up)> rates)

@@ -317,5 +317,11 @@
   "p.other": "A problem this version does not know",
   "p.other.advice": "Update MaxaPCStatus on this computer to see what it is.",
   "help.8.t": "How to watch several computers",
-  "help.8": "On each computer turn on “Several computers” in “Settings” and choose the same folder. They then all appear on the “Computers” page. You get a Windows notification if one of them has a problem or goes silent for about 15 minutes. A computer that was switched off normally does not raise an alarm."
+  "help.8": "On each computer turn on “Several computers” in “Settings” and choose the same folder. They then all appear on the “Computers” page. You get a Windows notification if one of them has a problem or goes silent for about 15 minutes. A computer that was switched off normally does not raise an alarm.",
+  "phone.title": "On your phone",
+  "phone.tip": "Install Tailscale on the phone with the same account, open the address in the browser and add it to the home screen. The phone only shows, it cannot stop or change anything. The address works only for your own devices in Tailscale and is not open to the internet. The computer must be on.",
+  "phone.none": "Tailscale is not running on this computer. I will try again in a minute.",
+  "phone.failed": "Tailscale did not accept the address. Check that HTTPS is allowed in your Tailscale network. I will try again in a minute.",
+  "phone.copy": "Copy the address",
+  "phone.lost": "No connection to the computer"
 }

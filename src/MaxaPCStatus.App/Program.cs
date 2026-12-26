@@ -35,6 +35,8 @@ public sealed class Settings
     public bool Box { get; set; } = true;
     /// <summary>Общата папка с другите компютри; празно – изключено.</summary>
     public string Share { get; set; } = "";
+    /// <summary>Екранът се вижда и от телефона през Tailscale.</summary>
+    public bool Phone { get; set; }
     /// <summary>Последното обработено внезапно спиране: кога компютърът е тръгнал пак.</summary>
     public long CrashBoot { get; set; }
     /// <summary>Последният запис преди него; 0 – няма.</summary>

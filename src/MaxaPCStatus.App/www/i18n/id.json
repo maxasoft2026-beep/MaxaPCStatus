@@ -317,5 +317,11 @@
   "p.other": "Masalah yang tidak dikenal versi ini",
   "p.other.advice": "Perbarui MaxaPCStatus di komputer ini untuk melihat masalahnya.",
   "help.8.t": "Cara memantau beberapa komputer",
-  "help.8": "Di setiap komputer, aktifkan “Beberapa komputer” di “Pengaturan” dan pilih folder yang sama. Setelah itu semuanya tampil di halaman “Komputer”. Jika ada yang bermasalah atau tidak memberi kabar selama sekitar 15 menit, Windows menampilkan notifikasi. Komputer yang dimatikan secara normal tidak memicu alarm."
+  "help.8": "Di setiap komputer, aktifkan “Beberapa komputer” di “Pengaturan” dan pilih folder yang sama. Setelah itu semuanya tampil di halaman “Komputer”. Jika ada yang bermasalah atau tidak memberi kabar selama sekitar 15 menit, Windows menampilkan notifikasi. Komputer yang dimatikan secara normal tidak memicu alarm.",
+  "phone.title": "Di ponsel",
+  "phone.tip": "Pasang Tailscale di ponsel dengan akun yang sama, buka alamat di browser, lalu tambahkan ke layar utama. Ponsel hanya menampilkan, tidak dapat menghentikan atau mengubah apa pun. Alamat hanya berfungsi untuk perangkat Anda sendiri di Tailscale dan tidak terbuka ke internet. Komputer harus menyala.",
+  "phone.none": "Tailscale tidak berjalan di komputer ini. Saya akan mencoba lagi dalam satu menit.",
+  "phone.failed": "Tailscale tidak menerima alamat. Periksa apakah HTTPS diizinkan di jaringan Tailscale Anda. Saya akan mencoba lagi dalam satu menit.",
+  "phone.copy": "Salin alamat",
+  "phone.lost": "Tidak ada koneksi ke komputer"
 }

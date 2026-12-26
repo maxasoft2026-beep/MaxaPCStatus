@@ -3,11 +3,12 @@ import {rings,setData,step} from './model.js';
 import {layout} from './layout.js';
 import {glView,idle,gpuName,MOTION} from './gl.js';
 import {neon,reactor,eye,cosmosRings} from './views2d.js';
-const $=s=>document.querySelector(s),host=window.chrome?.webview,post=m=>host?.postMessage(m);
+const $=s=>document.querySelector(s),PHONE=!!window.maxaPhone,host=window.maxaPhone??window.chrome?.webview,post=m=>host?.postMessage(m);
 const el=(tag,cls,txt,p)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;p?.append(e);return e};
 const VIEWS={plain:{kind:'plain'},neon:{kind:'neon',d2:neon},reactor:{kind:'reactor',d2:reactor},eye:{kind:'sym',d2:eye},cosmos:{kind:'sym',gl:['cosmos'],d2:cosmosRings},portal:{kind:'side',gl:['portal']},tunnel:{kind:'side',gl:['tunnel','tunnel_rings']},ocean:{kind:'side',gl:['ocean','ocean_rings']},manta:{kind:'side',gl:['manta','ocean_rings']},nautilus:{kind:'side',gl:['nautilus','ocean_rings']},whale:{kind:'side',gl:['whale','ocean_rings']}};
 const S={view:'neon',motion:'auto',page:'home',snap:null,visible:true,scenarios:[],sort:'cpu',desc:true,group:true,q:'',measuring:false,panel:'cpu',net:'off',unit:'bit',tray:true,warn:true,box:true,hw:'',past:'',at:0,crashAt:0,share:'',pcs:null};
-const PANELS={cpu:'cpu',mem:'memory',net:'net'};
+const PANELS=PHONE?{cpu:'cpu',mem:'memory'}:{cpu:'cpu',mem:'memory',net:'net'};
+if(PHONE)document.body.classList.add('phone');
 const cGl=$('#gl'),c2=$('#c2'),k=c2.getContext('2d');
 let L,shown=null,draw3=null,frames=0,token=0,raf=0,last=0,dirty=true,start=performance.now(),busy=0;
 
@@ -66,7 +67,7 @@ function paintComputers(){const b=$('#computers');if(S.page!=='computers')return
   if(off){el('p','health',T(c.silent?'p.silent':x.state==='off'?'pc.off':'pc.sleep'),a);el('p','dim',T('pc.seen',{t:ago(x.at)}),a)}
   else if(x.problems.length)for(const p of x.problems){const q=el('div','prob',null,a);el('b','',T(p.key,p.args),q);el('p','',T(p.key+'.advice',p.args),q)}else el('p','health',T('ok.title'),a);
   if(!off){const temp=v=>v==null?'':' · '+T('sub.temp',{t:v});line(a,T('ring.cpu'),x.cpu==null?null:pct(x.cpu)+temp(x.cpuTemp));line(a,T('ring.mem'),x.memory==null?null:pct(x.memory));for(const d of x.drives)line(a,d.name,T('detail.free',{free:d.free,total:d.total}),d.percent>=97?'bad':'');if(x.diskTemp!=null)line(a,T('ring.disk'),T('sub.temp',{t:x.diskTemp}));if(!c.mine)el('p','dim',T('pc.seen',{t:ago(x.at)}),a)}
-  else if(!c.mine){const r=el('button','stop',T('pc.remove'),a);r.title=T('pc.removeTip');r.onclick=()=>post({type:'pcRemove',id:x.id})}}
+  else if(!c.mine&&!PHONE){const r=el('button','stop',T('pc.remove'),a);r.title=T('pc.removeTip');r.onclick=()=>post({type:'pcRemove',id:x.id})}}
  if(!all.some(c=>!c.mine)&&!n)el('p','dim',T('pc.none'),b)}
 function panel(id){S.panel=id;$('#top').dataset.v='';paint()}
 // Списъкът до портала: кой товари процесора, кой взима паметта или кой ползва мрежата.
@@ -113,7 +114,7 @@ function gotBox(m){if((m.crash?'crash':'last')!==S.past)return;const follow=pick
 setInterval(()=>{if(S.past==='last'&&S.visible&&S.page==='processes')post({type:'box',crash:false})},10000);
 function crash(at,show){S.crashAt=at;S.crashShow=show&&at>0;paintCrash();if(at)$('#crash').firstChild.textContent=T('crash.title',{t:clock(at)}).replace(/\.\.$/,'.');if(S.past==='crash'&&!at)past('last')}
 const paintCrash=()=>{$('#crash').hidden=!S.crashShow||S.page!=='home'};
-function seen(){S.crashShow=false;paintCrash();post({type:'crashSeen'})}
+function seen(){S.crashShow=false;paintCrash();post({type:'crashSeen',at:S.crashAt})}
 const act=(action,p,admin=false)=>{$('#dlg').close();toast(T(admin?'stop.waitAdmin':'stop.wait',{name:p.name}));post({type:'stop',action,name:p.name,pids:p.pids,admin})};
 function stopDialog(row){const p={name:row.name,pids:row.pids??[row.pid]},n=p.pids.length,d=open(T('stop.title',{name:p.name}),'cancel');if(n>1)el('p','dim',T('stop.count',{n}),d);
  for(const a of ['gentle','force',row.slow?'normal':'slow']){const b=el('button','act',null,d);el('b','',T('stop.'+a),b);el('span','',T(`stop.${a}Tip`),b);b.onclick=()=>a==='force'?forceDialog(p):act(a,p)}}
@@ -137,17 +138,21 @@ let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clea
 // ---- настройки, тест, измерване ----
 const save=()=>post({type:'settings',view:S.view,motion:S.motion,netUnit:S.unit,tray:S.tray,warn:S.warn,box:S.box});
 function scenario(id){post({type:'scenario',id});const s=$('#scn');if(s)s.value=id}
-function buildSettings(){const s=$('#settings');el('h1','',T('set.title'),s);el('h2','',T('set.language'),s);const lg=el('select','',null,s);lg.setAttribute('aria-label',T('set.language'));for(const [id,name] of Object.entries(S.languages)){const o=el('option','',name,lg);o.value=id;o.lang=id}lg.value=S.language;lg.onchange=()=>post({type:'language',id:lg.value});el('h2','',T('set.view'),s);const g=el('div','views',null,s);for(const id in VIEWS){const b=el('button','v v-'+id,T('view.'+id),g);b.dataset.v=id;b.onclick=()=>{S.view=id;save();marks();page('home')}}
+function buildSettings(){const s=$('#settings');el('h1','',T('set.title'),s);if(!PHONE){el('h2','',T('set.language'),s);const lg=el('select','',null,s);lg.setAttribute('aria-label',T('set.language'));for(const [id,name] of Object.entries(S.languages)){const o=el('option','',name,lg);o.value=id;o.lang=id}lg.value=S.language;lg.onchange=()=>post({type:'language',id:lg.value})}el('h2','',T('set.view'),s);const g=el('div','views',null,s);for(const id in VIEWS){const b=el('button','v v-'+id,T('view.'+id),g);b.dataset.v=id;b.onclick=()=>{S.view=id;save();marks();page('home')}}
  el('h2','',T('set.motion'),s);const m=el('div','seg',null,s);for(const id of ['auto','eco','high','off']){const b=el('button','',T('motion.'+id),m);b.dataset.m=id;b.onclick=()=>{S.motion=id;save();marks()}}el('p','dim',T('set.motionTip'),s);
  el('h2','',T('set.unit'),s);const us=el('div','seg',null,s);for(const id of ['bit','byte']){const b=el('button','',T('unit.name.'+id),us);b.dataset.u=id;b.onclick=()=>{S.unit=id;setUnit(id);save();marks()}}el('p','dim',T('set.unitTip'),s);
+ if(PHONE){el('p','dim',T('up.version',{v:S.version}),s);return marks()}
  if(S.installed){el('h2','',T('set.tray'),s);const ts=el('div','seg',null,s);for(const v of [true,false]){const b=el('button','',T(v?'set.on':'set.off'),ts);b.dataset.tray=v;b.onclick=()=>{S.tray=v;save();marks()}}el('p','dim',T('set.trayTip'),s);
   el('h2','',T('watch.title'),s);const ws=el('div','seg',null,s);for(const v of [true,false]){const b=el('button','',T(v?'set.on':'set.off'),ws);b.dataset.warn=v;b.onclick=()=>{S.warn=v;save();marks()}}el('p','dim',T('watch.tip'),s);const wb=el('button','primary',T('watch.try'),s);wb.onclick=()=>post({type:'notice'});
   el('h2','',T('box.title'),s);const bs=el('div','seg',null,s);for(const v of [true,false]){const b=el('button','',T(v?'set.on':'set.off'),bs);b.dataset.box=v;b.onclick=()=>{S.box=v;save();marks()}}el('p','dim',T('box.tip'),s);
   el('h2','',T('hw.title'),s);el('p','',null,s).id='hwt';const hb=el('button','primary',T('hw.start'),s);hb.id='hwb';hb.onclick=()=>{S.hw='wait';paintHw();post({type:'hwInstall'})};el('p','dim',T('hw.tip'),s);
   el('h2','',T('share.title'),s);el('p','',null,s).id='sht';el('p','prob',null,s).id='shn';const sr=el('div','row',null,s),sc=el('button','primary','',sr),so=el('button','stop',T('share.off'),sr);sc.id='shc';sc.onclick=()=>post({type:'shareChoose'});so.id='sho';so.onclick=()=>post({type:'shareOff'});el('p','dim',T('share.tip'),s);paintShare()}
+ el('h2','',T('phone.title'),s);const ps=el('div','seg',null,s);for(const v of [true,false]){const b=el('button','',T(v?'set.on':'set.off'),ps);b.dataset.phone=v;b.onclick=()=>post({type:'phone',on:v})}const pt=el('p','',null,s);pt.id='pht';const pc=el('button','primary',T('phone.copy'),s);pc.id='phc';pc.onclick=()=>post({type:'phoneCopy'});el('p','dim',T('phone.tip'),s);paintPhone();
  el('h2','',T('test.title'),s);const x=el('select','',null,s);x.id='scn';x.setAttribute('aria-label',T('test.title'));for(const id of ['',...S.scenarios]){const o=el('option','',T(id?'test.'+id:'test.none'),x);o.value=id}x.onchange=()=>{scenario(x.value);if(x.value)page('home')};el('p','dim',T('test.tip'),s);
  el('h2','',T('m.title'),s);const b=el('button','primary',T('m.start'),s);b.onclick=()=>measure();el('p','dim',T('m.tip'),s);el('div','',null,s).id='mres';
  el('h2','',T('up.title'),s);el('p','',T('up.version',{v:S.version}),s);const ub=el('button','primary',T('up.check'),s),ut=el('p','dim',T(S.installed?'up.auto':'up.folder'),s);ut.id='upt';ut.setAttribute('role','status');ub.id='upb';ub.onclick=()=>{ub.disabled=true;ut.textContent=T('up.wait');post({type:'update'})};marks()}
+// Адресът за телефона или защо още го няма.
+function paintPhone(){const t=$('#pht'),p=S.phone;if(!t||!p)return;for(const b of document.querySelectorAll('[data-phone]'))b.setAttribute('aria-pressed',b.dataset.phone===String(p.state!=='off'));t.hidden=p.state==='off';t.textContent=p.state==='on'?p.url:T({wait:'up.wait',none:'phone.none'}[p.state]??'phone.failed');$('#phc').hidden=p.state!=='on'}
 function marks(){for(const b of document.querySelectorAll('[data-v].v'))b.setAttribute('aria-pressed',b.dataset.v===S.view);for(const b of document.querySelectorAll('[data-m]'))b.setAttribute('aria-pressed',b.dataset.m===S.motion);for(const b of document.querySelectorAll('[data-u]'))b.setAttribute('aria-pressed',b.dataset.u===S.unit);for(const b of document.querySelectorAll('[data-tray]'))b.setAttribute('aria-pressed',b.dataset.tray===String(S.tray));for(const b of document.querySelectorAll('[data-warn]'))b.setAttribute('aria-pressed',b.dataset.warn===String(S.warn));for(const b of document.querySelectorAll('[data-box]'))b.setAttribute('aria-pressed',b.dataset.box===String(S.box));paintHw()}
 // Услугата за температурите: работи ли и може ли да се включи.
 function paintHw(){const t=$('#hwt'),x=S.snap?.raw;if(!t||!x)return;const st=S.hw==='wait'?'wait':x.service==null?(S.hw==='failed'?'failed':'off'):x.service<S.service?'old':x.serviceDriver?'on':'noDriver';set(t,T('hw.'+st));$('#hwb').hidden=st==='on';$('#hwb').disabled=st==='wait'}
@@ -168,6 +173,8 @@ host?.addEventListener('message',async e=>{const m=e.data;if(m.type!=='init'&&!S
  else if(m.type==='page')page(m.page);
  else if(m.type==='stopped')stopped(m);
  else if(m.type==='share')share(m);
+ else if(m.type==='phone'){S.phone=m.state;paintPhone()}
+ else if(m.type==='lost')$('#lost').hidden=!m.on;
  else if(m.type==='box')gotBox(m);else if(m.type==='crash')crash(m.at,m.show);
  else if(m.type==='hw'){S.hw=m.ok?'':'failed';paintHw()}
  else if(m.type==='usage')onUsage?.(m);else if(m.type==='reported')onReported?.(m);else if(m.type==='measure')measure(m.only);

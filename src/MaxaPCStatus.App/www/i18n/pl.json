@@ -317,5 +317,11 @@
   "p.other": "Problem, którego ta wersja nie zna",
   "p.other.advice": "Zaktualizuj MaxaPCStatus na tym komputerze, aby zobaczyć, co to jest.",
   "help.8.t": "Jak obserwować kilka komputerów",
-  "help.8": "Na każdym komputerze włącz „Kilka komputerów” w „Ustawieniach” i wybierz ten sam folder. Potem wszystkie widać na stronie „Komputery”. Jeśli któryś ma problem albo milczy przez około 15 minut, Windows pokaże powiadomienie. Komputer wyłączony normalnie nie wywołuje alarmu."
+  "help.8": "Na każdym komputerze włącz „Kilka komputerów” w „Ustawieniach” i wybierz ten sam folder. Potem wszystkie widać na stronie „Komputery”. Jeśli któryś ma problem albo milczy przez około 15 minut, Windows pokaże powiadomienie. Komputer wyłączony normalnie nie wywołuje alarmu.",
+  "phone.title": "Na telefonie",
+  "phone.tip": "Zainstaluj Tailscale na telefonie z tym samym kontem, otwórz adres w przeglądarce i dodaj go do ekranu głównego. Telefon tylko pokazuje, nie może niczego zatrzymać ani zmienić. Adres działa tylko dla Twoich urządzeń w Tailscale i nie jest otwarty na internet. Komputer musi być włączony.",
+  "phone.none": "Tailscale nie działa na tym komputerze. Spróbuję ponownie za minutę.",
+  "phone.failed": "Tailscale nie przyjął adresu. Sprawdź, czy HTTPS jest dozwolony w Twojej sieci Tailscale. Spróbuję ponownie za minutę.",
+  "phone.copy": "Kopiuj adres",
+  "phone.lost": "Brak połączenia z komputerem"
 }

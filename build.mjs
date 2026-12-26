@@ -1,5 +1,6 @@
-// Сглобяване: node build.mjs [--versiya 0.3.1] [--bez-testove] [--izhod папка] [--certum]   → тестове, програма, инсталатор и подпис.
+// Сглобяване: node build.mjs [--versiya 0.3.1] [--bez-testove] [--izhod папка] [--certum | --proben]   → тестове, програма, инсталатор и подпис.
 // --certum: подписва и с Certum (tools/sign.ps1). Само когато кодът е публичен в GitHub, иначе Certum може да отнеме сертификата.
+// --proben: пробна версия, подписана със собствения сертификат CN=MaxaSoft; не се публикува.
 import {execFileSync as run} from 'node:child_process';import fs from 'node:fs';import path from 'node:path';import os from 'node:os';import {createHash} from 'node:crypto';
 const root=import.meta.dirname,arg=n=>{const i=process.argv.indexOf(n);return i>0?process.argv[i+1]:null},has=n=>process.argv.includes(n);
 const version=arg('--versiya')??fs.readFileSync(path.join(root,'Directory.Build.props'),'utf8').match(/<Version>(.*?)</)[1],out=path.resolve(arg('--izhod')??path.join(root,'dist')),dist=path.join(out,'MaxaPCStatus-'+version);
@@ -12,7 +13,7 @@ for(const f of fs.readdirSync(dist))if(/\.(pdb|xml)$/.test(f)||['x86','arm64'].i
 const license=(dir,pkg,ver,name)=>{fs.mkdirSync(path.join(dir,'licenses'),{recursive:true});fs.copyFileSync(path.join(os.homedir(),'.nuget/packages',pkg,ver,'LICENSE.txt'),path.join(dir,'licenses',name+'.txt'))};
 license(dist,'microsoft.web.webview2','1.0.4443.33','Microsoft.Web.WebView2');
 // Подпис с Certum: нашите файлове, инсталаторите и програмите за премахване.
-const certum=has('--certum'),signer=path.join(root,'tools','sign.ps1'),sign=(...f)=>{if(certum)sh('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',signer,...f])},own=d=>fs.readdirSync(d).filter(f=>/^MaxaPCStatus.*\.(exe|dll)$/.test(f)).map(f=>path.join(d,f)),signIscc=certum?['/DSign',`/Scertum=powershell.exe -NoProfile -ExecutionPolicy Bypass -File $q${signer}$q $f`]:[];
+const proben=has('--proben'),certum=has('--certum')||proben,signer=path.join(root,'tools',proben?'sign-test.ps1':'sign.ps1'),sign=(...f)=>{if(certum)sh('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',signer,...f])},own=d=>fs.readdirSync(d).filter(f=>/^MaxaPCStatus.*\.(exe|dll)$/.test(f)).map(f=>path.join(d,f)),signIscc=certum?['/DSign',`/Scertum=powershell.exe -NoProfile -ExecutionPolicy Bypass -File $q${signer}$q $f`]:[];
 sign(...own(dist));
 // Езиците на инсталатора: един ред и три текста за всеки, от преводите на програмата.
 const www=path.join(root,'src/MaxaPCStatus.App/www/i18n'),J=f=>JSON.parse(fs.readFileSync(path.join(www,f+'.json'),'utf8')),ISL={en:'compiler:Default.isl',de:'German',fr:'French',es:'Spanish',it:'Italian',pt:'Portuguese',pl:'Polish',nl:'Dutch',ru:'Russian',tr:'Turkish',bg:'Bulgarian',cs:'Czech',hu:'Hungarian',sv:'Swedish','pt-BR':'BrazilianPortuguese',ja:'Japanese',ko:'Korean','zh-CN':'ChineseSimplified'};

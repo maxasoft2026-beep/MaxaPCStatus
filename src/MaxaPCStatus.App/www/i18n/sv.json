@@ -317,5 +317,11 @@
   "p.other": "Ett problem som den här versionen inte känner till",
   "p.other.advice": "Uppdatera MaxaPCStatus på den här datorn för att se vad det är.",
   "help.8.t": "Så håller du koll på flera datorer",
-  "help.8": "Slå på ”Flera datorer” i ”Inställningar” på varje dator och välj samma mapp. Sedan visas alla på sidan ”Datorer”. Om någon har ett problem eller är tyst i ungefär 15 minuter visar Windows en avisering. En dator som stängts av normalt ger inget larm."
+  "help.8": "Slå på ”Flera datorer” i ”Inställningar” på varje dator och välj samma mapp. Sedan visas alla på sidan ”Datorer”. Om någon har ett problem eller är tyst i ungefär 15 minuter visar Windows en avisering. En dator som stängts av normalt ger inget larm.",
+  "phone.title": "I telefonen",
+  "phone.tip": "Installera Tailscale på telefonen med samma konto, öppna adressen i webbläsaren och lägg till den på hemskärmen. Telefonen visar bara, den kan inte stoppa eller ändra något. Adressen fungerar bara för dina egna enheter i Tailscale och är inte öppen mot internet. Datorn måste vara på.",
+  "phone.none": "Tailscale körs inte på den här datorn. Jag försöker igen om en minut.",
+  "phone.failed": "Tailscale godtog inte adressen. Kontrollera att HTTPS är tillåtet i ditt Tailscale-nätverk. Jag försöker igen om en minut.",
+  "phone.copy": "Kopiera adressen",
+  "phone.lost": "Ingen anslutning till datorn"
 }

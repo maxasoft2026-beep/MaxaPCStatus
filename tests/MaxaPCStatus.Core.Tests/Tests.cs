@@ -730,6 +730,60 @@ public class SharedTests : IDisposable
     }
 }
 
+public sealed class PhoneTests : IDisposable
+{
+    const string Host = "pc.example.ts.net:47816", Owner = "me@example.com";
+    readonly string _www = Directory.CreateTempSubdirectory().FullName;
+    readonly PhoneServer _server;
+
+    public PhoneTests()
+    {
+        File.WriteAllText(Path.Combine(_www, "index.html"), "<script type=\"module\" src=\"js/app.js\"></script>");
+        _server = new(0, Host, Owner, _www, r => Task.FromResult(r.Path == "/api/x" ? PhoneReply.Json("{\"q\":\"" + r.Query.GetValueOrDefault("page") + "\"}") : PhoneReply.NotFound));
+    }
+
+    public void Dispose() { _server.Dispose(); Directory.Delete(_www, true); }
+
+    async Task<string> Ask(string path, string? host = Host, string? login = Owner, string method = "GET", string more = "")
+    {
+        using var c = new System.Net.Sockets.TcpClient();
+        await c.ConnectAsync(System.Net.IPAddress.Loopback, _server.Port);
+        await c.GetStream().WriteAsync(System.Text.Encoding.ASCII.GetBytes($"{method} {path} HTTP/1.1\r\nHost: {host}\r\n{(login is null ? "" : $"Tailscale-User-Login: {login}\r\n")}{more}\r\n"));
+        return await new StreamReader(c.GetStream()).ReadToEndAsync();
+    }
+
+    [Fact] public async Task OwnerSeesThePageAndTheData()
+    {
+        Assert.Contains("js/phone.js", await Ask("/"));
+        Assert.EndsWith("{\"q\":\"disks\"}", await Ask("/api/x?page=disks"));
+    }
+
+    [Theory]
+    [InlineData(Host, null, "")]
+    [InlineData(Host, "other@example.com", "")]
+    [InlineData("evil.example", Owner, "")]
+    [InlineData("127.0.0.1", Owner, "")]
+    [InlineData(Host, Owner, "Tailscale-Funnel-Request: ?1\r\n")]
+    [InlineData(Host, "other@example.com", "Tailscale-User-Login: me@example.com\r\n")]
+    public async Task EveryoneElseIsRefused(string host, string? login, string more)
+    {
+        Assert.StartsWith("HTTP/1.1 403", await Ask("/", host, login, more: more));
+        Assert.StartsWith("HTTP/1.1 403", await Ask("/api/x", host, login, more: more));
+    }
+
+    [Fact] public async Task OnlyReadsAndNeverLeavesTheFolder()
+    {
+        Assert.StartsWith("HTTP/1.1 405", await Ask("/api/x", method: "POST"));
+        foreach (var p in new[] { "/../x", "/..%5cx", "/C:/Windows/win.ini", "//index.html" }) Assert.StartsWith("HTTP/1.1 404", await Ask(p));
+    }
+
+    [Fact] public void NoOwnerMeansNobody()
+    {
+        using var s = new PhoneServer(0, Host, "", _www, _ => Task.FromResult(PhoneReply.NotFound));
+        Assert.False(s.Allowed(PhoneRequest.Parse($"GET / HTTP/1.1\r\nHost: {Host}\r\nTailscale-User-Login: ")!));
+    }
+}
+
 public class TextTests
 {
     static string Root([CallerFilePath] string f = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(f)!, "..", ".."));
@@ -745,7 +799,7 @@ public class TextTests
         foreach (var k in new[] { "raid", "raidSplit", "raidLost", "raidWeak", "diskUnused", "diskWorn", "diskTemp", "fan", "temp", "diskBad", "diskWarn", "diskFull" }) { need.Add($"p.{k}"); need.Add($"p.{k}.advice"); if (k != "diskUnused") need.Add($"p.{k}.badge"); }
         foreach (var k in new[] { "cpu", "mem", "gpu", "disk", "raid", "net" }) need.Add($"ring.{k}");
         foreach (var k in new[] { "p.silent", "p.other" }) { need.Add(k); need.Add(k + ".advice"); }
-        foreach (var k in new[] { "share.noFolder", "share.readOnly", "share.change", "share.choose", "pc.off", "pc.sleep" }) need.Add(k);
+        foreach (var k in new[] { "phone.none", "share.noFolder", "share.readOnly", "share.change", "share.choose", "pc.off", "pc.sleep" }) need.Add(k);
         foreach (var k in new[] { "gpu", "temps", "cpuTemp", "diskTemps", "fans", "raid", "diskHealth" }) need.Add($"unknown.{k}");
         foreach (var k in new[] { "mem", "net" }) need.Add($"top.{k}");
         foreach (var k in new[] { "bit", "byte" }) need.Add($"unit.name.{k}");

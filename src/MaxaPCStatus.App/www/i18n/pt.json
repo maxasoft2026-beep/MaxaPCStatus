@@ -317,5 +317,11 @@
   "p.other": "Um problema que esta versão não conhece",
   "p.other.advice": "Atualize o MaxaPCStatus neste computador para ver qual é.",
   "help.8.t": "Como acompanhar vários computadores",
-  "help.8": "Em cada computador, ative “Vários computadores” em “Definições” e escolha a mesma pasta. Depois, todos aparecem em “Computadores”. Se algum tiver um problema ou não der sinal durante cerca de 15 minutos, o Windows mostra uma notificação. Um computador desligado normalmente não provoca alarme."
+  "help.8": "Em cada computador, ative “Vários computadores” em “Definições” e escolha a mesma pasta. Depois, todos aparecem em “Computadores”. Se algum tiver um problema ou não der sinal durante cerca de 15 minutos, o Windows mostra uma notificação. Um computador desligado normalmente não provoca alarme.",
+  "phone.title": "No telemóvel",
+  "phone.tip": "Instale o Tailscale no telemóvel com a mesma conta, abra o endereço no navegador e adicione-o ao ecrã principal. O telemóvel só mostra, não pode parar nem alterar nada. O endereço funciona apenas para os seus próprios dispositivos no Tailscale e não está aberto à Internet. O computador tem de estar ligado.",
+  "phone.none": "O Tailscale não está a funcionar neste computador. Vou tentar de novo dentro de um minuto.",
+  "phone.failed": "O Tailscale não aceitou o endereço. Verifique se HTTPS é permitido na sua rede Tailscale. Vou tentar de novo dentro de um minuto.",
+  "phone.copy": "Copiar o endereço",
+  "phone.lost": "Sem ligação ao computador"
 }

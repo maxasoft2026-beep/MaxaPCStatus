@@ -317,5 +317,11 @@
   "p.other": "Un problema que esta versión no conoce",
   "p.other.advice": "Actualice MaxaPCStatus en este equipo para ver cuál es.",
   "help.8.t": "Cómo vigilar varios equipos",
-  "help.8": "En cada equipo, active «Varios equipos» en «Configuración» y elija la misma carpeta. Después, todos aparecen en «Equipos». Si alguno tiene un problema o deja de dar señales unos 15 minutos, Windows muestra una notificación. Un equipo apagado normalmente no provoca ninguna alarma."
+  "help.8": "En cada equipo, active «Varios equipos» en «Configuración» y elija la misma carpeta. Después, todos aparecen en «Equipos». Si alguno tiene un problema o deja de dar señales unos 15 minutos, Windows muestra una notificación. Un equipo apagado normalmente no provoca ninguna alarma.",
+  "phone.title": "En el teléfono",
+  "phone.tip": "Instale Tailscale en el teléfono con la misma cuenta, abra la dirección en el navegador y añádala a la pantalla de inicio. El teléfono solo muestra, no puede detener ni cambiar nada. La dirección funciona solo para sus propios dispositivos en Tailscale y no está abierta a Internet. El equipo debe estar encendido.",
+  "phone.none": "Tailscale no funciona en este equipo. Lo intentaré de nuevo en un minuto.",
+  "phone.failed": "Tailscale no aceptó la dirección. Compruebe que HTTPS esté permitido en su red de Tailscale. Lo intentaré de nuevo en un minuto.",
+  "phone.copy": "Copiar la dirección",
+  "phone.lost": "Sin conexión con el equipo"
 }

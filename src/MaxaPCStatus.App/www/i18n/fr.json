@@ -317,5 +317,11 @@
   "p.other": "Un problème que cette version ne connaît pas",
   "p.other.advice": "Mettez à jour MaxaPCStatus sur cet ordinateur pour savoir lequel.",
   "help.8.t": "Comment surveiller plusieurs ordinateurs",
-  "help.8": "Sur chaque ordinateur, activez « Plusieurs ordinateurs » dans « Paramètres » et choisissez le même dossier. Tous apparaissent ensuite dans « Ordinateurs ». Si l’un d’eux a un problème ou reste silencieux environ 15 minutes, Windows affiche une notification. Un ordinateur éteint normalement ne déclenche pas d’alerte."
+  "help.8": "Sur chaque ordinateur, activez « Plusieurs ordinateurs » dans « Paramètres » et choisissez le même dossier. Tous apparaissent ensuite dans « Ordinateurs ». Si l’un d’eux a un problème ou reste silencieux environ 15 minutes, Windows affiche une notification. Un ordinateur éteint normalement ne déclenche pas d’alerte.",
+  "phone.title": "Sur le téléphone",
+  "phone.tip": "Installez Tailscale sur le téléphone avec le même compte, ouvrez l’adresse dans le navigateur et ajoutez-la à l’écran d’accueil. Le téléphone ne fait qu’afficher, il ne peut rien arrêter ni modifier. L’adresse ne fonctionne que pour vos propres appareils dans Tailscale et n’est pas ouverte à Internet. L’ordinateur doit être allumé.",
+  "phone.none": "Tailscale ne fonctionne pas sur cet ordinateur. Nouvel essai dans une minute.",
+  "phone.failed": "Tailscale n’a pas accepté l’adresse. Vérifiez que HTTPS est autorisé dans votre réseau Tailscale. Nouvel essai dans une minute.",
+  "phone.copy": "Copier l’adresse",
+  "phone.lost": "Pas de connexion à l’ordinateur"
 }

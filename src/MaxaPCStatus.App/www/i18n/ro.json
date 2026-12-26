@@ -317,5 +317,11 @@
   "p.other": "O problemă pe care această versiune nu o cunoaște",
   "p.other.advice": "Actualizează MaxaPCStatus pe acest computer ca să vezi care este.",
   "help.8.t": "Cum urmăresc mai multe computere",
-  "help.8": "Pe fiecare computer activează „Mai multe computere” în „Setări” și alege același folder. Apoi toate apar în „Computere”. Dacă unul are o problemă sau nu dă niciun semn timp de aproximativ 15 minute, Windows afișează o notificare. Un computer oprit normal nu declanșează alarma."
+  "help.8": "Pe fiecare computer activează „Mai multe computere” în „Setări” și alege același folder. Apoi toate apar în „Computere”. Dacă unul are o problemă sau nu dă niciun semn timp de aproximativ 15 minute, Windows afișează o notificare. Un computer oprit normal nu declanșează alarma.",
+  "phone.title": "Pe telefon",
+  "phone.tip": "Instalați Tailscale pe telefon cu același cont, deschideți adresa în browser și adăugați-o pe ecranul principal. Telefonul doar afișează, nu poate opri sau schimba nimic. Adresa funcționează numai pentru dispozitivele dvs. din Tailscale și nu este deschisă spre internet. Computerul trebuie să fie pornit.",
+  "phone.none": "Tailscale nu funcționează pe acest computer. Încerc din nou peste un minut.",
+  "phone.failed": "Tailscale nu a acceptat adresa. Verificați dacă HTTPS este permis în rețeaua dvs. Tailscale. Încerc din nou peste un minut.",
+  "phone.copy": "Copiază adresa",
+  "phone.lost": "Fără conexiune la computer"
 }

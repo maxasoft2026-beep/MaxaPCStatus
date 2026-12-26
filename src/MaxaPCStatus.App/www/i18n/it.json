@@ -317,5 +317,11 @@
   "p.other": "Un problema che questa versione non conosce",
   "p.other.advice": "Aggiorna MaxaPCStatus su questo computer per vedere qual è.",
   "help.8.t": "Come controllare più computer",
-  "help.8": "Su ogni computer attiva “Più computer” in “Impostazioni” e scegli la stessa cartella. Poi compaiono tutti in “Computer”. Se uno ha un problema o non dà notizie per circa 15 minuti, Windows mostra una notifica. Un computer spento normalmente non fa scattare l’allarme."
+  "help.8": "Su ogni computer attiva “Più computer” in “Impostazioni” e scegli la stessa cartella. Poi compaiono tutti in “Computer”. Se uno ha un problema o non dà notizie per circa 15 minuti, Windows mostra una notifica. Un computer spento normalmente non fa scattare l’allarme.",
+  "phone.title": "Sul telefono",
+  "phone.tip": "Installa Tailscale sul telefono con lo stesso account, apri l’indirizzo nel browser e aggiungilo alla schermata Home. Il telefono mostra soltanto, non può fermare né cambiare nulla. L’indirizzo funziona solo per i tuoi dispositivi in Tailscale e non è aperto a Internet. Il computer deve essere acceso.",
+  "phone.none": "Tailscale non è attivo su questo computer. Riproverò tra un minuto.",
+  "phone.failed": "Tailscale non ha accettato l’indirizzo. Controlla che HTTPS sia consentito nella tua rete Tailscale. Riproverò tra un minuto.",
+  "phone.copy": "Copia l’indirizzo",
+  "phone.lost": "Nessuna connessione al computer"
 }

@@ -317,5 +317,11 @@
   "p.other": "Problém, který tato verze nezná",
   "p.other.advice": "Aktualizujte MaxaPCStatus na tomto počítači a uvidíte, co to je.",
   "help.8.t": "Jak sledovat více počítačů",
-  "help.8": "Na každém počítači zapněte v části „Nastavení“ volbu „Více počítačů“ a vyberte stejnou složku. Všechny pak uvidíte na stránce „Počítače“. Pokud má některý problém nebo se asi 15 minut neozve, Windows zobrazí oznámení. Normálně vypnutý počítač poplach nevyvolá."
+  "help.8": "Na každém počítači zapněte v části „Nastavení“ volbu „Více počítačů“ a vyberte stejnou složku. Všechny pak uvidíte na stránce „Počítače“. Pokud má některý problém nebo se asi 15 minut neozve, Windows zobrazí oznámení. Normálně vypnutý počítač poplach nevyvolá.",
+  "phone.title": "V telefonu",
+  "phone.tip": "Nainstalujte Tailscale do telefonu se stejným účtem, otevřete adresu v prohlížeči a přidejte ji na plochu. Telefon jen zobrazuje, nemůže nic zastavit ani změnit. Adresa funguje jen pro vaše vlastní zařízení v Tailscale a není otevřená do internetu. Počítač musí být zapnutý.",
+  "phone.none": "Tailscale na tomto počítači neběží. Za minutu to zkusím znovu.",
+  "phone.failed": "Tailscale adresu nepřijal. Zkontrolujte, zda je ve vaší síti Tailscale povoleno HTTPS. Za minutu to zkusím znovu.",
+  "phone.copy": "Kopírovat adresu",
+  "phone.lost": "Není spojení s počítačem"
 }

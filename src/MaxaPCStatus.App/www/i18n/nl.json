@@ -317,5 +317,11 @@
   "p.other": "Een probleem dat deze versie niet kent",
   "p.other.advice": "Werk MaxaPCStatus op deze computer bij om te zien wat het is.",
   "help.8.t": "Meerdere computers in de gaten houden",
-  "help.8": "Zet op elke computer ‘Meerdere computers’ aan in ‘Instellingen’ en kies dezelfde map. Daarna staan ze allemaal onder ‘Computers’. Als er een een probleem heeft of ongeveer 15 minuten stil blijft, toont Windows een melding. Een computer die normaal is uitgezet, geeft geen alarm."
+  "help.8": "Zet op elke computer ‘Meerdere computers’ aan in ‘Instellingen’ en kies dezelfde map. Daarna staan ze allemaal onder ‘Computers’. Als er een een probleem heeft of ongeveer 15 minuten stil blijft, toont Windows een melding. Een computer die normaal is uitgezet, geeft geen alarm.",
+  "phone.title": "Op je telefoon",
+  "phone.tip": "Installeer Tailscale op de telefoon met hetzelfde account, open het adres in de browser en zet het op het startscherm. De telefoon toont alleen en kan niets stoppen of wijzigen. Het adres werkt alleen voor je eigen apparaten in Tailscale en is niet open naar het internet. De computer moet aan staan.",
+  "phone.none": "Tailscale werkt niet op deze computer. Ik probeer het over een minuut opnieuw.",
+  "phone.failed": "Tailscale heeft het adres niet geaccepteerd. Controleer of HTTPS is toegestaan in je Tailscale-netwerk. Ik probeer het over een minuut opnieuw.",
+  "phone.copy": "Adres kopiëren",
+  "phone.lost": "Geen verbinding met de computer"
 }

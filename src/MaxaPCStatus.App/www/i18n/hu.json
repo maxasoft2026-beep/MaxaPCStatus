@@ -317,5 +317,11 @@
   "p.other": "Olyan probléma, amelyet ez a verzió nem ismer",
   "p.other.advice": "Frissítse a MaxaPCStatus programot ezen a számítógépen, hogy lássa, mi az.",
   "help.8.t": "Hogyan figyelhető több számítógép",
-  "help.8": "Minden számítógépen kapcsolja be a „Több számítógép” lehetőséget a „Beállítások” oldalon, és válassza ugyanazt a mappát. Ezután mindegyik látható a „Számítógépek” oldalon. Ha valamelyiknél probléma van, vagy körülbelül 15 percig nem jelentkezik, a Windows értesítést küld. A szabályosan kikapcsolt számítógép nem okoz riasztást."
+  "help.8": "Minden számítógépen kapcsolja be a „Több számítógép” lehetőséget a „Beállítások” oldalon, és válassza ugyanazt a mappát. Ezután mindegyik látható a „Számítógépek” oldalon. Ha valamelyiknél probléma van, vagy körülbelül 15 percig nem jelentkezik, a Windows értesítést küld. A szabályosan kikapcsolt számítógép nem okoz riasztást.",
+  "phone.title": "A telefonon",
+  "phone.tip": "Telepítse a Tailscale-t a telefonra ugyanazzal a fiókkal, nyissa meg a címet a böngészőben, és adja hozzá a kezdőképernyőhöz. A telefon csak mutat, semmit sem tud leállítani vagy módosítani. A cím csak az Ön saját Tailscale-eszközein működik, és nem nyitott az internet felé. A számítógépnek bekapcsolva kell lennie.",
+  "phone.none": "A Tailscale nem fut ezen a számítógépen. Egy perc múlva újra megpróbálom.",
+  "phone.failed": "A Tailscale nem fogadta el a címet. Ellenőrizze, hogy a HTTPS engedélyezve van-e a Tailscale-hálózatában. Egy perc múlva újra megpróbálom.",
+  "phone.copy": "Cím másolása",
+  "phone.lost": "Nincs kapcsolat a számítógéppel"
 }

@@ -50,6 +50,7 @@ public sealed class Tray : IDisposable
     MainWindow? _window;
     Watcher? _watcher;
     Recorder? _recorder;
+    Phone? _phone;
     readonly System.Drawing.Icon _calm = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!)!, _alarm;
     bool _bad;
     bool _windowsEnds;
@@ -72,6 +73,7 @@ public sealed class Tray : IDisposable
             if (open || !Stays) Open();
             if (Store.Installed) _ = UpdatesAsync();
             Watch();
+            OnPhone();
         };
     }
 
@@ -115,7 +117,15 @@ public sealed class Tray : IDisposable
         Mark([]);
     }
 
-    ShareState? _computers;
+    volatile ShareState? _computers;
+
+    /// <summary>Пуска или спира достъпа от телефона според настройките.</summary>
+    void OnPhone()
+    {
+        if (_settings.Phone) _phone ??= new(_settings, () => _computers, s => _app.Dispatcher.BeginInvoke(() => { if (_phone is not null) _window?.ShowPhone(s); }));
+        else { _phone?.Forget(); _phone = null; }
+        _window?.ShowPhone(_phone?.State ?? new("off"));
+    }
 
     void Shared(ShareState s)
     {
@@ -182,7 +192,9 @@ public sealed class Tray : IDisposable
             _window.SettingsChanged += Apply;
             _window.NoticeTried += TryNotice;
             _window.ComputerRemoved += id => _watcher?.Remove(id);
+            _window.PhoneChanged += OnPhone;
             _window.ShowComputers(_computers);
+            _window.ShowPhone(_phone?.State ?? new("off"));
             _window.Closed += (_, _) => { _window = null; OnClosed(); };
             _window.Show();
         }
@@ -220,7 +232,7 @@ public sealed class Tray : IDisposable
         Quit();
     }
 
-    void Quit() { _watcher?.Leave(SharedStatus.Off); _watcher?.Dispose(); _watcher = null; _icon.Visible = false; _app.Shutdown(); }
+    void Quit() { _phone?.Dispose(); _phone = null; _watcher?.Leave(SharedStatus.Off); _watcher?.Dispose(); _watcher = null; _icon.Visible = false; _app.Shutdown(); }
 
     void Apply()
     {
@@ -247,5 +259,5 @@ public sealed class Tray : IDisposable
         }
     }
 
-    public void Dispose() { _recorder?.Dispose(); _watcher?.Dispose(); _icon.Visible = false; _icon.Dispose(); }
+    public void Dispose() { _phone?.Dispose(); _recorder?.Dispose(); _watcher?.Dispose(); _icon.Visible = false; _icon.Dispose(); }
 }
