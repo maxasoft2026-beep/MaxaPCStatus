@@ -2,6 +2,8 @@ using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace MaxaPCStatus.Core;
 
@@ -158,4 +160,27 @@ public sealed class PhoneServer : IDisposable
     }
 
     public void Dispose() { _stop.Cancel(); _listener.Stop(); }
+}
+
+/// <summary>Каквото е нужно от „tailscale status --json“.</summary>
+/// <param name="Https">Разрешени ли са сертификатите в мрежата на потребителя.</param>
+public sealed partial record TailscaleStatus(string Name, string Owner, bool Https)
+{
+    [GeneratedRegex(@"https://login\.tailscale\.com/[\w\-./?=&%]+")] private static partial Regex Link();
+
+    /// <summary>null – не е свързан или няма име.</summary>
+    public static TailscaleStatus? Parse(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        if (root.GetProperty("BackendState").GetString() != "Running") return null;
+        var self = root.GetProperty("Self");
+        string name = self.GetProperty("DNSName").GetString()?.TrimEnd('.') ?? "";
+        string owner = root.GetProperty("User").TryGetProperty(self.GetProperty("UserID").GetInt64().ToString(), out var u) ? u.GetProperty("LoginName").GetString() ?? "" : "";
+        bool https = root.TryGetProperty("CertDomains", out var c) && c.ValueKind == JsonValueKind.Array && c.GetArrayLength() > 0;
+        return name.Length == 0 ? null : new(name, owner, https);
+    }
+
+    /// <summary>Страницата за разрешението, която командата показва; без нея – общата страница с настройките.</summary>
+    public static string ConsentLink(string output) => Link().Match(output) is { Success: true } m ? m.Value : "https://login.tailscale.com/admin/dns";
 }

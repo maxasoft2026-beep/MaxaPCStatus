@@ -5,6 +5,8 @@ In the program
   licenses\Microsoft.Web.WebView2.txt.
 - Microsoft.Diagnostics.Tracing.TraceEvent 4.0.2, Microsoft.Diagnostics.NETCore.Client, Microsoft.Extensions.* and
   System.* - Copyright (c) Microsoft Corporation / .NET Foundation, MIT licence.
+- QRCoder 1.10.0 - MIT licence, full text in licenses\QRCoder.txt
+  Source: https://github.com/Shane32/QRCoder
 
 In the optional temperature service
 - LibreHardwareMonitorLib 0.9.6 - Mozilla Public License 2.0

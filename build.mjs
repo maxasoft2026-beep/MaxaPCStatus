@@ -12,6 +12,7 @@ for(const f of fs.readdirSync(dist))if(/\.(pdb|xml)$/.test(f)||['x86','arm64'].i
 // Пълните текстове на лицензите, които искат да вървят с програмата.
 const license=(dir,pkg,ver,name)=>{fs.mkdirSync(path.join(dir,'licenses'),{recursive:true});fs.copyFileSync(path.join(os.homedir(),'.nuget/packages',pkg,ver,'LICENSE.txt'),path.join(dir,'licenses',name+'.txt'))};
 license(dist,'microsoft.web.webview2','1.0.4443.33','Microsoft.Web.WebView2');
+license(dist,'qrcoder','1.10.0','QRCoder');
 // Подпис с Certum: нашите файлове, инсталаторите и програмите за премахване.
 const proben=has('--proben'),certum=has('--certum')||proben,signer=path.join(root,'tools',proben?'sign-test.ps1':'sign.ps1'),sign=(...f)=>{if(certum)sh('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',signer,...f])},own=d=>fs.readdirSync(d).filter(f=>/^MaxaPCStatus.*\.(exe|dll)$/.test(f)).map(f=>path.join(d,f)),signIscc=certum?['/DSign',`/Scertum=powershell.exe -NoProfile -ExecutionPolicy Bypass -File $q${signer}$q $f`]:[];
 sign(...own(dist));

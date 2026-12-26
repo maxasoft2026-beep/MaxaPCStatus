@@ -777,6 +777,21 @@ public sealed class PhoneTests : IDisposable
         foreach (var p in new[] { "/../x", "/..%5cx", "/C:/Windows/win.ini", "//index.html" }) Assert.StartsWith("HTTP/1.1 404", await Ask(p));
     }
 
+    [Fact] public void ReadsTailscaleStatus()
+    {
+        static string J(string state, string domains) => """{"BackendState":"STATE","Self":{"DNSName":"pc.example.ts.net.","UserID":7},"User":{"7":{"LoginName":"me@example.com"}},"CertDomains":DOMAINS}""".Replace("STATE", state).Replace("DOMAINS", domains);
+        Assert.Equal(new TailscaleStatus("pc.example.ts.net", Owner, true), TailscaleStatus.Parse(J("Running", "[\"pc.example.ts.net\"]")));
+        Assert.False(TailscaleStatus.Parse(J("Running", "null"))!.Https);
+        Assert.Null(TailscaleStatus.Parse(J("NeedsLogin", "null")));
+        Assert.Null(TailscaleStatus.Parse(J("Stopped", "null")));
+    }
+
+    [Fact] public void OnlyATailscalePageIsOpenedForPermission()
+    {
+        Assert.Equal("https://login.tailscale.com/f/serve?node=abc-1", TailscaleStatus.ConsentLink("Serve is not enabled on your tailnet.\nTo enable, visit:\n\n\t https://login.tailscale.com/f/serve?node=abc-1\n"));
+        Assert.Equal("https://login.tailscale.com/admin/dns", TailscaleStatus.ConsentLink("see https://login.tailscale.com.evil.example/x"));
+    }
+
     [Fact] public void NoOwnerMeansNobody()
     {
         using var s = new PhoneServer(0, Host, "", _www, _ => Task.FromResult(PhoneReply.NotFound));
@@ -799,7 +814,7 @@ public class TextTests
         foreach (var k in new[] { "raid", "raidSplit", "raidLost", "raidWeak", "diskUnused", "diskWorn", "diskTemp", "fan", "temp", "diskBad", "diskWarn", "diskFull" }) { need.Add($"p.{k}"); need.Add($"p.{k}.advice"); if (k != "diskUnused") need.Add($"p.{k}.badge"); }
         foreach (var k in new[] { "cpu", "mem", "gpu", "disk", "raid", "net" }) need.Add($"ring.{k}");
         foreach (var k in new[] { "p.silent", "p.other" }) { need.Add(k); need.Add(k + ".advice"); }
-        foreach (var k in new[] { "phone.none", "share.noFolder", "share.readOnly", "share.change", "share.choose", "pc.off", "pc.sleep" }) need.Add(k);
+        foreach (var k in new[] { "phone.s1", "phone.s2", "phone.s3", "phone.s4", "phone.s5", "phone.install", "phone.installBtn", "phone.login", "phone.loginBtn", "phone.https", "phone.httpsBtn", "phone.failed", "help.9.t", "help.9", "share.noFolder", "share.readOnly", "share.change", "share.choose", "pc.off", "pc.sleep" }) need.Add(k);
         foreach (var k in new[] { "gpu", "temps", "cpuTemp", "diskTemps", "fans", "raid", "diskHealth" }) need.Add($"unknown.{k}");
         foreach (var k in new[] { "mem", "net" }) need.Add($"top.{k}");
         foreach (var k in new[] { "bit", "byte" }) need.Add($"unit.name.{k}");

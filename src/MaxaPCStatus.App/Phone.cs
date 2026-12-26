@@ -6,8 +6,9 @@ using MaxaPCStatus.Core;
 
 namespace MaxaPCStatus.App;
 
-/// <param name="State">off, wait, on, none (няма Tailscale или не е свързан), failed.</param>
-public sealed record PhoneState(string State, string? Url = null);
+/// <param name="State">off, wait, install (няма Tailscale), login (не е свързан), https (не е разрешен), on, failed.</param>
+/// <param name="Url">Адресът за телефона; при https – страницата за разрешението.</param>
+public sealed record PhoneState(string State, string? Url = null, string[]? Code = null);
 
 /// <summary>Достъп от телефона през Tailscale. Измерва само докато телефонът пита; минута след последното питане спира.</summary>
 public sealed class Phone : IDisposable
@@ -21,6 +22,7 @@ public sealed class Phone : IDisposable
     readonly SemaphoreSlim _gate = new(1, 1);
     readonly System.Threading.Timer _idle;
     PhoneServer? _server;
+    string _host = "", _owner = "";
     Sensors? _sensors;
     ProcessSampler? _procs;
     List<ProcessRow> _rows = [];
@@ -33,63 +35,79 @@ public sealed class Phone : IDisposable
     {
         (_settings, _computers, _changed) = (settings, computers, changed);
         _idle = new(_ => Rest(), null, 30_000, 30_000);
-        _ = Task.Run(StartAsync);
+        _ = Task.Run(LoopAsync);
     }
 
     void Set(PhoneState s) { if (_stop.IsCancellationRequested || s == State) return; State = s; _changed(s); }
 
-    /// <summary>Веднага след влизане в Windows Tailscale може още да не е свързан, затова се опитва пак всяка минута.</summary>
-    async Task StartAsync()
+    /// <summary>
+    /// Докато нещо липсва, пита често, за да продължи сам, щом потребителят го оправи. Когато работи, проверява на пет минути:
+    /// името на компютъра или потребителят в Tailscale може да се сменят.
+    /// </summary>
+    async Task LoopAsync()
     {
         try
         {
             while (true)
             {
-                try { if (await TryAsync()) return; }
+                try { Set(await TryAsync()); }
                 catch (Exception e) when (e is IOException or SocketException or JsonException or InvalidOperationException or System.ComponentModel.Win32Exception or KeyNotFoundException)
                 {
                     MainWindow.Log("Phone: " + e.Message);
+                    CloseServer();
                     Set(new("failed"));
                 }
-                await Task.Delay(TimeSpan.FromSeconds(60), _stop.Token);
+                await Task.Delay(TimeSpan.FromSeconds(State.State switch { "on" => 300, "failed" => 60, _ => 12 }), _stop.Token);
             }
         }
         catch (OperationCanceledException) { }
     }
 
-    async Task<bool> TryAsync()
+    void CloseServer() { _server?.Dispose(); (_server, _host, _owner) = (null, "", ""); }
+
+    async Task<PhoneState> TryAsync()
     {
-        if (!File.Exists(Tailscale)) { Set(new("none")); return false; }
-        var (code, text) = await RunAsync(_stop.Token, "status", "--json");
-        if (code != 0) { Set(new("none")); return false; }
-        using var doc = JsonDocument.Parse(text);
-        var root = doc.RootElement;
-        if (root.GetProperty("BackendState").GetString() != "Running") { Set(new("none")); return false; }
-        var self = root.GetProperty("Self");
-        string name = self.GetProperty("DNSName").GetString()!.TrimEnd('.'), owner = root.GetProperty("User").GetProperty(self.GetProperty("UserID").GetInt64().ToString()).GetProperty("LoginName").GetString() ?? "";
-        string host = $"{name}:{Port}";
-        _server?.Dispose();
-        _server = new(Port, host, owner, Path.Combine(AppContext.BaseDirectory, "www"), ApiAsync);
-        (code, text) = await RunAsync(_stop.Token, "serve", "--bg", "--https=" + Port, "http://127.0.0.1:" + Port);
-        if (code != 0)
-        {
-            _server.Dispose();
-            _server = null;
-            MainWindow.Log("Phone, tailscale serve: " + text.Trim());
-            Set(new("failed"));
-            return false;
-        }
-        Set(new("on", $"https://{host}/"));
-        return true;
+        if (!File.Exists(Tailscale)) { CloseServer(); return new("install"); }
+        var (code, text) = await RunAsync(30, _stop.Token, "status", "--json");
+        if (code != 0 || TailscaleStatus.Parse(text) is not { } me) { CloseServer(); return new("login"); }
+        string host = $"{me.Name}:{Port}";
+        if (_server is not null && host == _host && me.Owner == _owner) return State;
+        CloseServer();
+        _server = new(Port, host, me.Owner, Path.Combine(AppContext.BaseDirectory, "www"), ApiAsync);
+        (_host, _owner) = (host, me.Owner);
+        // Първият път Tailscale може да поиска разрешение за https: показва адрес и чака човек.
+        (code, text) = await RunAsync(me.Https ? 30 : 8, _stop.Token, "serve", "--bg", "--https=" + Port, "http://127.0.0.1:" + Port);
+        if (code == 0) return new("on", $"https://{host}/", Code($"https://{host}/"));
+        CloseServer();
+        if (!me.Https) return new("https", TailscaleStatus.ConsentLink(text));
+        MainWindow.Log("Phone, tailscale serve: " + text.Trim());
+        return new("failed");
     }
 
-    static async Task<(int Code, string Text)> RunAsync(CancellationToken stop, params string[] args)
+    /// <summary>QR кодът на редове от 0 и 1, с белия ръб.</summary>
+    static string[] Code(string url)
+    {
+        using var q = QRCoder.QRCodeGenerator.GenerateQrCode(url, QRCoder.QRCodeGenerator.ECCLevel.M);
+        return [.. q.ModuleMatrix.Select(r => string.Concat(r.Cast<bool>().Select(b => b ? '1' : '0')))];
+    }
+
+    /// <summary>Бутонът за това, което липсва.</summary>
+    public void Fix()
+    {
+        switch (State.State)
+        {
+            case "install": Links.Open("https://tailscale.com/download/windows"); break;
+            case "login": Links.Open(Path.Combine(Path.GetDirectoryName(Tailscale)!, "tailscale-ipn.exe")); break;
+            case "https" when State.Url is { } url: Links.Open(url); break;
+        }
+    }
+
+    static async Task<(int Code, string Text)> RunAsync(int seconds, CancellationToken stop, params string[] args)
     {
         using var p = Process.Start(new ProcessStartInfo(Tailscale, args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = System.Text.Encoding.UTF8 })!;
         var (o, e) = (p.StandardOutput.ReadToEndAsync(CancellationToken.None), p.StandardError.ReadToEndAsync(CancellationToken.None));
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(stop);
-        limit.CancelAfter(TimeSpan.FromSeconds(30));
-        // Ако https не е разрешен в мрежата, командата чака човек; тогава се спира.
+        limit.CancelAfter(TimeSpan.FromSeconds(seconds));
         try { await p.WaitForExitAsync(limit.Token); }
         catch (OperationCanceledException) { p.Kill(); if (stop.IsCancellationRequested) throw; return (-1, await o + await e); }
         string all = await o;
@@ -156,7 +174,7 @@ public sealed class Phone : IDisposable
         Dispose();
         if (File.Exists(Tailscale)) _ = Task.Run(async () =>
         {
-            try { await RunAsync(CancellationToken.None, "serve", "--https=" + Port, "off"); }
+            try { await RunAsync(30, CancellationToken.None, "serve", "--https=" + Port, "off"); }
             catch (Exception e) when (e is IOException or InvalidOperationException or System.ComponentModel.Win32Exception) { MainWindow.Log("Phone off: " + e.Message); }
         });
     }

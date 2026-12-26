@@ -35,6 +35,8 @@ public sealed class MainWindow : Window
     public event Action<string>? ComputerRemoved;
     /// <summary>Включен или изключен е достъпът от телефона.</summary>
     public event Action? PhoneChanged;
+    /// <summary>Натиснат е бутонът за това, което липсва за телефона.</summary>
+    public event Action? PhoneFix;
     ShareState? _computers;
     PhoneState _phone = new("off");
     readonly WebView2 _web = new() { DefaultBackgroundColor = System.Drawing.Color.FromArgb(3, 5, 18) };
@@ -189,8 +191,9 @@ public sealed class MainWindow : Window
             case "shareOff": ChangeShare(""); break;
             case "pcRemove": ComputerRemoved?.Invoke(m.GetProperty("id").GetString() ?? ""); break;
             case "phone": _settings.Phone = m.GetProperty("on").GetBoolean(); Store.Save(_settings); PhoneChanged?.Invoke(); break;
+            case "phoneFix": PhoneFix?.Invoke(); break;
             case "phoneCopy":
-                try { if (_phone.Url is { } url) Clipboard.SetText(url); }
+                try { if (_phone is { State: "on", Url: { } url }) Clipboard.SetText(url); }
                 catch (COMException e) { Log("Clipboard: " + e.Message); }
                 break;
             case "notice": NoticeTried?.Invoke(); break;

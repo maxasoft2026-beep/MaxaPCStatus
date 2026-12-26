@@ -68,6 +68,10 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 [Run]
 Filename: "{app}\MaxaPCStatus.exe"; Description: "{cm:StartApp}"; Flags: postinstall nowait skipifsilent
 
+[UninstallRun]
+; Адресът за телефона е записан в Tailscale, а не при нас, затова се маха оттам.
+Filename: "{commonpf64}\Tailscale\tailscale.exe"; Parameters: "serve --https=47816 off"; Flags: runhidden skipifdoesntexist; RunOnceId: "Phone"
+
 [UninstallDelete]
 Type: files; Name: "{app}\language.txt"
 Type: filesandordirs; Name: "{localappdata}\MaxaPCStatus"

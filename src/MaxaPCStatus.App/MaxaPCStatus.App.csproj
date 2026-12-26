@@ -13,6 +13,7 @@
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+    <PackageReference Include="QRCoder" Version="1.10.0" />
     <ProjectReference Include="..\MaxaPCStatus.Core\MaxaPCStatus.Core.csproj" />
     <None Update="www\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

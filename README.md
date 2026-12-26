@@ -17,11 +17,24 @@ Free, open-source Windows program that shows the health and load of your compute
 - **Who is using it** – which programs load the processor, take the memory or use the network (the network by program needs administrator permission).
 - **Black box** – remembers the last 2 hours: the load, the temperatures and the busiest programs, about every 10 seconds, in one small file that stays on the computer. If the computer stops suddenly, the record from before the stop is kept separately and one line on the home screen leads to it. It can be turned off, which also deletes the file.
 - **Several computers** – off by default. Each computer writes its state to a shared or synchronised folder of your choice and shows the others on one page. You are told when one of them has a problem or goes silent without being switched off normally.
+- **On your phone** – off by default. Shows this computer in the browser of your phone through your own [Tailscale](https://tailscale.com) network, for viewing only. Scan the QR code in “Settings” and add the page to the home screen.
 - **Stop a program** – close it normally, force it to stop, or lower its priority. The program is matched by name and start time, not only by number. Processes that Windows, the antivirus or virtual machines need are protected.
 - **Temperatures** – graphics card and NVMe drives directly; processor, fans and ordinary drives through an optional service.
 - **Eleven views**, from a simple one without graphics to animated 3D scenes. Nothing is drawn while the window is minimized or only the icon next to the clock is visible.
 - **21 languages** – the language chosen in the installer becomes the language of the program.
 - **Quiet automatic updates** – one small check a day; only a file signed by MaxaSoft is installed, with automatic return to the previous version if the new one does not start.
+
+## On your phone
+
+The connection goes through [Tailscale](https://tailscale.com), which is free for personal use. There is no server of ours in between and nothing is opened to the internet.
+
+1. Install Tailscale on the computer and sign in, for example with your Google account.
+2. In “Settings” turn on “On your phone”. If a button for HTTPS appears, press it and allow HTTPS.
+3. Install Tailscale on the phone from Google Play or the App Store, sign in with the same account and turn it on.
+4. Scan the QR code with the phone’s camera or open the address in its browser.
+5. Android: in Chrome choose ⋮ → Add to Home screen → Install. iPhone: in Safari choose Share → Add to Home Screen.
+
+The program listens only on this computer (127.0.0.1:47816); Tailscale passes the page on over HTTPS. Only the Tailscale user who owns the computer gets an answer, and the page can only read. Because of HTTPS, the computer’s name in Tailscale appears in the public list of certificates (Certificate Transparency). Turning the option off or uninstalling the program removes the address from Tailscale.
 
 ## The temperature driver
 
@@ -37,7 +50,7 @@ The program is new, so SmartScreen may not know it yet and may show a warning al
 
 ## Privacy
 
-No telemetry and no account. Once a day the program asks maxasoft.app for a new version and sends only its name and version. If you turn on “Several computers”, the computer name, load, temperatures, drives and problems are written to the folder you choose – never names of programs or files – and anyone who can open that folder can read them. The network measurement counts bytes and never looks at their contents.
+No telemetry and no account. Once a day the program asks maxasoft.app for a new version and sends only its name and version. If you turn on “Several computers”, the computer name, load, temperatures, drives and problems are written to the folder you choose – never names of programs or files – and anyone who can open that folder can read them. If you turn on “On your phone”, your phone sees the load, the drives, the problems and the names of the busiest programs, through your own Tailscale network. The network measurement counts bytes and never looks at their contents.
 
 ## Known limits
 
@@ -67,4 +80,5 @@ Third-party components: [installer/THIRD-PARTY.txt](installer/THIRD-PARTY.txt).
 - **Поверителност** – без телеметрия и без регистрация. При проверката за обновление се изпращат само името и версията.
 - **Черна кутия** – помни последните 2 часа: натоварването, температурите и програмите, които товарят най-много. Ако компютърът спре внезапно, записът отпреди спирането се пази отделно. Файлът остава на компютъра и се изтрива, когато черната кутия се изключи.
 - **Няколко компютъра** – по подразбиране е изключено. Всеки компютър записва състоянието си в обща или синхронизирана папка по ваш избор и показва другите на един екран. Записват се името на компютъра, натоварването, температурите, дисковете и проблемите, никога имена на програми или файлове.
+- **На телефона** – по подразбиране е изключено. Показва компютъра в браузъра на телефона ви през вашата собствена мрежа в Tailscale, само за гледане. Инсталирайте Tailscale на компютъра и на телефона с един и същ профил, включете „На телефона“ в „Настройки“, разрешете HTTPS, ако програмата го поиска, и сканирайте QR кода. После добавете страницата към началния екран. Заради HTTPS името на компютъра в Tailscale се вижда в публичен списък със сертификати.
 - **Следене** – докато се вижда само иконата до часовника, веднъж в минута се проверяват дисковете, огледалото на Windows, свободното място и температурите. При истински проблем Windows показва известие.

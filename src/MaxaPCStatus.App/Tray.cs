@@ -193,6 +193,7 @@ public sealed class Tray : IDisposable
             _window.NoticeTried += TryNotice;
             _window.ComputerRemoved += id => _watcher?.Remove(id);
             _window.PhoneChanged += OnPhone;
+            _window.PhoneFix += () => _phone?.Fix();
             _window.ShowComputers(_computers);
             _window.ShowPhone(_phone?.State ?? new("off"));
             _window.Closed += (_, _) => { _window = null; OnClosed(); };
