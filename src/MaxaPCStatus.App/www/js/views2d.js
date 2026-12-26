@@ -15,17 +15,33 @@ export const neon={still:true,draw(k,L){k.fillStyle='#050816';k.fillRect(0,0,L.W
  else if(r.v>.4){k.lineCap='round';glow(k,17,col(r,60),col(r,60,.13),()=>k.arc(x,y,101,-T/4,-T/4+T*Math.min(.9999,r.v/100)));k.lineCap='butt'}})}};
 
 const rSky=cached(L=>sky(L,[[L.W*.5,L.H*.2,L.W*.45,275,.3],[L.W*.05,L.H*.65,L.W*.4,190,.22],[L.W,L.H*.9,L.W*.4,320,.24]],260,'#03040f'));
-export const reactor={draw(k,L,t){k.drawImage(rSky(L),0,0,L.W,L.H);const [X,Y]=L.hero,S=.88;
- for(const [d,c] of [[-14,'77,243,255'],[14,'180,77,255']]){glow(k,2,`rgba(${c},.75)`,`rgba(${c},.18)`,()=>k.ellipse(X,Y,296,64,d*Math.PI/180,0,T));for(let j=0;j<2;j++){const a=t*.45*(d<0?1:-1)+j*Math.PI,ca=Math.cos(d*Math.PI/180),sa=Math.sin(d*Math.PI/180),ex=Math.cos(a)*296,ey=Math.sin(a)*64,px=X+ex*ca-ey*sa,py=Y+ex*sa+ey*ca;k.fillStyle=`rgba(${c},.25)`;k.beginPath();k.arc(px,py,17,0,T);k.fill();k.fillStyle=`rgb(${c})`;k.beginPath();k.arc(px,py,8,0,T);k.fill()}}
- k.fillStyle='#060820';k.beginPath();k.arc(X,Y,172*S,0,T);k.fill();const pulse=.5+.5*Math.sin(t*1.8);
- for(let g=0;g<8;g++)glow(k,4,H(330-g*5,65),H(330-g*5,60,.12+.1*pulse),()=>{for(let i=g*9;i<g*9+9;i++){const a=i/72*T-T/4;k.moveTo(X+Math.cos(a)*150*S,Y+Math.sin(a)*150*S);k.lineTo(X+Math.cos(a)*170*S,Y+Math.sin(a)*170*S)}});
- let q=k.createRadialGradient(X,Y,0,X,Y,136*S);q.addColorStop(0,'#ff5fa8');q.addColorStop(.55,'#7a1c8e');q.addColorStop(1,'#1a0b40');k.fillStyle=q;k.beginPath();k.arc(X,Y,136*S,0,T);k.fill();
+// Движението в Реактора. Скоростта следва товара; ъгълът се натрупва, за да не прескача, когато товарът се смени.
+// Хаосът е 0 в покой, около 0,6 при критичен уред и 1 при повреден: топчетата напускат орбитите си и се връщат.
+// Процентът на дисковете е заето място, а не работа, затова не ускорява нищо.
+export const spin={ph:[0,1,2,3,4,5,6],ch:[0,0,0,0,0,0,0],sp:[0,0,0,0,0,0,0],t:0};
+function turn(t){const dt=t>spin.t?Math.min(.2,t-spin.t):0;spin.t=t;const load=rings.map(r=>r.state==='broken'?1:r.id==='disk'||r.state==='unknown'?0:r.v/100),aim=rings.map(r=>r.state==='broken'?1:r.state==='hot'?.6:0);load.push(Math.max(...load));aim.push(Math.max(...aim));
+ for(let i=0;i<7;i++){const k=t<=2.2?1:1-Math.exp(-dt*2);spin.ch[i]+=(aim[i]-spin.ch[i])*k;spin.sp[i]=.35+load[i]**2*3+spin.ch[i]*.6;spin.ph[i]+=dt*spin.sp[i]}}
+const wob=(i,t)=>(Math.sin(t*1.7+i*12.9)+Math.sin(t*3.1+i*4.1)*.6+Math.sin(t*5.7+i*7.7)*.35)/1.95;
+// Мястото на топче i по наклонена елипса; при хаос се отклонява и от време на време излита навън.
+function fly(X,Y,rx,ry,tilt,a,i,ch,t,min,far){a+=ch*wob(i,t)*1.1;const cs=Math.cos(tilt),sn=Math.sin(tilt),ex=Math.cos(a)*rx,ey=Math.sin(a)*ry;let x=ex*cs-ey*sn,y=ex*sn+ey*cs;if(ch>.02){const u=(t*(.22+rnd(i)*.2)+rnd(i+.4))%1,out=u>.55?Math.sin((u-.55)/.45*Math.PI):0,d=Math.hypot(x,y)||1,n=Math.max(min,d+ch*(wob(i+31,t*1.3)*26+out*far*(.5+rnd(i+.8)*.7))),q=wob(i+63,t)*ch*.5;x*=n/d;y*=n/d;const z=x*Math.cos(q)-y*Math.sin(q);y=x*Math.sin(q)+y*Math.cos(q);x=z}return [X+x,Y+y,ey>0]}
+// Топче с опашка. Опашката се удължава със скоростта.
+function ball(k,at,R,c,sp){const w=.05+sp*.035;for(let j=4;j>0;j--){const [x,y]=at(j*w);k.fillStyle=c(.34-j*.07);k.beginPath();k.arc(x,y,R*(1-j*.14),0,T);k.fill()}const [x,y]=at(0);k.fillStyle=c(.25);k.beginPath();k.arc(x,y,R*2.1,0,T);k.fill();k.fillStyle=c(1);k.beginPath();k.arc(x,y,R,0,T);k.fill();k.fillStyle='rgba(255,255,255,.85)';k.beginPath();k.arc(x-R*.2,y-R*.2,R*.42,0,T);k.fill()}
+const ORB=[[296,64,-14,3,'77,243,255'],[296,64,14,3,'180,77,255'],[238,54,-42,3,'255,95,168'],[238,54,42,3,'95,176,255'],[182,46,90,2,'255,196,92']];
+export const reactor={draw(k,L,t){turn(t);k.drawImage(rSky(L),0,0,L.W,L.H);const [X,Y]=L.hero,S=.88,HP=spin.ph[6],HC=spin.ch[6],HS=spin.sp[6];
+ const front=[];ORB.forEach(([rx,ry,d,m,c],o)=>{const tl=(d+HC*wob(o+90,t)*9)*Math.PI/180;glow(k,2,`rgba(${c},.6)`,`rgba(${c},.14)`,()=>k.ellipse(X,Y,rx,ry,tl,0,T));
+  for(let j=0;j<m;j++){const i=o*5+j+200,dir=o%2?-1:1,at=lag=>fly(X,Y,rx,ry,tl,dir*(HP*(1+o*.13)-lag*(1+HS*.3))+j*T/m+o,i,HC,t-lag*HC,150,120),go=()=>ball(k,at,o<2?8:6.5,a=>`rgba(${c},${a})`,HS);at(0)[2]?front.push(go):go()}});
+ k.fillStyle='#060820';k.beginPath();k.arc(X,Y,172*S,0,T);k.fill();const pulse=.5+.5*Math.sin(HP*2.4);
+ for(let g=0;g<8;g++)glow(k,4,H(330-g*5,65),H(330-g*5,60,.12+.1*pulse),()=>{for(let i=g*9;i<g*9+9;i++){const a=i/72*T-T/4+HP*.22,e=HC*wob(i+300,t*2)*13;k.moveTo(X+Math.cos(a)*150*S,Y+Math.sin(a)*150*S);k.lineTo(X+Math.cos(a)*(170*S+e),Y+Math.sin(a)*(170*S+e))}});
+ let q=k.createRadialGradient(X,Y,0,X,Y,136*S);q.addColorStop(0,'#ff5fa8');q.addColorStop(.55,'#7a1c8e');q.addColorStop(1,'#1a0b40');k.fillStyle=q;k.beginPath();k.arc(X,Y,136*S,0,T);k.fill();for(const go of front)go();
  rings.forEach((r,n)=>{const [x,y]=L.rings[n],l=x-152,u=y-166,w=304,h=350,c=28;const card=()=>{k.moveTo(l+c,u);k.lineTo(l+w,u);k.lineTo(l+w,u+h-c);k.lineTo(l+w-c,u+h);k.lineTo(l,u+h);k.lineTo(l,u+c);k.closePath()};
   q=k.createLinearGradient(l,u,l+60,u+h);q.addColorStop(0,'#141a48');q.addColorStop(1,'#070a20');k.fillStyle=q;k.beginPath();card();k.fill();q=k.createLinearGradient(l,u,l+w,u+h);q.addColorStop(0,col(r));q.addColorStop(.45,'#26306a');q.addColorStop(1,col(r));k.strokeStyle=q;k.lineWidth=2;k.beginPath();card();k.stroke();
   const tick=i=>{const a=i/40*T-T/4,d=r.brk*(rnd(i+n*50)-.35)*34,z=a+r.brk*(rnd(i+7)-.5)*.16;k.moveTo(x+Math.cos(z)*(91+d),y+Math.sin(z)*(91+d));k.lineTo(x+Math.cos(z)*(111+d),y+Math.sin(z)*(111+d))};const on=Math.round(r.v/100*40);
   k.lineCap='round';k.lineWidth=6;k.strokeStyle='#27306b';k.beginPath();for(let i=on;i<40;i++)tick(i);k.stroke();if(on)glow(k,6,col(r,66),col(r,60,.16),()=>{for(let i=0;i<on;i++)tick(i)});k.lineCap='butt';
-  k.fillStyle='#0a0e2e';k.beginPath();k.arc(x,y,75,0,T);k.fill();k.strokeStyle=col(r,66,.9);k.lineWidth=2;for(let i=0;i<4;i++){const a=t*(r.brk>.5?.9:.3)+i*T/4;k.beginPath();k.arc(x,y,75,a,a+(i%2?.16:1.05));k.stroke()}
-  if(r.unk<.5&&r.brk<.5){const a=r.v/100*T-T/4;k.fillStyle=col(r,66,.35);k.beginPath();k.arc(x+Math.cos(a)*75,y+Math.sin(a)*75,14,0,T);k.fill();k.fillStyle='#fff';k.beginPath();k.arc(x+Math.cos(a)*75,y+Math.sin(a)*75,7,0,T);k.fill()}})}};
+  k.fillStyle='#0a0e2e';k.beginPath();k.arc(x,y,75,0,T);k.fill();k.strokeStyle=col(r,66,.9);k.lineWidth=2;for(let i=0;i<4;i++){const a=spin.ph[n]*.9+i*T/4+spin.ch[n]*wob(n*4+i,t*1.4)*.8;k.beginPath();k.arc(x,y,75,a,a+(i%2?.16:1.05));k.stroke()}
+  if(r.unk<.5&&r.brk<.5){const a=r.v/100*T-T/4;k.fillStyle=col(r,66,.35);k.beginPath();k.arc(x+Math.cos(a)*75,y+Math.sin(a)*75,14,0,T);k.fill();k.fillStyle='#fff';k.beginPath();k.arc(x+Math.cos(a)*75,y+Math.sin(a)*75,7,0,T);k.fill()}});
+ // Топчетата на уредите са най-отгоре, за да може изхвръкналото да мине и над съседите.
+ rings.forEach((r,n)=>{const [x,y]=L.rings[n],ch=spin.ch[n],sp=spin.sp[n],dim=1-r.unk*.55;for(let o=0;o<3;o++){const tl=o*Math.PI/3+ch*wob(n*3+o,t)*.3;k.strokeStyle=col(r,66,.2*dim);k.lineWidth=1.4;k.beginPath();k.ellipse(x,y,136,117,tl,0,T);k.stroke();
+  for(let j=0;j<3;j++){const i=n*9+o*3+j,dir=o%2?-1:1;ball(k,lag=>fly(x,y,136,117,tl,dir*(spin.ph[n]*(1+o*.17)-lag*(1+sp*.3))+j*T/3+o*.7,i,ch,t-lag*ch,84,95),4.6+rnd(i)*2,a=>col(r,j?70:80,a*dim),sp)}}})}};
 
 const eSky=cached(L=>{const [X,Y]=L.hero;return sky(L,[[X,Y,620,285,.34],[X-440,Y-340,430,190,.22],[X+460,Y+400,480,325,.2],[X-400,Y+500,420,230,.24],...[...Array(40)].map((_,i)=>[rnd(i)*L.W,rnd(i+.4)*L.H,60+rnd(i+.7)*170,190+rnd(i+.2)*150,.05])],420,'#02030c')});
 const hair=[...Array(300)].map((_,i)=>[rnd(i)*T,rnd(i+.21),rnd(i+.43),rnd(i+.77)]);
