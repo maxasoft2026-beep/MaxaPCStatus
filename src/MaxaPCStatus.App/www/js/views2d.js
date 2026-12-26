@@ -18,7 +18,7 @@ const rSky=cached(L=>sky(L,[[L.W*.5,L.H*.2,L.W*.45,275,.3],[L.W*.05,L.H*.65,L.W*
 // Движението в Реактора. Скоростта следва товара; ъгълът се натрупва, за да не прескача, когато товарът се смени.
 // Хаосът е 0 в покой, около 0,6 при критичен уред и 1 при повреден: топчетата напускат орбитите си и се връщат.
 // Процентът на дисковете е заето място, а не работа, затова не ускорява нищо.
-export const spin={ph:[0,1,2,3,4,5,6],ch:[0,0,0,0,0,0,0],sp:[0,0,0,0,0,0,0],t:0,pl:[0,0,0,0,0,0]};
+export const spin={ph:[0,1,2,3,4,5,6],ch:[0,0,0,0,0,0,0],sp:[0,0,0,0,0,0,0],t:0,pl:[0,0,0,0,0,0],at:[0,0]};
 export function turn(t){const dt=t>spin.t?Math.min(.2,t-spin.t):0;spin.t=t;const load=rings.map(r=>r.state==='broken'?1:r.id==='disk'||r.state==='unknown'?0:r.v/100),aim=rings.map(r=>r.state==='broken'?1:r.state==='hot'?.6:0);load.push(Math.max(...load));aim.push(Math.max(...aim));
  for(let i=0;i<7;i++){const k=t<=2.2?1:1-Math.exp(-dt*2);spin.ch[i]+=(aim[i]-spin.ch[i])*k;spin.sp[i]=.35+load[i]**2*3+spin.ch[i]*.6;spin.ph[i]+=dt*spin.sp[i]}
  // Планетата на Портала: въртене, преобръщане в две посоки, хаос и отместване.
@@ -117,6 +117,21 @@ export const lava={draw(k,L,t){k.clearRect(0,0,L.W,L.H);const dt=t>lT?Math.min(.
  const left=[];for(const p of drops){p.s+=dt;if(p.s>=p.d){splash(p);continue}left.push(p);const G=520,at=s=>{const u=Math.max(0,s)/p.d;return [p.x0+(p.x-p.x0)*u,p.y0+(p.y-p.y0)*u-.5*G*p.d*p.d*u*(1-u),p.r*(.45+u*.75)]};
   for(let j=14;j>0;j--){const [x,y,r]=at(p.s-j*.011);k.fillStyle=hot(.8-j*.045,.34-j*.021);k.beginPath();k.arc(x,y,r*(1.05-j*.055),0,T);k.fill()}
   const [x,y,r]=at(p.s);halo(k,x,y,r*3,.6,.55);k.fillStyle=hot(.6);k.beginPath();k.arc(x,y,r,0,T);k.fill();k.fillStyle=hot(1);k.beginPath();k.arc(x-r*.15,y-r*.15,r*.58,0,T);k.fill()}drops=left}};
+
+// Тунелът взима цвета на най-натоварения уред и се ускорява, усуква и люлее с товара. Скоростта е до 3,4, защото над това при 20 кадъра шарката изглежда, че върви назад.
+export const ride={z:0,a:0,tint:0,twist:0,zoom:0,rgb:[.6,.3,.9],load:0,t:0,grow:[0,0,0,0,0,0]};
+export function rush(t){const dt=t>ride.t?Math.min(.2,t-ride.t):0,k=t<=2.2?1:1-Math.exp(-dt*2);ride.t=t;let top=null,best=0;const power=r=>r.state==='broken'?1.2:r.state==='hot'?1:r.id==='disk'||r.state==='unknown'?0:r.v/100;
+ for(const r of rings){const p=power(r);if(p>best){best=p;top=r}}const m=Math.min(1,best),c=spin.ch[6];ride.load+=(m-ride.load)*k;const l=ride.load**2;ride.z+=dt*(.55+l*2.2+c*.6);ride.a+=dt*(.05+l*.75+c*.5);
+ const tint=Math.min(1,Math.max(0,(ride.load-.35)/.4));ride.tint=tint;if(top)for(let i=0;i<3;i++)ride.rgb[i]+=(top.rgb[i]-ride.rgb[i])*k;ride.twist=l*(.5+.75*Math.sin(t*.8))+c*wob(601,t)*.5;ride.zoom=l*.16*Math.sin(t*1.7)+c*wob(602,t*1.4)*.1;
+ rings.forEach((r,n)=>{const A=r.state==='broken'?14:r.state==='hot'?6+Math.max(0,r.v-90)*.6:r.id==='disk'||r.state==='unknown'?0:Math.min(1,Math.max(0,(r.v-70)/20))*3.5,o=pull.at[n],q=t<=2.2?0:A;o[0]=q*wob(n+610,t*7);o[1]=q*wob(n+620,t*8);
+  const g=r.state==='broken'?1:r.state==='hot'?.55+Math.min(1,Math.max(0,r.v-90)/10)*.25:0;ride.grow[n]+=(g-ride.grow[n])*(t<=2.2?1:1-Math.exp(-dt*.9))});
+ return [l*62*Math.sin(t*1.1)+c*wob(603,t*1.5)*22,l*44*Math.sin(t*1.45+1)+c*wob(604,t*1.6)*18]}
+// Пукнатини от пръстена навън и малко навътре. Растат бавно и се затварят, когато уредът се успокои.
+const crackOf=rings.map((_,n)=>[...Array(11)].flatMap((_,i)=>{const s=n*100+i*13,a0=i/11*T+rnd(s)*.4,out=i%4!==3,lines=[];const walk=(x,y,a,len,w,from,d)=>{const p=[[x,y]];let q=0;for(let j=0;q<len;j++){const e=9+rnd(s+j*3+d*50)*13;a+=(j%2?1:-1)*rnd(s+j*3+1+d*50)*.75;x+=Math.cos(a)*e;y+=Math.sin(a)*e;q+=e;p.push([x,y]);if(d<2&&j>0&&rnd(s+j*3+2+d*50)>.62)walk(x,y,a+(rnd(s+j)>.5?.8:-.8),(len-q)*.6,w*.6,from+q,d+1)}lines.push({p,w,from,len})};
+ walk(Math.cos(a0)*(out?90:98),Math.sin(a0)*(out?90:98),out?a0:a0+Math.PI,out?85+rnd(s+5)*130:34,2.6,0,0);return lines}));
+export const cracks={draw(k,L){k.clearRect(0,0,L.W,L.H);k.lineJoin='bevel';k.lineCap='round';rings.forEach((r,n)=>{const g=ride.grow[n];if(g<.03)return;const x=L.rings[n][0]+pull.at[n][0],y=L.rings[n][1]+pull.at[n][1],reach=g*235;
+ const trace=(c,l,off)=>{k.beginPath();let left=reach-c.from;if(left<=0)return false;k.moveTo(x+c.p[0][0]+off,y+c.p[0][1]+off);for(let i=1;i<c.p.length&&left>0;i++){const [a,b]=c.p[i-1],[e,f]=c.p[i],d=Math.hypot(e-a,f-b),u=Math.min(1,left/d);k.lineTo(x+a+(e-a)*u+off,y+b+(f-b)*u+off);left-=d}k.lineWidth=l;k.stroke();return true};
+ for(const c of crackOf[n]){k.strokeStyle=col(r,58,.2*Math.min(1,g*2));trace(c,c.w*5,0);k.strokeStyle='rgba(2,2,10,.92)';trace(c,c.w*1.9,0);k.strokeStyle=col(r,82,.95);trace(c,c.w*.5,1.1)}});k.lineCap='butt';k.lineJoin='miter'}};
 
 // Пръстените и прашинките на Космос – над шейдъра с черната дупка и планетите.
 // Засмукването: 0 до 50% товар, после расте; при критичен уред е силно, при повреден – най-силно. Уредът се приближава до дупката и се разтяга към нея.

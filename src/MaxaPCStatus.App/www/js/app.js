@@ -2,10 +2,10 @@ import {T,loadLanguage,setUnit,pct,bytes,speed,bits,fix,order} from './i18n.js';
 import {rings,setData,step} from './model.js';
 import {layout} from './layout.js';
 import {glView,idle,gpuName,MOTION,sharp} from './gl.js';
-import {neon,reactor,eye,gaze,cosmosRings,lava,turn,drawIn,pull} from './views2d.js';
+import {neon,reactor,eye,gaze,cosmosRings,lava,turn,drawIn,pull,spin,rush,cracks} from './views2d.js';
 const $=s=>document.querySelector(s),PHONE=!!window.maxaPhone,host=window.maxaPhone??window.chrome?.webview,post=m=>host?.postMessage(m);
 const el=(tag,cls,txt,p)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;p?.append(e);return e};
-const VIEWS={plain:{kind:'plain'},neon:{kind:'neon',d2:neon},reactor:{kind:'reactor',d2:reactor},eye:{kind:'sym',d2:eye},cosmos:{kind:'sym',gl:['cosmos'],d2:cosmosRings},portal:{kind:'side',gl:['portal'],d2:lava},tunnel:{kind:'side',gl:['tunnel','tunnel_rings']}};
+const VIEWS={plain:{kind:'plain'},neon:{kind:'neon',d2:neon},reactor:{kind:'reactor',d2:reactor},eye:{kind:'sym',d2:eye},cosmos:{kind:'sym',gl:['cosmos'],d2:cosmosRings},portal:{kind:'side',gl:['portal'],d2:lava},tunnel:{kind:'side',gl:['tunnel','tunnel_rings'],d2:cracks}};
 const S={view:'neon',motion:'auto',page:'home',snap:null,visible:true,scenarios:[],sort:'cpu',desc:true,group:true,q:'',measuring:false,panel:'cpu',net:'off',unit:'bit',tray:true,warn:true,box:true,hw:'',past:'',at:0,crashAt:0,share:'',pcs:null};
 const PANELS={cpu:'cpu',mem:'memory',gpu:'gpu',disk:'io',net:'net'},panels=id=>PANELS[id]&&!(id==='gpu'&&S.snap?.raw.gpu==null);
 if(PHONE)document.body.classList.add('phone');
@@ -22,7 +22,7 @@ function plain(){for(const e of [$('#dom'),$('#msg'),$('#top'),$('#unk'),$('#her
 let heroText='';function pupil(){const h=$('#hero'),x=gaze.x*52,y=gaze.y*27;if(h.textContent!==heroText){heroText=h.textContent;k.save();k.font=`700 33px ${getComputedStyle(h).fontFamily}`;h.style.fontSize=Math.min(33,33*150/k.measureText(heroText).width).toFixed(1)+'px';k.restore()}h.style.transform=`translate(-50%,-50%) translate(${x}px,${y}px)`;h.style.opacity=gaze.lid>.5?0:1}
 function loop(now){raf=0;if(!S.visible||S.page!=='home'||!shown||VIEWS[shown].kind==='plain')return;const v=VIEWS[shown],M=MOTION[S.motion],gap=draw3?.gap??M.flat;const animated=!v.d2?.still&&S.motion!=='off';
  if(now-last>=gap-3||(!animated&&now-last>=30)){const dt=Math.min(.2,(now-last)/1000);last=now;const moving=step(dt);
-  if(animated||moving||dirty){dirty=false;frames++;const t0=performance.now(),t=S.motion==='off'?2.2:2.2+(now-start)/1000;if(shown==='portal'||shown==='cosmos')turn(t);if(shown==='cosmos'){drawIn(L,t);rings.forEach((r,i)=>r.el.style.translate=pull.at[i].map(v=>v.toFixed(1)+'px').join(' '))}if(draw3)draw3.frame(t,L,L.cw,L.ch,S.motion);if(v.d2){k.setTransform(L.s*L.d,0,0,L.s*L.d,0,0);v.d2.draw(k,L,t);if(shown==='eye')pupil()}busy+=performance.now()-t0}
+  if(animated||moving||dirty){dirty=false;frames++;const t0=performance.now(),t=S.motion==='off'?2.2:2.2+(now-start)/1000;if(v.gl){turn(t);spin.at=shown==='portal'?spin.pl.slice(4):shown==='tunnel'?rush(t):[0,0];if(shown==='cosmos')drawIn(L,t);if(shown!=='portal'){const f=shown==='tunnel'?.45:1;rings.forEach((r,i)=>r.el.style.translate=pull.at[i].map(v=>(v*f).toFixed(1)+'px').join(' '))}}if(draw3)draw3.frame(t,L,L.cw,L.ch,S.motion);if(v.d2){k.setTransform(L.s*L.d,0,0,L.s*L.d,0,0);v.d2.draw(k,L,t);if(shown==='eye')pupil()}busy+=performance.now()-t0}
   else return}
  raf=requestAnimationFrame(loop)}
 function wake(){if(!raf&&VIEWS[shown]?.kind!=='plain'&&S.visible&&S.page==='home'){last=performance.now()-40;raf=requestAnimationFrame(loop)}}

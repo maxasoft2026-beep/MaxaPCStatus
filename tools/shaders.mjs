@@ -48,4 +48,6 @@ function split(s,name,bgSubs,loopSubs){s=must(must(s,oldC,''),fade,'');s=sub(s,[
 const frag=[['gl_FragCoord.xy/sc-vec2(500.,750.)','gl_FragCoord.xy/sc-VS*.5']];
 fs.writeFileSync(out+'/tunnel_rings.glsl',split(src('6_'),'tunnel',[...frag,['(u-vec2(0.,460.))/520.','(u-H)/520.'],['smoothstep(120.,-120.,u.y)*smoothstep(900.,300.,abs(u.x))','smoothstep(250.,650.,length(u-H))']],
  [['-.4)*30.;gap=smoothstep(.05,.13,min(f,1.-f));','-.4)*30.*bk;gap=mix(1.,smoothstep(.05,.13,min(f,1.-f)),bk);'],['if(bad)pud=vec3(.09,.0,.02)+C*.10*pow(fb(vec3(v*.05,t)),2.);','if(bad)pud=mix(pud,vec3(.09,.0,.02)+C*.10*pow(fb(vec3(v*.05,t)),2.),bk);'],['c=mix(c,met+C*.12,m)','c=mix(c,(met+C*.12)*(an<L?1.:.4),m)']]));
+// Скоростта, усукването и цветът на тунела идват от програмата.
+fs.writeFileSync(out+'/tunnel.glsl',sub(fs.readFileSync(out+'/tunnel.glsl','utf8'),[["uniform float t,sc,MX;", "uniform float t,sc,MX;uniform vec4 TU,TV;"], ["float r=length(p)+.0001,a=atan(p.y,p.x)+.55/(r+.35)+t*.05;float z=.62/r+t*.55;", "float r=length(p)*(1.+TV.w)+.0001,a=atan(p.y,p.x)+(.55+TU.w)/(r+.35)+TU.y;float z=.62/r+TU.x;"], ["c*=.62;c+=vec3(1.,.22,.42)", "float ly=dot(c,vec3(.36,.46,.3));c=mix(c,TV.rgb*ly*2.1+ly*.14,TU.z*.88);c*=.62;c+=mix(vec3(1.,.22,.42),TV.rgb,TU.z)"]]));
 console.log(fs.readdirSync(out).join(' '));
