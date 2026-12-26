@@ -14,13 +14,13 @@ Free, open-source Windows program that shows the health and load of your compute
 - **Watches quietly** – while only the icon next to the clock is visible, it checks the disks, the Windows mirror, the free space and the temperatures once a minute and shows a Windows notification when something is really wrong. It can be turned off.
 - **Every drive on its own** – small satellites around the “Drives” portal and a page with a separate portal for each drive: health, life left (SSD), hours in use and bad sectors, read from the drive’s own report. It warns when an SSD has 10% of its life left or less.
 - **Problems in plain words** – what is wrong and what to do: a failing, overheating, full or unused drive, a split Windows mirror, an overheating processor.
-- **Who is using it** – which programs load the processor, take the memory or use the network (the network by program needs administrator permission).
+- **Who is using it** – which programs load the processor, the graphics card and the drives, take the memory or use the network (only the network by program needs administrator permission).
 - **Black box** – remembers the last 2 hours: the load, the temperatures and the busiest programs, about every 10 seconds, in one small file that stays on the computer. If the computer stops suddenly, the record from before the stop is kept separately and one line on the home screen leads to it. It can be turned off, which also deletes the file.
 - **Several computers** – off by default. Each computer writes its state to a shared or synchronised folder of your choice and shows the others on one page. You are told when one of them has a problem or goes silent without being switched off normally.
 - **On your phone** – off by default. Shows this computer in the browser of your phone through your own [Tailscale](https://tailscale.com) network, for viewing only. Scan the QR code in “Settings” and add the page to the home screen.
 - **Stop a program** – close it normally, force it to stop, or lower its priority. The program is matched by name and start time, not only by number. Processes that Windows, the antivirus or virtual machines need are protected.
 - **Temperatures** – graphics card and NVMe drives directly; processor, fans and ordinary drives through an optional service.
-- **Seven views**, from a simple one without graphics to animated 3D scenes. Nothing is drawn while the window is minimized or only the icon next to the clock is visible.
+- **Seven views**, from a simple one without graphics to animated 3D scenes. The animated ones speed up with the load and show an overloaded or faulty part in their own way; “No motion” stops them. Nothing is drawn while the window is minimized or only the icon next to the clock is visible.
 - **21 languages** – the language chosen in the installer becomes the language of the program.
 - **Quiet automatic updates** – one small check a day; only a file signed by MaxaSoft is installed, with automatic return to the previous version if the new one does not start.
 
