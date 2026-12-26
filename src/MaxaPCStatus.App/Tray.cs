@@ -13,18 +13,20 @@ public sealed class SingleInstance : IDisposable
 {
     [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int pid);
     readonly Mutex _mutex;
-    readonly EventWaitHandle _show;
-    RegisteredWaitHandle? _wait;
+    readonly EventWaitHandle _show, _end;
+    RegisteredWaitHandle? _wait, _waitEnd;
 
-    SingleInstance(Mutex m, EventWaitHandle e) => (_mutex, _show) = (m, e);
+    SingleInstance(Mutex m, EventWaitHandle show, EventWaitHandle end) => (_mutex, _show, _end) = (m, show, end);
+
+    static string Id => @"Local\MaxaPCStatus-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(AppContext.BaseDirectory.ToUpperInvariant())))[..16];
 
     /// <summary>null, ако програмата вече работи; тогава тя си показва прозореца.</summary>
     public static SingleInstance? Take(bool show)
     {
-        string id = @"Local\MaxaPCStatus-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(AppContext.BaseDirectory.ToUpperInvariant())))[..16];
+        string id = Id;
         var e = new EventWaitHandle(false, EventResetMode.AutoReset, id + "-show");
         var m = new Mutex(true, id, out bool mine);
-        if (mine) return new(m, e);
+        if (mine) return new(m, e, new(false, EventResetMode.AutoReset, id + "-end"));
         if (show) { AllowSetForegroundWindow(-1); e.Set(); }
         m.Dispose(); e.Dispose();
         return null;
@@ -32,7 +34,17 @@ public sealed class SingleInstance : IDisposable
 
     public void OnShow(Action a) => _wait = ThreadPool.RegisterWaitForSingleObject(_show, (_, _) => a(), null, Timeout.Infinite, false);
 
-    public void Dispose() { _wait?.Unregister(null); _show.Dispose(); _mutex.Dispose(); }
+    /// <summary>Казва на работещата програма от тази папка да се затвори. Вика го деинсталаторът.</summary>
+    public static void AskToEnd()
+    {
+        if (!EventWaitHandle.TryOpenExisting(Id + "-end", out var e)) return;
+        e.Set();
+        e.Dispose();
+    }
+
+    public void OnEnd(Action a) => _waitEnd = ThreadPool.RegisterWaitForSingleObject(_end, (_, _) => a(), null, Timeout.Infinite, true);
+
+    public void Dispose() { _wait?.Unregister(null); _waitEnd?.Unregister(null); _show.Dispose(); _end.Dispose(); _mutex.Dispose(); }
 }
 
 /// <summary>
@@ -70,6 +82,7 @@ public sealed class Tray : IDisposable
         _icon.BalloonTipShown += (_, _) => MainWindow.Log("Notification shown");
         app.SessionEnding += (_, _) => { _windowsEnds = true; _watcher?.Leave(SharedStatus.Off); };
         one.OnShow(() => app.Dispatcher.BeginInvoke(Open));
+        one.OnEnd(() => app.Dispatcher.BeginInvoke(EndForUninstall));
         app.Startup += (_, _) =>
         {
             if (open || !Stays) Open();
@@ -228,6 +241,13 @@ public sealed class Tray : IDisposable
         if (_window is not null || !_updater.Apply(reopen: Background)) return false;
         Quit();
         return true;
+    }
+
+    /// <summary>Като „Изход“, но без да слага чакащо обновление: програмата се маха.</summary>
+    void EndForUninstall()
+    {
+        if (_window is { } w) { _window = null; w.Close(); }
+        Quit();
     }
 
     void Exit()

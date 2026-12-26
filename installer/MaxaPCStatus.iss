@@ -29,9 +29,12 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 ShowLanguageDialog=yes
-LanguageDetectionMethod=none
+; Предлага езика на Windows; ако не е сред 21-те – първия, английския. Обновяването пази вече избрания.
+LanguageDetectionMethod=uilanguage
 CloseApplications=force
 RestartApplications=no
+; Логото на MaxaSoft горе вдясно в прозорците на инсталатора.
+WizardSmallImageFile=maxasoft-logo-128.png
 SetupIconFile=..\src\MaxaPCStatus.App\app.ico
 UninstallDisplayIcon={app}\MaxaPCStatus.exe
 UninstallDisplayName=MaxaPCStatus
@@ -41,7 +44,7 @@ SignedUninstaller=yes
 #endif
 
 [Languages]
-; Английският е пръв и по подразбиране; избраният тук език става езикът на програмата (language.txt).
+; Английският е пръв: той е резервният. Избраният тук език става езикът на програмата (language.txt).
 ; Редовете и текстовете ги прави build.mjs от www\i18n.
 #include LangFile
 
@@ -96,6 +99,46 @@ begin
   finally
     FindClose(R);
   end;
+end;
+
+// Работещите копия от нашата папка. С Stop ги спира принудително. Чужди копия не се пипат.
+function Running(const Stop: Boolean): Integer;
+var
+  Wmi, List, P: Variant;
+  I: Integer;
+begin
+  Result := 0;
+  try
+    Wmi := CreateOleObject('WbemScripting.SWbemLocator');
+    Wmi := Wmi.ConnectServer('.', 'root\cimv2');
+    List := Wmi.ExecQuery('SELECT * FROM Win32_Process WHERE Name = ''MaxaPCStatus.exe''');
+    for I := 0 to List.Count - 1 do begin
+      P := List.ItemIndex(I);
+      if not VarIsNull(P.ExecutablePath) then
+        if CompareText(P.ExecutablePath, ExpandConstant('{app}\MaxaPCStatus.exe')) = 0 then begin
+          Result := Result + 1;
+          if Stop then P.Terminate();
+        end;
+    end;
+  except
+    Log('Running: ' + GetExceptionMessage);
+  end;
+end;
+
+// Програмата тръгва с Windows и обикновено работи: без това процесът, файловете и данните ѝ остават след махането.
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Code, I: Integer;
+begin
+  if (CurUninstallStep <> usUninstall) or (Running(False) = 0) then Exit;
+  Exec(ExpandConstant('{app}\MaxaPCStatus.exe'), '--krai', '', SW_HIDE, ewNoWait, Code);
+  for I := 1 to 20 do begin
+    Sleep(500);
+    if Running(False) = 0 then Break;
+  end;
+  if Running(True) > 0 then Log('Stopped by force');
+  // Прозорецът (WebView2) пуска файловете си малко след програмата.
+  Sleep(2000);
 end;
 
 function WantsTray: Boolean;
