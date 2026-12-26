@@ -17,10 +17,11 @@ export const neon={still:true,draw(k,L){k.fillStyle='#050816';k.fillRect(0,0,L.W
 const rSky=cached(L=>sky(L,[[L.W*.5,L.H*.2,L.W*.45,275,.3],[L.W*.05,L.H*.65,L.W*.4,190,.22],[L.W,L.H*.9,L.W*.4,320,.24]],260,'#03040f'));
 // Движението в Реактора. Скоростта следва товара; ъгълът се натрупва, за да не прескача, когато товарът се смени.
 // Хаосът е 0 в покой, около 0,6 при критичен уред и 1 при повреден: топчетата напускат орбитите си и се връщат.
-// Процентът на дисковете е заето място, а не работа, затова не ускорява нищо.
+// Процентът на дисковете е заето място, а не работа, затова при тях скоростта идва от четенето и писането (r.act).
+// При уредите ненатовареното едва се движи, а напълно натовареното прави почти оборот в секунда.
 export const spin={ph:[0,1,2,3,4,5,6],ch:[0,0,0,0,0,0,0],sp:[0,0,0,0,0,0,0],t:0,pl:[0,0,0,0,0,0],at:[0,0]};
 export function turn(t){const dt=t>spin.t?Math.min(.2,t-spin.t):0;spin.t=t;const load=rings.map(r=>r.state==='broken'?1:r.id==='disk'||r.state==='unknown'?0:r.v/100),aim=rings.map(r=>r.state==='broken'?1:r.state==='hot'?.6:0);load.push(Math.max(...load));aim.push(Math.max(...aim));
- for(let i=0;i<7;i++){const k=t<=2.2?1:1-Math.exp(-dt*2);spin.ch[i]+=(aim[i]-spin.ch[i])*k;spin.sp[i]=.35+load[i]**2*3+spin.ch[i]*.6;spin.ph[i]+=dt*spin.sp[i]}
+ for(let i=0;i<7;i++){const k=t<=2.2?1:1-Math.exp(-dt*2);spin.ch[i]+=(aim[i]-spin.ch[i])*k;spin.sp[i]=i<6?.04+(rings[i].id==='disk'&&rings[i].state!=='broken'?rings[i].act??0:load[i])**2*5+spin.ch[i]*.6:.35+load[i]**2*3+spin.ch[i]*.6;spin.ph[i]+=dt*spin.sp[i]}
  // Планетата на Портала: въртене, преобръщане в две посоки, хаос и отместване.
  const c=spin.ch[6],p=spin.pl;p[0]=(p[0]+dt*spin.sp[6]*.7*(1+c*.6))%(T*5);p[1]=c*wob(400,t*1.3)*1.3;p[2]=c*wob(401,t*1.5)*1.3;p[3]=c;p[4]=c*wob(402,t*2.2)*13;p[5]=c*wob(403,t*2.5)*11}
 const wob=(i,t)=>(Math.sin(t*1.7+i*12.9)+Math.sin(t*3.1+i*4.1)*.6+Math.sin(t*5.7+i*7.7)*.35)/1.95;
@@ -28,10 +29,10 @@ const wob=(i,t)=>(Math.sin(t*1.7+i*12.9)+Math.sin(t*3.1+i*4.1)*.6+Math.sin(t*5.7
 function fly(X,Y,rx,ry,tilt,a,i,ch,t,min,far){a+=ch*wob(i,t)*1.1;const cs=Math.cos(tilt),sn=Math.sin(tilt),ex=Math.cos(a)*rx,ey=Math.sin(a)*ry;let x=ex*cs-ey*sn,y=ex*sn+ey*cs;if(ch>.02){const u=(t*(.22+rnd(i)*.2)+rnd(i+.4))%1,out=u>.55?Math.sin((u-.55)/.45*Math.PI):0,d=Math.hypot(x,y)||1,n=Math.max(min,d+ch*(wob(i+31,t*1.3)*26+out*far*(.5+rnd(i+.8)*.7))),q=wob(i+63,t)*ch*.5;x*=n/d;y*=n/d;const z=x*Math.cos(q)-y*Math.sin(q);y=x*Math.sin(q)+y*Math.cos(q);x=z}return [X+x,Y+y,ey>0]}
 // Топче с опашка. Опашката се удължава със скоростта.
 function ball(k,at,R,c,sp){const w=.05+sp*.035;for(let j=4;j>0;j--){const [x,y]=at(j*w);k.fillStyle=c(.34-j*.07);k.beginPath();k.arc(x,y,R*(1-j*.14),0,T);k.fill()}const [x,y]=at(0);k.fillStyle=c(.25);k.beginPath();k.arc(x,y,R*2.1,0,T);k.fill();k.fillStyle=c(1);k.beginPath();k.arc(x,y,R,0,T);k.fill();k.fillStyle='rgba(255,255,255,.85)';k.beginPath();k.arc(x-R*.2,y-R*.2,R*.42,0,T);k.fill()}
-const ORB=[[296,64,-14,3,'77,243,255'],[296,64,14,3,'180,77,255'],[238,54,-42,3,'255,95,168'],[238,54,42,3,'95,176,255'],[182,46,90,2,'255,196,92']];
-export const reactor={draw(k,L,t){turn(t);k.drawImage(rSky(L),0,0,L.W,L.H);const [X,Y]=L.hero,S=.88,HP=spin.ph[6],HC=spin.ch[6],HS=spin.sp[6];
- const front=[];ORB.forEach(([rx,ry,d,m,c],o)=>{const tl=(d+HC*wob(o+90,t)*9)*Math.PI/180;glow(k,2,`rgba(${c},.6)`,`rgba(${c},.14)`,()=>k.ellipse(X,Y,rx,ry,tl,0,T));
-  for(let j=0;j<m;j++){const i=o*5+j+200,dir=o%2?-1:1,at=lag=>fly(X,Y,rx,ry,tl,dir*(HP*(1+o*.13)-lag*(1+HS*.3))+j*T/m+o,i,HC,t-lag*HC,150,120),go=()=>ball(k,at,o<2?8:6.5,a=>`rgba(${c},${a})`,HS);at(0)[2]?front.push(go):go()}});
+const ORB=[[296,64,-14,3,'cpu'],[296,64,14,3,'gpu'],[238,54,-42,3,'mem'],[238,54,42,3,'net'],[182,46,90,2,'disk']];
+export const reactor={draw(k,L,t){turn(t);k.drawImage(rSky(L),0,0,L.W,L.H);const [X,Y]=L.hero,S=.88,HP=spin.ph[6],HC=spin.ch[6];
+ const front=[];ORB.forEach(([rx,ry,d,m,id],o)=>{const n=rings.findIndex(r=>r.id===id),r=rings[n],ph=spin.ph[n],ch=spin.ch[n],sp=spin.sp[n];const tl=(d+HC*wob(o+90,t)*9)*Math.PI/180;glow(k,2,col(r,66,.6),col(r,60,.14),()=>k.ellipse(X,Y,rx,ry,tl,0,T));
+  for(let j=0;j<m;j++){const i=o*5+j+200,dir=o%2?-1:1,at=lag=>fly(X,Y,rx,ry,tl,dir*(ph*(1+o*.13)-lag*(.3+sp*.4))+j*T/m+o,i,ch,t-lag*ch,150,120),go=()=>ball(k,at,o<2?8:6.5,a=>col(r,70,a),sp);at(0)[2]?front.push(go):go()}});
  k.fillStyle='#060820';k.beginPath();k.arc(X,Y,172*S,0,T);k.fill();const pulse=.5+.5*Math.sin(HP*2.4);
  for(let g=0;g<8;g++)glow(k,4,H(330-g*5,65),H(330-g*5,60,.12+.1*pulse),()=>{for(let i=g*9;i<g*9+9;i++){const a=i/72*T-T/4+HP*.22,e=HC*wob(i+300,t*2)*13;k.moveTo(X+Math.cos(a)*150*S,Y+Math.sin(a)*150*S);k.lineTo(X+Math.cos(a)*(170*S+e),Y+Math.sin(a)*(170*S+e))}});
  let q=k.createRadialGradient(X,Y,0,X,Y,136*S);q.addColorStop(0,'#ff5fa8');q.addColorStop(.55,'#7a1c8e');q.addColorStop(1,'#1a0b40');k.fillStyle=q;k.beginPath();k.arc(X,Y,136*S,0,T);k.fill();for(const go of front)go();
@@ -43,40 +44,47 @@ export const reactor={draw(k,L,t){turn(t);k.drawImage(rSky(L),0,0,L.W,L.H);const
   if(r.unk<.5&&r.brk<.5){const a=r.v/100*T-T/4;k.fillStyle=col(r,66,.35);k.beginPath();k.arc(x+Math.cos(a)*75,y+Math.sin(a)*75,14,0,T);k.fill();k.fillStyle='#fff';k.beginPath();k.arc(x+Math.cos(a)*75,y+Math.sin(a)*75,7,0,T);k.fill()}});
  // Топчетата на уредите са най-отгоре, за да може изхвръкналото да мине и над съседите.
  rings.forEach((r,n)=>{const [x,y]=L.rings[n],ch=spin.ch[n],sp=spin.sp[n],dim=1-r.unk*.55;for(let o=0;o<3;o++){const tl=o*Math.PI/3+ch*wob(n*3+o,t)*.3;k.strokeStyle=col(r,66,.2*dim);k.lineWidth=1.4;k.beginPath();k.ellipse(x,y,136,117,tl,0,T);k.stroke();
-  for(let j=0;j<3;j++){const i=n*9+o*3+j,dir=o%2?-1:1;ball(k,lag=>fly(x,y,136,117,tl,dir*(spin.ph[n]*(1+o*.17)-lag*(1+sp*.3))+j*T/3+o*.7,i,ch,t-lag*ch,84,95),4.6+rnd(i)*2,a=>col(r,j?70:80,a*dim),sp)}}})}};
+  for(let j=0;j<3;j++){const i=n*9+o*3+j,dir=o%2?-1:1;ball(k,lag=>fly(x,y,136,117,tl,dir*(spin.ph[n]*(1+o*.17)-lag*(.3+sp*.4))+j*T/3+o*.7,i,ch,t-lag*ch,84,95),4.6+rnd(i)*2,a=>col(r,j?70:80,a*dim),sp)}}})}};
 
 const eSky=cached(L=>{const [X,Y]=L.hero;return sky(L,[[X,Y,620,285,.34],[X-440,Y-340,430,190,.22],[X+460,Y+400,480,325,.2],[X-400,Y+500,420,230,.24],...[...Array(40)].map((_,i)=>[rnd(i)*L.W,rnd(i+.4)*L.H,60+rnd(i+.7)*170,190+rnd(i+.2)*150,.05])],420,'#02030c')});
 const hair=[...Array(300)].map((_,i)=>[rnd(i)*T,rnd(i+.21),rnd(i+.43),rnd(i+.77)]);
 // Погледът и клепачът на Окото. Гледа по-често натоварените уреди и мига по-често при товар: на около 8 секунди в покой и под 2 при 100%.
 // Дисковете не участват в мигането, защото техният процент е заето място, а не работа.
-export const gaze={x:0,y:0,lid:0,load:0};let gNow=-1,gX=0,gY=0,gT=-9,gAt=0,gNo=-1,bAt=0,bNext=0;
+export const gaze={x:0,y:0,lid:0,load:0};let gNow=-1,gX=0,gY=0,gT=-9,gAt=0,gNo=-1,bAt=0,bNext=0,since=0,flashAt=-9;
 // 0 – спокоен, 1 – напълно натоварен.
 const strain=()=>Math.min(1,Math.max(0,(Math.max(...rings.map(r=>r.state==='broken'?100:r.id==='disk'||r.state==='unknown'?0:r.to))-40)/60));
 export const blinkEvery=()=>8-6.4*strain();
 function look(L,t){if(t<=2.2){gaze.x=gaze.y=gaze.lid=0;gaze.load=strain();gT=-9;return}
- if(gT<0||t<gT||t-gT>5){gX=gY=0;gNo=-1;gAt=t+1.5;bAt=-9;bNext=t+2.5}const dt=Math.min(.2,t-Math.max(gT,0));gT=t;
- if(t>=gAt){const w=rings.map((r,i)=>i===gNo?0:r.state==='broken'?3:r.state==='unknown'?.2:.4+(r.id==='disk'?0:(r.to/100)**2*2));w.push(gNo<0?0:.6);let q=Math.random()*w.reduce((a,b)=>a+b),i=0;while(i<6&&(q-=w[i])>=0)i++;
-  if(i<6){const [x,y]=L.rings[i],a=Math.atan2(y-L.hero[1],x-L.hero[0]);gX=Math.cos(a);gY=Math.sin(a);gNo=i}else{gX=gY=0;gNo=-1}gAt=t+2.2+Math.random()*2.4}
- const k=1-Math.exp(-dt*9);gaze.x+=(gX-gaze.x)*k;gaze.y+=(gY-gaze.y)*k;gaze.load+=(strain()-gaze.load)*(1-Math.exp(-dt*1.5));gNow=gNo;
+ if(gT<0||t<gT||t-gT>5){gX=gY=0;gNo=-1;gAt=t+1.5;bAt=flashAt=-9;since=0;bNext=t+2.5}const dt=Math.min(.2,t-Math.max(gT,0));gT=t;
+ if(t>=gAt){const w=rings.map((r,i)=>i===gNo?0:r.state==='broken'?3:r.state==='unknown'?.2:.4+(r.id==='disk'?0:(r.to/100)**2*2));w.push(gNo<0?0:.12*since);let q=Math.random()*w.reduce((a,b)=>a+b),i=0;while(i<6&&(q-=w[i])>=0)i++;
+  if(i<6){const [x,y]=L.rings[i],a=Math.atan2(y-L.hero[1],x-L.hero[0]);gX=Math.cos(a);gY=Math.sin(a);gNo=i;since++}else{gX=gY=0;gNo=-1;since=0;flashAt=t+.28;bNext=Math.max(bNext,t+1.3)}gAt=t+(gNo<0?1.3+Math.random()*.6:2.6+Math.random()*2.2)}
+ const k=1-Math.exp(-dt*15);gaze.x+=(gX-gaze.x)*k;gaze.y+=(gY-gaze.y)*k;gaze.load+=(strain()-gaze.load)*(1-Math.exp(-dt*1.5));gNow=gNo;
  bNext=Math.min(bNext,Math.max(t,bAt)+blinkEvery()*1.25);if(t>=bNext){bAt=t;bNext=t+(Math.random()<.15?.6:blinkEvery()*(.75+Math.random()*.5))}
  const b=t-bAt,u=b<.17?b/.17:b<.25?1:1-(b-.25)/.27;gaze.lid=u<=0?0:u*u*(3-2*u)}
 // Окото: бяло, ирис, зеница, клепачи и мигли. При товар зеницата се разширява, бялото се зачервява, а клепачите се отварят повече.
 const EW=234,veins=[...Array(26)].map((_,i)=>[i%2?1:-1,rnd(i+2.1)*1.5-.75,.45+rnd(i+5.3)*.5,rnd(i+8.7)]);
 const lid=(k,X,Y,h,from=-1,to=1)=>{for(let i=0;i<=40;i++){const u=from+(to-from)*i/40;k.lineTo(X+u*EW,Y-h*(1-u*u))}};
 const near=(L,n)=>L.rings[n].map((v,i)=>v+pull.at[n][i]);
-export const eye={draw(k,L,t){look(L,t);k.globalCompositeOperation='source-over';k.drawImage(eSky(L),0,0,L.W,L.H);const [X,Y]=L.hero,s=gaze.load,c=gaze.lid+(1-gaze.lid)*.13*(1-s),up=164-c*210,low=126-c*80,IX=X+gaze.x*46,IY=Y+gaze.y*24,PX=X+gaze.x*52,PY=Y+gaze.y*27,R=162,P=43+s*17+Math.sin(t*.9)*1.5;
- k.globalCompositeOperation='lighter';rings.forEach((r,n)=>stream(k,r,...near(L,n),X,Y,t));
+export const eye={draw(k,L,t){look(L,t);k.globalCompositeOperation='source-over';k.drawImage(eSky(L),0,0,L.W,L.H);const [X,Y]=L.hero,s=gaze.load,c=gaze.lid+(1-gaze.lid)*.13*(1-s),open_=1-gaze.lid,up=164-c*210-gaze.y*24*open_,low=126-c*80+gaze.y*20*open_,IX=X+gaze.x*92,IY=Y+gaze.y*58,PX=X+gaze.x*104,PY=Y+gaze.y*66,R=134,far=Math.min(1,Math.hypot(gaze.x,gaze.y)),P=43+s*17+Math.sin(t*.9)*1.5;
+ k.globalCompositeOperation='lighter';rings.forEach((r,n)=>{for(let i=n===gNow&&far>.5?3:1;i--;)stream(k,r,...near(L,n),X,Y,t)});
  let q=k.createRadialGradient(X,Y,90,X,Y,330);q.addColorStop(0,H(325,55,.5));q.addColorStop(.45,H(285,45,.25));q.addColorStop(1,H(270,40,0));k.fillStyle=q;k.beginPath();k.arc(X,Y,330,0,T);k.fill();k.globalCompositeOperation='source-over';
  const open=()=>{lid(k,X,Y,up);lid(k,X,Y,-low,1,-1);k.closePath()};
  if(up+low>1){k.save();k.beginPath();open();k.clip();
   q=k.createRadialGradient(X,Y,60,X,Y,EW);q.addColorStop(0,'#efe6ff');q.addColorStop(.62,'#c3b0ee');q.addColorStop(1,'#5a3590');k.fillStyle=q;k.fillRect(X-EW,Y-170,EW*2,310);
   if(s>.05){k.lineWidth=1.5;for(const [d,y,l,p] of veins){k.strokeStyle=`rgba(225,25,75,${(.25+p*.5)*s})`;k.beginPath();for(let i=0;i<=7;i++){const u=i/7;k.lineTo(X+d*(EW-u*l*95),Y+y*(26+u*62)+Math.sin(u*9+p*20)*5)}k.stroke()}}
+  // Погледнато настрани, кръглото се вижда като елипса, сплескана по посока на погледа.
+  const turnTo=Math.atan2(gaze.y,gaze.x);k.save();k.translate(IX,IY);k.rotate(turnTo);k.scale(1-.2*far,1);k.rotate(-turnTo);k.translate(-IX,-IY);
   q=k.createRadialGradient(IX,IY,P*.8,IX,IY,R);q.addColorStop(0,'#2a0648');q.addColorStop(.45,'#8a1fb0');q.addColorStop(.82,'#5b1494');q.addColorStop(1,'#16042c');k.fillStyle=q;k.beginPath();k.arc(IX,IY,R,0,T);k.fill();
   k.globalCompositeOperation='lighter';for(const f of hair){const a=f[0]+Math.sin(t*.3+f[1]*9)*.02,l=P+(R-10-P)*(.45+f[1]*.55);k.strokeStyle=H(f[2]<.22?32:290+f[2]*55,52+f[3]*20,.55);k.lineWidth=.9+f[3]*1.8;k.beginPath();for(let i=0;i<=4;i++){const u=i/4,d=P-4+(l-P+4)*u,e=a+Math.sin(u*5+f[3]*6+t*.5)*.028;k.lineTo(IX+Math.cos(e)*d,IY+Math.sin(e)*d)}k.stroke()}
-  if(gNow>=0){const r=rings[gNow],[x,y]=L.rings[gNow],a=Math.atan2(y-Y,x-X),f=Math.min(1,Math.hypot(gaze.x,gaze.y));k.lineCap='round';for(const [w,al] of [[13,.22],[4,.75]]){k.strokeStyle=col(r,70,al*f*(1-r.unk*.5));k.lineWidth=w;k.beginPath();k.arc(PX,PY,P+13,a-.55,a+.55);k.stroke()}k.lineCap='butt'}
+  if(gNow>=0){const r=rings[gNow],[x,y]=L.rings[gNow],a=Math.atan2(y-Y,x-X),f=far;k.lineCap='round';for(const [w,al] of [[13,.22],[4,.75]]){k.strokeStyle=col(r,70,al*f*(1-r.unk*.5));k.lineWidth=w;k.beginPath();k.arc(PX,PY,P+13,a-.55,a+.55);k.stroke()}k.lineCap='butt'}
   k.globalCompositeOperation='source-over';k.strokeStyle='rgba(18,3,38,.85)';k.lineWidth=9;k.beginPath();k.arc(IX,IY,R-3,0,T);k.stroke();
-  q=k.createRadialGradient(PX,PY,P*.6,PX,PY,P+7);q.addColorStop(0,'#04010b');q.addColorStop(.88,'#080213');q.addColorStop(1,'rgba(8,2,19,0)');k.fillStyle=q;k.beginPath();k.arc(PX,PY,P+7,0,T);k.fill();
-  for(const [x,y,a,b,al] of [[-62,-74,25,16,.92],[70,68,11,7,.45]]){k.fillStyle=`rgba(255,255,255,${al})`;k.beginPath();k.ellipse(IX+x,IY+y,a,b,-.6,0,T);k.fill()}
+  q=k.createRadialGradient(PX,PY,P*.6,PX,PY,P+7);q.addColorStop(0,'#04010b');q.addColorStop(.88,'#080213');q.addColorStop(1,'rgba(8,2,19,0)');k.fillStyle=q;k.beginPath();k.arc(PX,PY,P+7,0,T);k.fill();k.restore();
+  // Проблясване, когато погледне право към човека: ирисът светва, а в зеницата пламва звезда.
+  const fu=(t-flashAt)/.95;if(fu>0&&fu<1){const z=fu<.22?fu/.22:((1-fu)/.78)**2,sx=IX-18,sy=IY-20;k.globalCompositeOperation='lighter';
+   q=k.createRadialGradient(IX,IY,P,IX,IY,R);q.addColorStop(0,`rgba(255,190,255,${.75*z})`);q.addColorStop(1,'rgba(200,70,255,0)');k.fillStyle=q;k.beginPath();k.arc(IX,IY,R,0,T);k.moveTo(IX+P+3,IY);k.arc(IX,IY,P+3,0,T,true);k.fill();
+   q=k.createRadialGradient(sx,sy,0,sx,sy,60);q.addColorStop(0,`rgba(255,255,255,${z})`);q.addColorStop(.25,`rgba(255,225,255,${.55*z})`);q.addColorStop(1,'rgba(255,120,255,0)');k.fillStyle=q;k.beginPath();k.arc(sx,sy,60,0,T);k.fill();
+   k.fillStyle=`rgba(255,255,255,${z})`;for(let i=0;i<4;i++){const a=i*T/8+fu*.5,l=(i%2?55:125)*z,c=Math.cos(a),n=Math.sin(a);k.beginPath();k.moveTo(sx+c*l,sy+n*l);k.lineTo(sx-n*5,sy+c*5);k.lineTo(sx-c*l,sy-n*l);k.lineTo(sx+n*5,sy-c*5);k.fill()}k.globalCompositeOperation='source-over'}
+  for(const [x,y,a,b,al] of [[-50,-60,22,14,.92],[56,54,10,6,.45]]){k.fillStyle=`rgba(255,255,255,${al})`;k.beginPath();k.ellipse(X+gaze.x*70+x,Y+gaze.y*44+y,a,b,-.6,0,T);k.fill()}
   k.lineWidth=46;for(let i=0;i<3;i++){k.strokeStyle='rgba(14,3,34,.2)';k.lineWidth=60-i*18;k.beginPath();lid(k,X,Y,up);k.stroke()}k.restore()}
  // Кожата около отвора: горният и долният клепач. Навън се губи в тъмното.
  k.beginPath();k.ellipse(X,Y,EW+4,212,0,-Math.PI,0);k.ellipse(X,Y,EW+4,178,0,0,Math.PI);k.closePath();if(up+low>1){k.moveTo(X-EW,Y);open()}
@@ -85,7 +93,9 @@ export const eye={draw(k,L,t){look(L,t);k.globalCompositeOperation='source-over'
  glow(k,2.2,H(322,74),H(320,60,.25),()=>lid(k,X,Y,-low));glow(k,4.5,H(320,78),H(320,60,.35),()=>lid(k,X,Y,up));
  k.lineCap='round';k.strokeStyle=H(312,76,.95);k.lineWidth=3.4;k.beginPath();for(let i=0;i<21;i++){const u=(i/20-.5)*1.86,x=X+u*EW,y=Y-up*(1-u*u),l=(30+14*(1-u*u))*(1-1.75*gaze.lid);k.moveTo(x,y);k.quadraticCurveTo(x+u*10,y-l*.55,x+u*34,y-l)}k.stroke();
  k.strokeStyle=H(312,70,.6);k.lineWidth=2;k.beginPath();for(let i=0;i<15;i++){const u=(i/14-.5)*1.6,x=X+u*EW,y=Y+low*(1-u*u);k.moveTo(x,y);k.quadraticCurveTo(x+u*4,y+7,x+u*14,y+15)}k.stroke();k.lineCap='butt';
- rings.forEach((r,n)=>orb(k,r,...near(L,n),n,t))}};
+ rings.forEach((r,n)=>orb(k,r,...near(L,n),n,t));
+ // Уредът, към който гледа, светва.
+ if(gNow>=0&&far>.3){const r=rings[gNow],[x,y]=near(L,gNow);k.globalCompositeOperation='lighter';for(const [w,al] of [[26,.16],[12,.3],[4,.9]]){k.strokeStyle=col(r,72,al*far*(1-r.unk*.4));k.lineWidth=w;k.beginPath();k.arc(x,y,102,0,T);k.stroke()}k.globalCompositeOperation='source-over'}}};
 function stream(k,r,x,y,X,Y,t){const D=x<X?1:-1,x0=x+D*100,a=Math.atan2(y-Y,x-X),x1=X+Math.cos(a)*200,y1=Y+Math.sin(a)*200,N=Math.abs(y-Y)<50,cx=x0+D*(N?15:90),dd=N?212:290,dx=X+Math.cos(a)*dd,dy=Y+Math.sin(a)*dd;
  const pt=(u,j)=>{const m=1-u,w=(N?.8:1)*Math.sin(u*Math.PI)*Math.sin(u*9+t*1.6+j*1.7)*(5+j*2.2);return [m*m*m*x0+3*m*m*u*cx+3*m*u*u*dx+u*u*u*x1,m*m*m*y+3*m*m*u*y+3*m*u*u*dy+u*u*u*y1+w]};const dim=1-r.unk*.6;
  for(let j=0;j<5;j++){k.strokeStyle=col(r,66,(.28+(j===0)*.5)*dim);k.lineWidth=j===0?2.6:1.1;k.beginPath();for(let i=0;i<=24;i++){const u=i/24,p=pt(u,j);(r.brk>.3&&u>.38&&u<.62)||i===0?k.moveTo(...p):k.lineTo(...p)}k.stroke()}

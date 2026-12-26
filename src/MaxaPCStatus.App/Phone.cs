@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Net.Sockets;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using MaxaPCStatus.Core;
 
 namespace MaxaPCStatus.App;
@@ -17,6 +18,7 @@ public sealed class Phone : IDisposable
     static readonly string Tailscale = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Tailscale", "tailscale.exe");
     readonly Settings _settings;
     readonly Func<ShareState?> _computers;
+    readonly OtherPcs _others;
     readonly NetMeter _net;
     readonly Action<PhoneState> _changed;
     readonly CancellationTokenSource _stop = new();
@@ -28,13 +30,16 @@ public sealed class Phone : IDisposable
     ProcessSampler? _procs;
     List<ProcessRow> _rows = [];
     Readings _read = new();
-    long _sampledAt, _askedAt;
+    long _sampledAt, _askedAt, _lookedAt = -60_000;
+
+    /// <summary>Гледа ли телефонът екрана „Компютри“.</summary>
+    public bool Looking => Environment.TickCount64 - Volatile.Read(ref _lookedAt) < 10_000;
 
     public PhoneState State { get; private set; } = new("wait");
 
-    public Phone(Settings settings, Func<ShareState?> computers, NetMeter net, Action<PhoneState> changed)
+    public Phone(Settings settings, Func<ShareState?> computers, OtherPcs others, NetMeter net, Action<PhoneState> changed)
     {
-        (_settings, _computers, _net, _changed) = (settings, computers, net, changed);
+        (_settings, _computers, _others, _net, _changed) = (settings, computers, others, net, changed);
         _idle = new(_ => Rest(), null, 30_000, 30_000);
         _ = Task.Run(LoopAsync);
     }
@@ -115,8 +120,34 @@ public sealed class Phone : IDisposable
         return (p.ExitCode, p.ExitCode == 0 ? all : all + await e);
     }
 
+    /// <summary>Другите компютри на потребителя в Tailscale.</summary>
+    internal static async Task<IReadOnlyList<Peer>> PeersAsync()
+    {
+        if (!File.Exists(Tailscale)) return [];
+        try { return await RunAsync(15, CancellationToken.None, "status", "--json") is (0, var text) ? Peer.Parse(text) : []; }
+        catch (Exception e) when (e is IOException or JsonException or InvalidOperationException or System.ComponentModel.Win32Exception or KeyNotFoundException) { MainWindow.Log("Peers: " + e.Message); return []; }
+    }
+
+    object ShareNow() => new { type = "share", folder = _settings.Share.Length > 0 ? "on" : "", state = _computers() };
+
+    /// <summary>Телефонът гледа друг компютър през този. Списъкът „Компютри“ си остава от този.</summary>
+    async Task<PhoneReply> OtherAsync(string pc, PhoneRequest r)
+    {
+        if (r.Path is not ("/api/init" or "/api/data" or "/api/box")) return PhoneReply.NotFound;
+        if (await _others.AskAsync(pc, r.Path, r.Query.Where(q => q.Key != "pc")) is not { } text) return PhoneReply.NoAnswer;
+        if (r.Path != "/api/data") return PhoneReply.Json(text);
+        try
+        {
+            if (JsonNode.Parse(text) is not JsonObject o) return PhoneReply.NoAnswer;
+            o["share"] = JsonSerializer.SerializeToNode(ShareNow(), MainWindow.Json);
+            return PhoneReply.Json(o.ToJsonString(MainWindow.Json));
+        }
+        catch (JsonException) { return PhoneReply.NoAnswer; }
+    }
+
     async Task<PhoneReply> ApiAsync(PhoneRequest r)
     {
+        if (r.Query.GetValueOrDefault("pc") is { Length: > 0 } pc) return await OtherAsync(pc, r);
         switch (r.Path)
         {
             case "/api/init":
@@ -126,11 +157,13 @@ public sealed class Phone : IDisposable
                     scenarios = Array.Empty<string>(), languages = Strings.Languages, page = "home", computer = Environment.MachineName, donate = Links.Donate(_settings.Language),
                 });
             case "/api/data":
+                if (r.Query.GetValueOrDefault("page") == "computers") Volatile.Write(ref _lookedAt, Environment.TickCount64);
                 var snap = await SnapAsync(r.Query.GetValueOrDefault("page") == "processes");
-                return Reply(new { snap, net = _net.State, share = new { type = "share", folder = _settings.Share.Length > 0 ? "on" : "", state = _computers() } });
+                return Reply(new { snap, net = _net.State, share = ShareNow() });
+            case "/api/pcs": return Reply(new { type = "pcs", self = Environment.MachineName, list = await _others.ListAsync() });
             case "/api/box":
-                bool crash = r.Query.GetValueOrDefault("crash") == "1";
-                return Reply(new { type = "box", crash, rows = await Task.Run(() => BoxFile.Read(crash ? Recorder.Crash : Recorder.Now)) });
+                long N(string k) => long.TryParse(r.Query.GetValueOrDefault(k), out long v) ? v : 0;
+                return Reply(await Task.Run(() => Recorder.Box(r.Query.GetValueOrDefault("src") == "crash" ? "crash" : "last", N("span"), N("end"), N("n"))));
             default: return PhoneReply.NotFound;
         }
     }

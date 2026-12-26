@@ -28,7 +28,14 @@ public sealed record SharedComputer(SharedStatus Status, bool Mine, bool Silent)
 
 public enum ShareHealth { Ok, NoFolder, ReadOnly }
 
-public sealed record ShareState(ShareHealth Health, IReadOnlyList<SharedComputer> Computers);
+public sealed record ShareState(ShareHealth Health, IReadOnlyList<SharedComputer> Computers)
+{
+    /// <summary>По-нови вести за същите компютри. Кой е замлъкнал решава само SharedBoard; който се е обадил, не мълчи.</summary>
+    public ShareState With(IReadOnlyList<SharedStatus> all) => this with
+    {
+        Computers = [.. Computers.Select(c => all.FirstOrDefault(s => s.Id == c.Status.Id) is { } s && s.At > c.Status.At ? c with { Status = s, Silent = false } : c)],
+    };
+}
 
 /// <summary>
 /// Общата папка: всеки компютър пише само своя файл и чете останалите. Чуждите файлове не са доверени –
@@ -66,6 +73,41 @@ public sealed partial class SharedFolder(string folder, string id, string name, 
             }
             try { return (health, Read()); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return (ShareHealth.NoFolder, []); }
+        }
+    }
+
+    static string Looks(string id) => $"{Prefix}gleda_{id}.txt";
+    readonly Dictionary<string, (DateTime Stamp, long SeenAt)> _looks = [];
+    long _lookAt = long.MinValue;
+
+    /// <summary>
+    /// Докато looking е вярно, оставя знак, че някой гледа, и връща всички състояния. Ако друг или този компютър гледа, записва и моето натоварване.
+    /// Знакът важи, докато се сменя: останал след срив файл не държи никого буден.
+    /// </summary>
+    public IReadOnlyList<SharedStatus>? Live(bool looking, Func<(double? Cpu, double? Memory)> load, DateTimeOffset now)
+    {
+        lock (_lock)
+        {
+            long tick = now.ToUnixTimeMilliseconds();
+            try
+            {
+                var mark = Path.Combine(folder, Looks(id));
+                if (looking && (_lookAt == long.MinValue || Math.Abs(tick - _lookAt) >= 9_000)) { File.WriteAllText(mark, now.ToUnixTimeSeconds().ToString()); _lookAt = tick; }
+                else if (!looking && _lookAt != long.MinValue) { _lookAt = long.MinValue; File.Delete(mark); }
+                bool watched = looking;
+                foreach (var f in new DirectoryInfo(folder).EnumerateFiles(Looks("*")).Take(MaxFiles).Where(f => f.Name != Looks(id)))
+                {
+                    if (!_looks.TryGetValue(f.Name, out var was) || was.Stamp != f.LastWriteTimeUtc) _looks[f.Name] = was = (f.LastWriteTimeUtc, tick);
+                    watched |= Math.Abs(tick - was.SeenAt) < 30_000;
+                }
+                if (watched && !_closed && _written is { } w)
+                {
+                    var (cpu, memory) = load();
+                    if (cpu is not null) Write(w with { Cpu = Math.Round(cpu.Value), Memory = memory is { } m ? Math.Round(m) : w.Memory, At = now.ToUnixTimeSeconds() });
+                }
+                return looking ? Read() : null;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
         }
     }
 
@@ -141,7 +183,7 @@ public sealed partial class SharedFolder(string folder, string id, string name, 
         lock (_lock)
         {
             _closed = true;
-            try { File.Delete(Mine); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            try { File.Delete(Mine); File.Delete(Path.Combine(folder, Looks(id))); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
     }
 

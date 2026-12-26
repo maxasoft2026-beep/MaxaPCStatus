@@ -9,7 +9,7 @@ namespace MaxaPCStatus.Core;
 
 public sealed record PhoneReply(int Status, string Type, byte[] Body)
 {
-    public static readonly PhoneReply NotFound = Text(404, "Not found"), Forbidden = Text(403, "Forbidden"), BadMethod = Text(405, "Only GET");
+    public static readonly PhoneReply NotFound = Text(404, "Not found"), Forbidden = Text(403, "Forbidden"), BadMethod = Text(405, "Only GET"), NoAnswer = Text(502, "No answer");
     static PhoneReply Text(int status, string s) => new(status, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(s));
     public static PhoneReply Json(string s) => new(200, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(s));
 }

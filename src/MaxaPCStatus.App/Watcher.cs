@@ -21,13 +21,18 @@ public sealed class Watcher : IDisposable
     static readonly string Id = SharedFolder.IdOf(MachineGuid());
     readonly SharedBoard _board = new(Id);
     volatile SharedFolder? _folder;
+    readonly Func<bool> _looking;
+    volatile ShareState? _last;
+    readonly LoadMeter _load = new();
     Task<(ShareHealth Health, IReadOnlyList<SharedStatus> All)>? _exchange;
 
     /// <param name="screenOpen">Вижда ли се големият екран.</param>
     /// <param name="found">Всички проблеми сега и тези, за които трябва да излезе известие.</param>
     /// <param name="shared">Състоянието на компютрите в общата папка.</param>
-    public Watcher(Func<bool> screenOpen, Action<IReadOnlyList<Problem>, IReadOnlyList<Problem>> found, Action<ShareState> shared, string folder)
+    /// <param name="looking">Гледа ли някой „Компютри“ през този компютър.</param>
+    public Watcher(Func<bool> screenOpen, Action<IReadOnlyList<Problem>, IReadOnlyList<Problem>> found, Action<ShareState> shared, string folder, Func<bool> looking)
     {
+        _looking = looking;
         (_screenOpen, _found, _shared) = (screenOpen, found, shared);
         _sensors = new(Path("ogledala.json"), 900_000);
         _alerts = new(Path("izvestiya.json"));
@@ -35,6 +40,7 @@ public sealed class Watcher : IDisposable
         _folder = Open(folder);
         SystemEvents.PowerModeChanged += OnPower;
         _ = Task.Run(LoopAsync);
+        _ = Task.Run(LiveAsync);
     }
 
     internal static string Path(string file) => System.IO.Path.Combine(Store.Dir, file);
@@ -101,6 +107,30 @@ public sealed class Watcher : IDisposable
         catch (OperationCanceledException) { }
     }
 
+    /// <summary>
+    /// Докато някой гледа „Компютри“, всички пишат натоварването си на пет секунди. Иначе тук само се поглежда дали има такъв.
+    /// Папка в мрежата може да увисне: следващият поглед чака предишния да свърши.
+    /// </summary>
+    async Task LiveAsync()
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
+            while (await timer.WaitForNextTickAsync(_stop.Token))
+            {
+                if (_folder is not { } folder) continue;
+                try
+                {
+                    bool looking = _looking();
+                    if (await Task.Run(() => folder.Live(looking, _load.Read, DateTimeOffset.UtcNow)) is { } all && _last is { Health: not ShareHealth.NoFolder } last && folder == _folder)
+                        _shared(_last = last.With(all));
+                }
+                catch (Exception e) when (e is not OperationCanceledException) { MainWindow.Log("Live: " + e.Message); }
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
     async Task CheckAsync()
     {
         // Услугата отговаря след секунда-две. Само при горещ процесор гледа по-дълго, за да не сметне кратък връх за прегряване.
@@ -142,7 +172,7 @@ public sealed class Watcher : IDisposable
         // Без папка или мрежа, както и веднага след заспиване, мълчанието на другите не значи нищо.
         if (got.Health == ShareHealth.NoFolder || Volatile.Read(ref _woke) || !NetworkInterface.GetIsNetworkAvailable()) { _board.Reset(); Volatile.Write(ref _woke, false); }
         var (computers, problems) = _board.Update(got.All, DateTimeOffset.UtcNow);
-        _shared(new(got.Health, computers));
+        _shared(_last = new(got.Health, computers));
         return problems;
     }
 

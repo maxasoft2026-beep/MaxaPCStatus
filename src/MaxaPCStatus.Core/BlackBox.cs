@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
@@ -16,20 +17,35 @@ public sealed record BoxRecord(
     [property: JsonPropertyName("gt")] int? GpuTemp,
     [property: JsonPropertyName("p")] IReadOnlyList<BoxProcess> Top);
 
+/// <param name="Step">Колко секунди обхваща една точка.</param>
+public sealed record BoxView(long From, long To, int Step, IReadOnlyList<BoxRecord> Rows);
+
+public sealed record BoxInfo(long First, long Last, int Count, long Size);
+
 /// <summary>
 /// Файл с постоянна големина: най-новият запис ляга върху най-стария. Всеки запис е на свое място и се пише направо на диска,
 /// затова при внезапно спиране се губи най-много последният.
 /// </summary>
 public sealed class BoxFile : IDisposable
 {
-    public const int Slot = 512, StepSeconds = 10, Slots = 2 * 3600 / StepSeconds;
+    /// <summary>Slots – цялата седмица; CrashSlots – двата часа преди внезапно спиране, които се пазят отделно.</summary>
+    public const int Slot = 512, StepSeconds = 10, Slots = 7 * 24 * 3600 / StepSeconds, CrashSlots = 2 * 3600 / StepSeconds;
     static readonly JsonSerializerOptions Json = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
     readonly FileStream _file;
+    readonly int _slots;
 
-    public BoxFile(string path)
+    /// <summary>Файл с друга големина е от по-стара версия: записаното в него се пренася.</summary>
+    public BoxFile(string path, int slots = Slots)
     {
+        _slots = slots;
+        var old = File.Exists(path) && new FileInfo(path).Length != (long)Slot * slots ? Read(path) : [];
         _file = new(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.ReadWrite, 1, FileOptions.WriteThrough);
-        if (_file.Length != (long)Slot * Slots) { _file.SetLength(0); _file.Write(new byte[Slot * Slots]); _file.Flush(true); }
+        if (_file.Length == (long)Slot * slots) return;
+        _file.SetLength(0);
+        var empty = new byte[Slot * 2048];
+        for (long left = (long)Slot * slots; left > 0; left -= empty.Length) _file.Write(empty, 0, (int)Math.Min(left, empty.Length));
+        foreach (var r in old) Write(r);
+        _file.Flush(true);
     }
 
     public void Write(BoxRecord r)
@@ -39,17 +55,19 @@ public sealed class BoxFile : IDisposable
         byte[] text;
         while ((text = JsonSerializer.SerializeToUtf8Bytes(r with { Top = top }, Json)).Length > Slot && top.Count > 0) top = [.. top.SkipLast(1)];
         text.CopyTo(b, 0);
-        _file.Position = r.Unix / StepSeconds % Slots * Slot;
+        _file.Position = r.Unix / StepSeconds % _slots * Slot;
         _file.Write(b);
     }
 
-    /// <summary>По ред на времето; повреден или по-стар от два часа запис се пропуска.</summary>
+    /// <summary>По ред на времето; повреден или останал от предишна обиколка запис се пропуска.</summary>
     public static List<BoxRecord> Read(string path, long before = long.MaxValue)
     {
         var list = new List<BoxRecord>();
+        long slots = 0;
         try
         {
             using var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            slots = f.Length / Slot;
             var b = new byte[Slot];
             while (f.ReadAtLeast(b, Slot, false) == Slot)
             {
@@ -62,7 +80,67 @@ public sealed class BoxFile : IDisposable
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         if (list.Count == 0) return list;
         long last = list.Max(r => r.Unix);
-        return [.. list.Where(r => last - r.Unix < Slots * StepSeconds).OrderBy(r => r.Unix)];
+        return [.. list.Where(r => last - r.Unix < slots * StepSeconds).OrderBy(r => r.Unix)];
+    }
+
+    /// <summary>
+    /// Записаното между два момента, сбито до най-много max точки. Всяка точка е най-натовареният миг от своя отрязък,
+    /// с програмите му: така и на графика за седмица се вижда кой е товарил. Цял запис се чете само за избраните.
+    /// </summary>
+    public static BoxView View(string path, long from, long to, int max = 720)
+    {
+        int step = (int)Math.Max(StepSeconds, (to - from + max - 1) / max);
+        var best = new SortedDictionary<long, (double Cpu, byte[] Text)>();
+        try
+        {
+            using var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 1 << 16);
+            long slots = f.Length / Slot;
+            if (slots == 0 || to < from) return new(from, to, step, []);
+            long count = Math.Min(slots, to / StepSeconds - from / StepSeconds + 1), at = from / StepSeconds % slots;
+            f.Position = at * Slot;
+            var b = new byte[Slot];
+            for (long i = 0; i < count; i++, at++)
+            {
+                if (at == slots) f.Position = at = 0;
+                if (f.ReadAtLeast(b, Slot, false) < Slot) break;
+                if (Head(b) is not { } h || h.Unix < from || h.Unix > to) continue;
+                long key = (h.Unix - from) / step;
+                if (!best.TryGetValue(key, out var was) || h.Cpu > was.Cpu) best[key] = (h.Cpu, b[..Length(b)]);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        var rows = new List<BoxRecord>(best.Count);
+        foreach (var (_, text) in best.Values)
+            try { if (JsonSerializer.Deserialize<BoxRecord>(text, Json) is { Top: not null } r) rows.Add(r); }
+            catch (JsonException) { }
+        return new(from, to, step, rows);
+    }
+
+    static int Length(byte[] b) => Array.IndexOf(b, (byte)0) is var n and >= 0 ? n : Slot;
+
+    /// <summary>Само времето и процесорът от началото на записа: {"t":1800000000,"c":12.5,…</summary>
+    static (long Unix, double Cpu)? Head(byte[] b)
+    {
+        if (!b.AsSpan().StartsWith("{\"t\":"u8) || !Utf8Parser.TryParse(b.AsSpan(5), out long t, out int n) || !b.AsSpan(5 + n).StartsWith(",\"c\":"u8)) return null;
+        return Utf8Parser.TryParse(b.AsSpan(10 + n), out double c, out _) ? (t, c) : null;
+    }
+
+    /// <summary>Какво има във файла: от кога, до кога и колко записа. null – не е черна кутия или е празна.</summary>
+    public static BoxInfo? Info(string path)
+    {
+        try
+        {
+            using var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 1 << 16);
+            if (f.Length is 0 or > Slot * Slots || f.Length % Slot != 0) return null;
+            var all = new List<long>();
+            var b = new byte[Slot];
+            while (f.ReadAtLeast(b, Slot, false) == Slot) if (Head(b) is { Unix: > 0 } h) all.Add(h.Unix);
+            if (all.Count == 0) return null;
+            long last = all.Max(), start = last - f.Length / Slot * StepSeconds;
+            all.RemoveAll(t => t <= start);
+            return new(all.Min(), last, all.Count, f.Length);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 
     /// <summary>
@@ -72,11 +150,12 @@ public sealed class BoxFile : IDisposable
     public static long? Keep(string path, string copy, DateTimeOffset boot)
     {
         var all = Read(path, boot.ToUnixTimeSeconds());
+        if (all.Count > 0) all.RemoveAll(r => r.Unix <= all[^1].Unix - CrashSlots * StepSeconds);
         if (all.Count == 0) return null;
         try
         {
             File.Delete(copy);
-            using var f = new BoxFile(copy);
+            using var f = new BoxFile(copy, CrashSlots);
             foreach (var r in all) f.Write(r);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }

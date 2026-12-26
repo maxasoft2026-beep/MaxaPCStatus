@@ -37,12 +37,36 @@ public sealed class Recorder : IDisposable
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { MainWindow.Log("Black box: " + e.Message); }
     }
 
+    /// <summary>
+    /// Записът за екрана. span – колко секунди назад от end; 0 – от включването на компютъра (или целият чужд файл). end 0 – до сега.
+    /// n се връща същото, за да не се покаже закъснял отговор.
+    /// </summary>
+    public static object Box(string src, long span, long end, long n, string? file = null)
+    {
+        const long week = BoxFile.Slots * BoxFile.StepSeconds;
+        string path = src switch { "crash" => Crash, "file" when file is not null => file, _ => Now };
+        long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds(), first = 0;
+        if (src != "last") (first, now) = BoxFile.Info(path) is { } i ? (i.First, i.Last) : (0, 0);
+        long to = end > 0 ? Math.Min(end, now) : now;
+        long from = span > 0 ? to - Math.Min(span, week) : Math.Max(src == "last" ? Boot : first, to - week);
+        var v = BoxFile.View(path, from, to);
+        return new { type = "box", n, src, span, end, v.From, v.To, v.Step, v.Rows };
+    }
+
+    static long _boot;
+    /// <summary>Кога е включен компютърът. При „Бързо стартиране“ часовникът на Windows продължава от предишния път, затова се пита дневникът.</summary>
+    static long Boot => _boot != 0 ? _boot : _boot = LastBoot() ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds() - Environment.TickCount64 / 1000;
+
+    static long? LastBoot() => LastEvent("*[System[Provider[@Name='Microsoft-Windows-Kernel-Boot'] and EventID=27]] and *[EventData[Data[@Name='BootType']!='2']]")?.ToUnixTimeSeconds();
+
     /// <summary>Windows записва събитие 41, когато тръгне, без преди това да е бил изключен както трябва. Чете се и без администратор.</summary>
-    static DateTimeOffset? LastCrash()
+    static DateTimeOffset? LastCrash() => LastEvent("*[System[Provider[@Name='Microsoft-Windows-Kernel-Power'] and EventID=41]]");
+
+    static DateTimeOffset? LastEvent(string query)
     {
         try
         {
-            using var log = new EventLogReader(new EventLogQuery("System", PathType.LogName, "*[System[Provider[@Name='Microsoft-Windows-Kernel-Power'] and EventID=41]]") { ReverseDirection = true });
+            using var log = new EventLogReader(new EventLogQuery("System", PathType.LogName, query) { ReverseDirection = true });
             using var e = log.ReadEvent();
             return e?.TimeCreated is { } t ? new DateTimeOffset(t) : null;
         }

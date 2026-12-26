@@ -52,6 +52,7 @@ public sealed class Tray : IDisposable
     Recorder? _recorder;
     Phone? _phone;
     NetMeter _net = MainWindow.NewMeter();
+    readonly OtherPcs _others = new(MaxaPCStatus.App.Phone.PeersAsync);
     readonly System.Drawing.Icon _calm = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!)!, _alarm;
     bool _bad;
     bool _windowsEnds;
@@ -104,7 +105,7 @@ public sealed class Tray : IDisposable
             if (_watcher is null)
             {
                 _watcher = new(() => _app.Dispatcher.Invoke(() => _window is { WindowState: not WindowState.Minimized }), (all, due) => _app.Dispatcher.BeginInvoke(() => Found(all, due)),
-                s => _app.Dispatcher.BeginInvoke(() => Shared(s)), _settings.Share);
+                s => _app.Dispatcher.BeginInvoke(() => Shared(s)), _settings.Share, () => _window?.Looking == true || _phone?.Looking == true);
                 if (_window is not null) _watcher.CheckNow(); // току-що е включено от „Настройки“
             }
             else _watcher.Share(_settings.Share);
@@ -123,7 +124,7 @@ public sealed class Tray : IDisposable
     /// <summary>Пуска или спира достъпа от телефона според настройките.</summary>
     void OnPhone()
     {
-        if (_settings.Phone) _phone ??= new(_settings, () => _computers, _net, s => _app.Dispatcher.BeginInvoke(() => { if (_phone is not null) _window?.ShowPhone(s); }));
+        if (_settings.Phone) _phone ??= new(_settings, () => _computers, _others, _net, s => _app.Dispatcher.BeginInvoke(() => { if (_phone is not null) _window?.ShowPhone(s); }));
         else { _phone?.Forget(); _phone = null; }
         _window?.ShowPhone(_phone?.State ?? new("off"));
     }
@@ -189,7 +190,7 @@ public sealed class Tray : IDisposable
     {
         if (_window is null)
         {
-            _window = new(new Options(false, null, null, null, null, false), _updater, _settings, _net);
+            _window = new(new Options(false, null, null, null, null, false), _updater, _settings, _net, _others);
             _window.SettingsChanged += Apply;
             _window.NoticeTried += TryNotice;
             _window.ComputerRemoved += id => _watcher?.Remove(id);

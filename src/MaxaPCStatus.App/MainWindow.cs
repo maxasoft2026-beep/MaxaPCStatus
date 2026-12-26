@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Windows;
 using System.Windows.Interop;
@@ -49,12 +50,20 @@ public sealed class MainWindow : Window
     readonly System.Threading.Timer _timer;
     string? _scenario;
     volatile string _page = "home";
+    readonly OtherPcs? _others;
+    /// <summary>Другият компютър, който се гледа; null – този.</summary>
+    volatile string? _other;
+    int _asking;
+    long _askedAt;
+    /// <summary>Отвореният от потребителя запис на черна кутия.</summary>
+    string? _boxFile;
     volatile bool _awake;
     (long Cpu, long At) _mark;
     TaskCompletionSource<JsonElement>? _shown, _woke;
 
-    public MainWindow(Options opt, Updater updater, Settings settings, NetMeter net)
+    public MainWindow(Options opt, Updater updater, Settings settings, NetMeter net, OtherPcs? others = null)
     {
+        _others = others;
         _net = net;
         _opt = opt;
         _updater = updater;
@@ -71,10 +80,20 @@ public sealed class MainWindow : Window
         if (opt.Probe) { ShowInTaskbar = false; ShowActivated = false; WindowStartupLocation = WindowStartupLocation.Manual; Left = Top = -32000; }
         Content = _web;
         _timer = new(_ => Tick());
-        SourceInitialized += (_, _) => { int on = 1; DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 20, ref on, 4); };
+        SourceInitialized += (_, _) => Dark(true);
         Loaded += async (_, _) => await StartAsync();
         StateChanged += async (_, _) => await VisibilityAsync(WindowState != WindowState.Minimized);
         Closed += (_, _) => { _awake = false; _timer.Dispose(); _gate.Wait(2000); _net.Watch("window", false); _web.Dispose(); _sensors.Dispose(); };
+    }
+
+    /// <summary>Заглавната лента и фонът под екрана следват темата.</summary>
+    void Dark(bool dark)
+    {
+        int on = dark ? 1 : 0;
+        DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 20, ref on, 4);
+        var c = dark ? Color.FromRgb(3, 5, 18) : Color.FromRgb(243, 246, 252);
+        Background = new SolidColorBrush(c);
+        _web.DefaultBackgroundColor = System.Drawing.Color.FromArgb(c.R, c.G, c.B);
     }
 
     async Task StartAsync()
@@ -114,11 +133,14 @@ public sealed class MainWindow : Window
         core.Navigate($"https://{Host}/index.html");
     }
 
+    /// <summary>Отворен ли е екранът „Компютри“.</summary>
+    public bool Looking => _awake && _page == "computers";
+
     /// <summary>Отваря страница от менюто; ако екранът още се зарежда, започва направо с нея.</summary>
     public void ShowPage(string page) { _page = page; Send(new { type = "page", page }); }
 
     /// <summary>Редът след внезапно спиране.</summary>
-    public void ShowCrash() => Send(new { type = "crash", at = _settings.CrashAt, show = _settings.CrashShow });
+    public void ShowCrash() { if (_other is null) Send(new { type = "crash", at = _settings.CrashAt, show = _settings.CrashShow }); }
 
     /// <summary>Другите компютри от общата папка; null – още няма вести.</summary>
     public void ShowComputers(ShareState? s) { _computers = s; Send(new { type = "share", folder = _settings.Share, state = s }); }
@@ -153,6 +175,7 @@ public sealed class MainWindow : Window
         switch (m.GetProperty("type").GetString())
         {
             case "ready":
+                _other = null; // екранът се зарежда наново и винаги започва с този компютър
                 Send(new { type = "init", settings = _settings, version = Store.Version.ToString(), installed = Store.Installed, service = HardwareReading.CurrentService, scenarios = TestScenarios.All, languages = Strings.Languages, page = _page, auto = _opt.Measure || _opt.Shots != null });
                 if (_opt.Shots != null) (_settings.Share, _computers) = ("X:\\", TestScenarios.Computers(DateTimeOffset.UtcNow));
                 ShowComputers(_computers);
@@ -169,6 +192,7 @@ public sealed class MainWindow : Window
             case "settings":
                 _settings.View = m.GetProperty("view").GetString() ?? _settings.View;
                 _settings.Motion = m.GetProperty("motion").GetString() ?? _settings.Motion;
+                _settings.Theme = m.GetProperty("theme").GetString() is ("dark" or "light") and var theme ? theme : "system";
                 _settings.NetUnit = m.GetProperty("netUnit").GetString() == "byte" ? "byte" : "bit";
                 _settings.Tray = m.GetProperty("tray").GetBoolean();
                 _settings.Warn = m.GetProperty("warn").GetBoolean();
@@ -178,10 +202,13 @@ public sealed class MainWindow : Window
                 SettingsChanged?.Invoke();
                 if (boxChanged) { Store.Save(_settings); ShowCrash(); }
                 break;
-            case "box":
-                bool crash = m.GetProperty("crash").GetBoolean();
-                Send(new { type = "box", crash, rows = await Task.Run(() => BoxFile.Read(crash ? Recorder.Crash : Recorder.Now)) });
-                break;
+            case "dark": Dark(m.GetProperty("on").GetBoolean()); break;
+            case "box": await BoxAsync(m.GetProperty("src").GetString() ?? "", m.GetProperty("span").GetInt64(), m.GetProperty("end").GetInt64(), m.GetProperty("n").GetInt64()); break;
+            case "boxInfo": Send(new { type = "boxInfo", info = await Task.Run(() => BoxFile.Info(Recorder.Now)) }); break;
+            case "boxOpen": await OpenBoxAsync(); break;
+            case "boxSave": await SaveBoxAsync(); break;
+            case "pcs": Send(new { type = "pcs", self = Environment.MachineName, list = _others is null ? [] : await _others.ListAsync() }); break;
+            case "pc": await LookAtAsync(m.GetProperty("id").GetString()); break;
             case "crashSeen": _settings.CrashShow = false; Store.Save(_settings); break;
             case "language":
                 if (m.GetProperty("id").GetString() is not { } lang || !Strings.Languages.ContainsKey(lang)) break;
@@ -218,6 +245,79 @@ public sealed class MainWindow : Window
             case "woke": _woke?.TrySetResult(m.Clone()); break;
             case "log": Log(m.GetProperty("text").GetString() ?? ""); break;
         }
+    }
+
+    /// <summary>Екранът показва друг компютър или пак този. Другият се само гледа: спирането на програми важи винаги за този.</summary>
+    async Task LookAtAsync(string? id)
+    {
+        _other = string.IsNullOrEmpty(id) ? null : id;
+        _askedAt = 0;
+        if (_other is not { } pc) { ShowCrash(); _ = Task.Run(Tick); return; }
+        long at = 0;
+        if (await _others!.AskAsync(pc, "/api/init") is { } text)
+            try { using var doc = JsonDocument.Parse(text); at = doc.RootElement.GetProperty("settings").GetProperty("crashAt").GetInt64(); }
+            catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException) { }
+        if (_other != pc) return;
+        Send(new { type = "crash", at, show = false });
+        await OtherTickAsync(pc);
+    }
+
+    async Task OtherTickAsync(string pc)
+    {
+        if (Environment.TickCount64 - _askedAt < 1900 || Interlocked.Exchange(ref _asking, 1) == 1) return;
+        _askedAt = Environment.TickCount64;
+        try
+        {
+            var text = await _others!.AskAsync(pc, "/api/data", [new("page", _page)]);
+            if (!_awake || _other != pc) return;
+            JsonNode? data = null;
+            try { data = text is null ? null : JsonNode.Parse(text); }
+            catch (JsonException) { }
+            Send(data is JsonObject o ? new { type = "data", pc, snap = o["snap"], net = o["net"] } : new { type = "lost", on = true });
+        }
+        finally { Volatile.Write(ref _asking, 0); }
+    }
+
+    async Task BoxAsync(string src, long span, long end, long n)
+    {
+        if (_other is { } pc && src != "file")
+        {
+            var text = await _others!.AskAsync(pc, "/api/box", [new("src", src), new("span", $"{span}"), new("end", $"{end}"), new("n", $"{n}")]);
+            if (text is not null && _other == pc) _web.CoreWebView2?.PostWebMessageAsJson(text);
+            return;
+        }
+        var file = _boxFile;
+        Send(await Task.Run(() => Recorder.Box(src, span, end, n, file)));
+    }
+
+    const string BoxFilter = "MaxaPCStatus (*.bin)|*.bin";
+
+    /// <summary>Запазен запис, от този или от друг компютър. Само се чете.</summary>
+    async Task OpenBoxAsync()
+    {
+        var d = new Microsoft.Win32.OpenFileDialog { Filter = BoxFilter };
+        if (d.ShowDialog(this) != true) return;
+        var info = await Task.Run(() => BoxFile.Info(d.FileName));
+        if (info is not null) _boxFile = d.FileName;
+        Send(new { type = "boxFile", name = Path.GetFileName(d.FileName), info });
+    }
+
+    async Task SaveBoxAsync()
+    {
+        var d = new Microsoft.Win32.SaveFileDialog { Filter = BoxFilter, FileName = $"MaxaPCStatus_{Environment.MachineName}_{DateTime.Now:yyyy-MM-dd_HH-mm}.bin" };
+        if (d.ShowDialog(this) != true || string.Equals(d.FileName, Recorder.Now, StringComparison.OrdinalIgnoreCase)) return;
+        bool ok = await Task.Run(() =>
+        {
+            try
+            {
+                using var from = new FileStream(Recorder.Now, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var to = File.Create(d.FileName);
+                from.CopyTo(to);
+                return true;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log("Black box: " + e.Message); return false; }
+        });
+        Send(new { type = "boxSaved", ok, name = Path.GetFileName(d.FileName) });
     }
 
     /// <summary>Спира или забавя програма. Процесите се търсят наново по име и време на пускане, а не се вярва само на номерата от екрана.</summary>
@@ -276,6 +376,7 @@ public sealed class MainWindow : Window
 
     void Tick()
     {
+        if (_awake && _other is { } pc) { _ = OtherTickAsync(pc); return; }
         if (!_awake || !_gate.Wait(0)) return;
         try
         {
@@ -285,7 +386,7 @@ public sealed class MainWindow : Window
                 rows = Heaviest(rows);
             var sc = _scenario;
             var snap = Evaluator.Build(TestScenarios.Apply(read, sc), rows, sc);
-            Dispatcher.BeginInvoke(() => { if (_awake) Send(new { type = "data", snap, net = _net.State }); });
+            Dispatcher.BeginInvoke(() => { if (_awake && _other is null) Send(new { type = "data", snap, net = _net.State }); });
         }
         catch (Exception e) when (e is InvalidOperationException or IOException) { Log(e.ToString()); }
         finally { _gate.Release(); }

@@ -198,22 +198,24 @@ public class BlackBoxTests
 {
     static BoxRecord At(long unix, params BoxProcess[] top) => new(unix, 12.5, 70, 60, null, top);
 
-    [Fact] public void KeepsTwoHoursAndConstantSize()
+    [Fact] public void OldestIsReplacedAndTheSizeStaysTheSame()
     {
         var path = Path.GetTempFileName();
         try
         {
             const long start = 1_800_000_000;
-            using (var f = new BoxFile(path)) for (int i = 0; i < BoxFile.Slots + 50; i++) f.Write(At(start + i * 10, new BoxProcess("игра.exe", 50, 900)));
+            using (var f = new BoxFile(path, BoxFile.CrashSlots)) for (int i = 0; i < BoxFile.CrashSlots + 50; i++) f.Write(At(start + i * 10, new BoxProcess("игра.exe", 50, 900)));
             var r = BoxFile.Read(path);
-            Assert.Equal(BoxFile.Slots, r.Count);
+            Assert.Equal(BoxFile.CrashSlots, r.Count);
             Assert.Equal(start + 500, r[0].Unix);
-            Assert.Equal(start + (BoxFile.Slots + 49) * 10, r[^1].Unix);
+            Assert.Equal(start + (BoxFile.CrashSlots + 49) * 10, r[^1].Unix);
             Assert.Equal("игра.exe", r[^1].Top[0].Name);
-            Assert.Equal(BoxFile.Slot * BoxFile.Slots, new FileInfo(path).Length);
+            Assert.Equal(BoxFile.Slot * BoxFile.CrashSlots, new FileInfo(path).Length);
         }
         finally { File.Delete(path); }
     }
+
+    [Fact] public void KeepsAWeek() => Assert.Equal(7 * 86400, BoxFile.Slots * BoxFile.StepSeconds);
 
     [Fact] public void BrokenAndOldRecordsAreSkippedAndLongOnesFit()
     {
@@ -222,7 +224,7 @@ public class BlackBoxTests
         {
             using (var f = new BoxFile(path))
             {
-                f.Write(At(1_800_000_000));
+                f.Write(At(1_799_000_000));
                 f.Write(At(1_800_100_010, [.. Enumerable.Range(0, 5).Select(i => new BoxProcess(new string('ж', 40), i, i))]));
                 f.Write(At(1_800_100_020));
             }
@@ -230,6 +232,59 @@ public class BlackBoxTests
             var r = Assert.Single(BoxFile.Read(path));
             Assert.Equal(1_800_100_010, r.Unix);
             Assert.InRange(r.Top.Count, 1, 4);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact] public void TheTwoHourFileFromOlderVersionsIsCarriedOver()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            const long start = 1_800_000_000;
+            using (var f = new BoxFile(path, BoxFile.CrashSlots)) for (int i = 0; i < 900; i++) f.Write(At(start + i * 10));
+            Assert.Equal(BoxFile.Slot * BoxFile.CrashSlots, new FileInfo(path).Length);
+            using (var f = new BoxFile(path)) f.Write(At(start + 9000));
+            Assert.Equal((long)BoxFile.Slot * BoxFile.Slots, new FileInfo(path).Length);
+            var r = BoxFile.Read(path);
+            Assert.Equal((721, start + 1800, start + 9000), (r.Count, r[0].Unix, r[^1].Unix));
+            Assert.Equal(new BoxInfo(start + 1800, start + 9000, 721, (long)BoxFile.Slot * BoxFile.Slots), BoxFile.Info(path));
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact] public void ViewShowsTheBusiestMomentOfEveryPart()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            // Най-старото вече е презаписано, а редът във файла започва по средата.
+            const int slots = 2880;
+            const long start = 1_800_000_000, count = slots + 700, end = start + (count - 1) * 10, peak = end - 15_000;
+            using (var f = new BoxFile(path, slots)) for (long i = 0; i < count; i++) { long t = start + i * 10; f.Write(new(t, t == peak ? 99 : 5, 40, null, null, [new(t == peak ? "igra.exe" : "x.exe", 1, 1)])); }
+            var week = BoxFile.View(path, end - slots * 10 + 10, end);
+            Assert.InRange(week.Rows.Count, 700, 720);
+            Assert.Equal(40, week.Step);
+            Assert.True(week.Rows.Zip(week.Rows.Skip(1)).All(p => p.First.Unix < p.Second.Unix));
+            var top = Assert.Single(week.Rows, r => r.Cpu > 50);
+            Assert.Equal((peak, "igra.exe"), (top.Unix, top.Top[0].Name));
+            var near = BoxFile.View(path, peak - 3600, peak + 3600);
+            Assert.Equal((10, 720), (near.Step, near.Rows.Count > 719 ? 720 : near.Rows.Count));
+            Assert.Empty(BoxFile.View(path, start, start + 3600).Rows);
+            Assert.Empty(BoxFile.View(path + ".none", start, end).Rows);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact] public void OnlyABlackBoxIsOpened()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            Assert.Null(BoxFile.Info(path));
+            File.WriteAllBytes(path, new byte[1000]); Assert.Null(BoxFile.Info(path));
+            File.WriteAllBytes(path, new byte[1024]); Assert.Null(BoxFile.Info(path));
+            File.WriteAllText(path, new string('x', 1024)); Assert.Null(BoxFile.Info(path));
         }
         finally { File.Delete(path); }
     }
@@ -672,6 +727,32 @@ public class SharedTests : IDisposable
         Assert.Equal(190, At(Status(A, "PC-A", T0.AddSeconds(190), Full(4))));
     }
 
+    [Fact] public void WritesOftenOnlyWhileSomeoneIsLooking()
+    {
+        SharedFolder a = new(_dir, A, "PC-A", _ => true), b = new(_dir, B, "PC-B", _ => true);
+        a.Exchange(Status(A, "PC-A", T0)); b.Exchange(Status(B, "PC-B", T0));
+        int measured = 0;
+        (double?, double?) Load() { measured++; return (77.4, 50); }
+        SharedStatus Of(string id) => a.Exchange(null).All.Single(s => s.Id == id);
+        Assert.Null(b.Live(false, Load, T0.AddSeconds(5)));
+        Assert.Equal((0, T0.ToUnixTimeSeconds()), (measured, Of(B).At));
+        var all = a.Live(true, Load, T0.AddSeconds(10));
+        Assert.Equal(2, all!.Count);
+        b.Live(false, Load, T0.AddSeconds(12));
+        Assert.Equal((77d, T0.AddSeconds(12).ToUnixTimeSeconds()), (Of(B).Cpu, Of(B).At));
+        // Знакът не се сменя повече (срив): след половин минута другите спират.
+        measured = 0;
+        b.Live(false, Load, T0.AddSeconds(60));
+        Assert.Equal(0, measured);
+        a.Live(false, Load, T0.AddSeconds(61));
+        Assert.Empty(Directory.GetFiles(_dir, "*gleda*"));
+        // Пълното записване не се бави от честите.
+        b.Exchange(Status(B, "PC-B", T0.AddSeconds(125)));
+        Assert.Equal(T0.AddSeconds(125).ToUnixTimeSeconds(), Of(B).At);
+        var state = new ShareState(ShareHealth.Ok, [new(Status(B, "PC-B", T0), false, true)]).With(a.Exchange(null).All);
+        Assert.False(state.Computers[0].Silent);
+    }
+
     [Fact] public void BadFilesAreIgnoredAndTheLastGoodOneStays()
     {
         var (a, b) = (Open(A, "PC-A"), Open(B, "PC-B"));
@@ -790,6 +871,39 @@ public sealed class PhoneTests : IDisposable
         foreach (var p in new[] { "/../x", "/..%5cx", "/C:/Windows/win.ini", "//index.html" }) Assert.StartsWith("HTTP/1.1 404", await Ask(p));
     }
 
+    [Fact] public void OnlyMyOwnWindowsComputersAreListed()
+    {
+        static string P(string dns, int user, string os, bool on = true) => $$"""{"DNSName":"{{dns}}","HostName":"PC","OS":"{{os}}","UserID":{{user}},"Online":{{(on ? "true" : "false")}}}""";
+        var json = $$"""{"BackendState":"Running","Self":{"UserID":7},"Peer":{"a":{{P("one.tail.ts.net.", 7, "windows")}},"b":{{P("two.tail.ts.net.", 8, "windows")}},"c":{{P("phone.tail.ts.net.", 7, "android")}},"d":{{P("evil.example/x", 7, "windows")}},"e":{{P("off.tail.ts.net.", 7, "windows", false)}} } }""";
+        Assert.Equal([("one.tail.ts.net", true), ("off.tail.ts.net", false)], Peer.Parse(json).Select(p => (p.Host, p.Online)).OrderByDescending(p => p.Online));
+        Assert.Empty(Peer.Parse("""{"BackendState":"Stopped","Self":{"UserID":7}}"""));
+        Assert.Empty(Peer.Parse("""{"BackendState":"Running","Self":{"UserID":7},"Peer":null}"""));
+    }
+
+    sealed class Fake(Func<Uri, string?> answer) : HttpMessageHandler
+    {
+        public readonly List<string> Asked = [];
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken stop)
+        {
+            lock (Asked) Asked.Add(r.RequestUri!.ToString());
+            return answer(r.RequestUri!) is { } s ? Task.FromResult(new HttpResponseMessage { Content = new StringContent(s, System.Text.Encoding.UTF8, "application/json") }) : throw new HttpRequestException();
+        }
+    }
+
+    [Fact] public async Task AnotherComputerIsAskedOnlyIfItIsInTheList()
+    {
+        Peer[] all = [new("a.x.ts.net", "a", true), new("b.x.ts.net", "b", true), new("c.x.ts.net", "c", true), new("d.x.ts.net", "d", false)];
+        var fake = new Fake(u => u.Host switch { "a.x.ts.net" => u.AbsolutePath == "/api/init" ? """{"computer":"OFFICE","version":"0.14.0"}""" : "{\"ok\":1}", "b.x.ts.net" => """{"computer":"OLD","version":"0.12.1"}""", _ => null });
+        using var o = new OtherPcs(() => Task.FromResult<IReadOnlyList<Peer>>(all), fake);
+        Assert.Equal([new("a.x.ts.net", "OFFICE", "on"), new("b.x.ts.net", "OLD", "old"), new("c.x.ts.net", "c", "closed"), new("d.x.ts.net", "d", "off")], await o.ListAsync());
+        Assert.Equal("{\"ok\":1}", await o.AskAsync("a.x.ts.net", "/api/data", [new("page", "a&pc=z")]));
+        Assert.Equal("https://a.x.ts.net:47816/api/data?page=a%26pc%3Dz", fake.Asked[^1].Replace("%3d", "%3D"));
+        int n = fake.Asked.Count;
+        Assert.Null(await o.AskAsync("evil.example", "/api/data"));
+        Assert.Null(await o.AskAsync("a.x.ts.net@evil.example", "/api/data"));
+        Assert.Equal(n, fake.Asked.Count);
+    }
+
     [Fact] public void ReadsTailscaleStatus()
     {
         static string J(string state, string domains) => """{"BackendState":"STATE","Self":{"DNSName":"pc.example.ts.net.","UserID":7},"User":{"7":{"LoginName":"me@example.com"}},"CertDomains":DOMAINS}""".Replace("STATE", state).Replace("DOMAINS", domains);
@@ -827,7 +941,7 @@ public class TextTests
         foreach (var k in new[] { "raid", "raidSplit", "raidLost", "raidWeak", "diskUnused", "diskWorn", "diskTemp", "fan", "temp", "diskBad", "diskWarn", "diskFull" }) { need.Add($"p.{k}"); need.Add($"p.{k}.advice"); if (k != "diskUnused") need.Add($"p.{k}.badge"); }
         foreach (var k in new[] { "cpu", "mem", "gpu", "disk", "raid", "net" }) need.Add($"ring.{k}");
         foreach (var k in new[] { "p.silent", "p.other" }) { need.Add(k); need.Add(k + ".advice"); }
-        foreach (var k in new[] { "phone.s1", "phone.s2", "phone.s3", "phone.s4", "load.t", "load.text", "pwa.t", "pwa.what", "pwa.android", "pwa.iphone", "pwa.remove", "phone.install", "phone.installBtn", "phone.login", "phone.loginBtn", "phone.https", "phone.httpsBtn", "phone.failed", "help.9.t", "help.9", "help.10.t", "help.10", "top.gpu", "top.disk", "gpu.quiet", "disk.quiet", "net.phone", "share.noFolder", "share.readOnly", "share.change", "share.choose", "pc.off", "pc.sleep" }) need.Add(k);
+        foreach (var k in new[] { "phone.s1", "phone.s2", "phone.s3", "phone.s4", "load.t", "load.text", "pwa.t", "pwa.what", "pwa.android", "pwa.iphone", "pwa.remove", "phone.install", "phone.installBtn", "phone.login", "phone.loginBtn", "phone.https", "phone.httpsBtn", "phone.failed", "help.9.t", "help.9", "help.10.t", "help.10", "top.gpu", "top.disk", "gpu.quiet", "disk.quiet", "net.phone", "share.noFolder", "share.readOnly", "share.change", "share.choose", "pc.off", "pc.sleep", "theme.title", "theme.system", "theme.phone", "theme.dark", "theme.light", "theme.tip", "pc.pick", "pc.open", "pc.away", "pc.back", "pc.wait", "pc.why.off", "pc.why.closed", "pc.why.old", "pc.why.none", "hist.boot", "hist.all", "hist.older", "hist.newer", "hist.list", "hist.time", "hist.peak", "box.info", "box.show", "box.save", "box.open", "box.openTip", "box.saved", "box.notSaved", "box.badFile" }) need.Add(k);
         foreach (var k in new[] { "gpu", "temps", "cpuTemp", "diskTemps", "fans", "raid", "diskHealth" }) need.Add($"unknown.{k}");
         foreach (var k in new[] { "mem", "net" }) need.Add($"top.{k}");
         foreach (var k in new[] { "bit", "byte" }) need.Add($"unit.name.{k}");

@@ -24,6 +24,8 @@ public sealed class Settings
     public string SetupLanguage { get; set; } = "";
     public string View { get; set; } = "plain";
     public string Motion { get; set; } = "auto";
+    /// <summary>system – като Windows, dark или light.</summary>
+    public string Theme { get; set; } = "dark";
     /// <summary>bit – Мбит/с, byte – МБ/с.</summary>
     public string NetUnit { get; set; } = "bit";
     /// <summary>Тръгва с Windows и стои до часовника. Инсталаторът търси точно тези думи във файла.</summary>
@@ -31,7 +33,7 @@ public sealed class Settings
     public bool TrayHint { get; set; }
     /// <summary>Известие от Windows при проблем, докато големият екран е затворен.</summary>
     public bool Warn { get; set; } = true;
-    /// <summary>Черна кутия: помни последните два часа.</summary>
+    /// <summary>Черна кутия: помни последната седмица.</summary>
     public bool Box { get; set; } = true;
     /// <summary>Общата папка с другите компютри; празно – изключено.</summary>
     public string Share { get; set; } = "";
