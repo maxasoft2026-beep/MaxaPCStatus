@@ -14,6 +14,9 @@ public sealed unsafe class GpuCounter : IDisposable
     nint _query, _counter;
     bool _ok, _alive;
 
+    /// <summary>Процент за всеки процес от последното четене. Празно, когато видеокартата не може да се провери.</summary>
+    public IReadOnlyDictionary<int, double> Processes { get; private set; } = new Dictionary<int, double>();
+
     public GpuCounter()
     {
         _ok = PdhOpenQueryW(null, 0, out _query) == 0
@@ -23,6 +26,7 @@ public sealed unsafe class GpuCounter : IDisposable
 
     public double? Read()
     {
+        Processes = new Dictionary<int, double>();
         if (!_ok || PdhCollectQueryData(_query) != 0) return null;
         uint size = 0;
         if (PdhGetFormattedCounterArrayW(_counter, 0x200, ref size, out _, null) != 0x800007D2 || size == 0) return null;
@@ -40,7 +44,19 @@ public sealed unsafe class GpuCounter : IDisposable
         var v = Busiest(items);
         // Някои стари драйвери имат брояча, но той винаги е нула. Докато не видим движение, не знаем нищо.
         if (v > 0) _alive = true;
-        return _alive ? v : null;
+        if (!_alive) return null;
+        Processes = ByProcess(items);
+        return v;
+    }
+
+    /// <summary>Като Task Manager: за всеки процес – най-заетият от него двигател. Името е „pid_1234_luid_…_phys_0_eng_3_engtype_3D“.</summary>
+    public static Dictionary<int, double> ByProcess(IEnumerable<(string Name, double Value)> items)
+    {
+        var r = new Dictionary<int, double>();
+        foreach (var g in items.GroupBy(x => x.Name))
+            if (g.Key.StartsWith("pid_", StringComparison.Ordinal) && g.Key.IndexOf('_', 4) is > 4 and var end && int.TryParse(g.Key.AsSpan(4, end - 4), out int pid) && g.Sum(x => x.Value) is > 0 and var v)
+                r[pid] = Math.Min(100, Math.Max(r.GetValueOrDefault(pid), v));
+        return r;
     }
 
     /// <summary>Като Task Manager: сборът на процесите за всеки двигател, после най-заетият двигател.</summary>

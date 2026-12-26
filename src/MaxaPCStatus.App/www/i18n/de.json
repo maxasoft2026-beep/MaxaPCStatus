@@ -217,7 +217,7 @@
   "help.6.t": "Was das Programm neben der Uhr macht",
   "help.6": "Einmal pro Minute prüft es die Laufwerke, die Windows-Spiegelung, den freien Speicherplatz und die Temperaturen. Stimmt wirklich etwas nicht, erhalten Sie eine Windows-Benachrichtigung und das Symbol bekommt einen roten Punkt. Das Netzwerk wird dann nicht gemessen; die Programme mit der höchsten Last zeichnet nur die Blackbox auf. Ausschalten können Sie das unter „Einstellungen“ → „Warnungen“.",
   "help.5.t": "Warum Windows beim Netzwerk um Erlaubnis fragt",
-  "help.5": "Nur ein Administrator kann sehen, wie viel jedes Programm herunter- und hochlädt. Wenn Sie auf „Nach Programm messen“ klicken, startet ein kleines Hilfsprogramm. Es zählt die Bytes, sieht sich aber nicht an, was sie enthalten. Es wird beendet, wenn Sie das Programm schließen.",
+  "help.5": "Nur ein Administrator kann sehen, wie viel jedes Programm herunter- und hochlädt. Wenn Sie auf „Nach Programm messen“ klicken, startet ein kleines Hilfsprogramm. Es zählt die Bytes, sieht sich aber nicht an, was sie enthalten. Es wird beendet, wenn Sie das Programm schließen. Ist „Auf dem Handy“ eingeschaltet, läuft es weiter, solange das Programm neben der Uhr ist, damit auch das Handy es sieht.",
   "detail.drives": "Laufwerke und Speicherplatz",
   "detail.health": "Zustand laut Windows",
   "detail.healthy": "fehlerfrei",
@@ -335,5 +335,12 @@
   "phone.https": "HTTPS ist in Ihrem Tailscale-Netzwerk noch nicht erlaubt.",
   "phone.httpsBtn": "HTTPS erlauben",
   "help.9.t": "Wie sehe ich den Computer auf dem Handy",
-  "help.9": "Wenn sich die Seite nicht öffnet, prüfen Sie, ob Tailscale auf dem Handy eingeschaltet ist und ob der Computer läuft und nicht im Ruhezustand ist. Wegen HTTPS erscheint der Name des Computers in Tailscale in einer öffentlichen Zertifikatsliste. Dort steht nur der Name, Zugriff bekommt dadurch niemand. Zum Beenden schalten Sie „Auf dem Handy“ aus."
+  "help.9": "Wenn sich die Seite nicht öffnet, prüfen Sie, ob Tailscale auf dem Handy eingeschaltet ist und ob der Computer läuft und nicht im Ruhezustand ist. Wegen HTTPS erscheint der Name des Computers in Tailscale in einer öffentlichen Zertifikatsliste. Dort steht nur der Name, Zugriff bekommt dadurch niemand. Zum Beenden schalten Sie „Auf dem Handy“ aus.",
+  "top.gpu": "Grafikkartennutzung jetzt",
+  "top.disk": "Lesen und Schreiben jetzt",
+  "gpu.quiet": "Zurzeit nutzt kein Programm die Grafikkarte.",
+  "disk.quiet": "Zurzeit liest oder schreibt kein Programm.",
+  "net.phone": "Windows erlaubt das nur am Computer. Öffnen Sie dort MaxaPCStatus und klicken Sie auf „Netzwerk“ und „Nach Programm messen“. Danach sieht es auch das Handy, solange das Programm läuft.",
+  "help.10.t": "Wie sehe ich, welches Programm die Last verursacht?",
+  "help.10": "Klicken Sie auf dem Startbildschirm auf Prozessor, Speicher, Grafikkarte, Laufwerke oder Netzwerk. Bei der Grafikkarte zählt ihr am stärksten ausgelasteter Teil, wie im Task-Manager. Bei den Laufwerken zählt alles, was ein Programm liest und schreibt, auch das, was Windows aus dem Speicher liefert. Die Zahl kann deshalb höher sein als der tatsächliche Datenverkehr des Laufwerks."
 }

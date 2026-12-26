@@ -21,6 +21,7 @@ public sealed class NetMeter(Action<string> launch, Action<string>? log = null) 
     NamedPipeServerStream? _pipe;
     volatile bool _disposed;
     volatile NetState _state;
+    readonly HashSet<string> _viewers = [];
 
     public NetState State => _state;
 
@@ -70,8 +71,18 @@ public sealed class NetMeter(Action<string> launch, Action<string>? log = null) 
         _state = NetState.On;
     }
 
-    /// <summary>При минимизиран прозорец помощникът спира да слуша мрежата.</summary>
-    public void Pause(bool on)
+    /// <summary>Прозорецът и телефонът казват кога гледат. Когато никой не гледа, помощникът спира да слуша мрежата.</summary>
+    public void Watch(string who, bool on)
+    {
+        lock (_viewers)
+        {
+            bool before = _viewers.Count > 0;
+            if (on) _viewers.Add(who); else _viewers.Remove(who);
+            if (_viewers.Count > 0 != before) Pause(before);
+        }
+    }
+
+    void Pause(bool on)
     {
         if (_pipe is not { IsConnected: true } p) return;
         try { p.WriteAsync(new[] { on ? (byte)'p' : (byte)'r' }).AsTask().ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted); }

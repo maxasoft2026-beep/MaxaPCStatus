@@ -217,7 +217,7 @@
   "help.6.t": "Wat het programma naast de klok doet",
   "help.6": "Eén keer per minuut controleert het de schijven, de Windows-spiegel, de vrije ruimte en de temperaturen. Is er echt iets mis, dan krijg je een melding van Windows en een rode stip op het pictogram. Het netwerk wordt dan niet gemeten; de zwaarste programma’s worden alleen door de zwarte doos vastgelegd. Je kunt dit uitzetten via ‘Instellingen’ → ‘Waarschuwingen’.",
   "help.5.t": "Waarom Windows toestemming vraagt voor het netwerk",
-  "help.5": "Alleen een beheerder kan zien hoeveel elk programma downloadt en uploadt. Als je op “Per programma meten” klikt, start een klein hulpprogramma. Het telt de bytes, maar kijkt niet wat erin staat. Het stopt wanneer je het programma sluit.",
+  "help.5": "Alleen een beheerder kan zien hoeveel elk programma downloadt en uploadt. Als je op “Per programma meten” klikt, start een klein hulpprogramma. Het telt de bytes, maar kijkt niet wat erin staat. Het stopt wanneer je het programma sluit. Als “Op je telefoon” aan staat, blijft het draaien zolang het programma naast de klok staat, zodat ook de telefoon het ziet.",
   "detail.drives": "Schijven en ruimte",
   "detail.health": "Conditie volgens Windows",
   "detail.healthy": "in orde",
@@ -335,5 +335,12 @@
   "phone.https": "HTTPS is nog niet toegestaan in je Tailscale-netwerk.",
   "phone.httpsBtn": "HTTPS toestaan",
   "help.9.t": "Hoe zie ik de computer op mijn telefoon",
-  "help.9": "Opent de pagina niet, controleer dan of Tailscale op de telefoon aan staat en of de computer aan is en niet slaapt. Door HTTPS staat de naam van de computer in Tailscale in een openbare lijst met certificaten. Daar staat alleen de naam en die geeft niemand toegang. Zet ‘Op je telefoon’ uit om te stoppen."
+  "help.9": "Opent de pagina niet, controleer dan of Tailscale op de telefoon aan staat en of de computer aan is en niet slaapt. Door HTTPS staat de naam van de computer in Tailscale in een openbare lijst met certificaten. Daar staat alleen de naam en die geeft niemand toegang. Zet ‘Op je telefoon’ uit om te stoppen.",
+  "top.gpu": "Gebruikt nu de grafische kaart",
+  "top.disk": "Leest en schrijft nu",
+  "gpu.quiet": "Geen enkel programma gebruikt nu de grafische kaart.",
+  "disk.quiet": "Geen enkel programma leest of schrijft nu.",
+  "net.phone": "Windows staat dit alleen op de computer toe. Open daar MaxaPCStatus en klik op “Netwerk” en “Per programma meten”. Daarna ziet de telefoon het ook, zolang het programma draait.",
+  "help.10.t": "Hoe zie ik welk programma de belasting veroorzaakt?",
+  "help.10": "Klik op het startscherm op de processor, het geheugen, de grafische kaart, de schijven of het netwerk. Bij de grafische kaart telt het drukste onderdeel, net als in Taakbeheer. Bij de schijven telt alles wat een programma leest en schrijft, ook wat Windows uit het geheugen levert. Het getal kan dus hoger zijn dan het echte verkeer van de schijf."
 }

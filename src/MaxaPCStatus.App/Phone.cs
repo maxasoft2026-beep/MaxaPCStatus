@@ -17,6 +17,7 @@ public sealed class Phone : IDisposable
     static readonly string Tailscale = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Tailscale", "tailscale.exe");
     readonly Settings _settings;
     readonly Func<ShareState?> _computers;
+    readonly NetMeter _net;
     readonly Action<PhoneState> _changed;
     readonly CancellationTokenSource _stop = new();
     readonly SemaphoreSlim _gate = new(1, 1);
@@ -31,9 +32,9 @@ public sealed class Phone : IDisposable
 
     public PhoneState State { get; private set; } = new("wait");
 
-    public Phone(Settings settings, Func<ShareState?> computers, Action<PhoneState> changed)
+    public Phone(Settings settings, Func<ShareState?> computers, NetMeter net, Action<PhoneState> changed)
     {
-        (_settings, _computers, _changed) = (settings, computers, changed);
+        (_settings, _computers, _net, _changed) = (settings, computers, net, changed);
         _idle = new(_ => Rest(), null, 30_000, 30_000);
         _ = Task.Run(LoopAsync);
     }
@@ -126,7 +127,7 @@ public sealed class Phone : IDisposable
                 });
             case "/api/data":
                 var snap = await SnapAsync(r.Query.GetValueOrDefault("page") == "processes");
-                return Reply(new { snap, share = new { type = "share", folder = _settings.Share.Length > 0 ? "on" : "", state = _computers() } });
+                return Reply(new { snap, net = _net.State, share = new { type = "share", folder = _settings.Share.Length > 0 ? "on" : "", state = _computers() } });
             case "/api/box":
                 bool crash = r.Query.GetValueOrDefault("crash") == "1";
                 return Reply(new { type = "box", crash, rows = await Task.Run(() => BoxFile.Read(crash ? Recorder.Crash : Recorder.Now)) });
@@ -143,6 +144,7 @@ public sealed class Phone : IDisposable
         try
         {
             Volatile.Write(ref _askedAt, Environment.TickCount64);
+            _net.Watch("phone", true);
             if (_sensors is null)
             {
                 _sensors = new(Store.Installed ? Watcher.Path("ogledala.json") : null);
@@ -153,7 +155,7 @@ public sealed class Phone : IDisposable
             }
             if (_sampledAt == 0 || Environment.TickCount64 - _sampledAt >= 900)
             {
-                await Task.Run(() => (_read, _rows) = (_sensors.Read(), _procs!.Sample()));
+                await Task.Run(() => { _read = _sensors.Read(); _rows = MainWindow.WithLoad(_procs!.Sample(), _sensors.GpuByProcess, _net.Rates); });
                 _sampledAt = Environment.TickCount64;
             }
             return Evaluator.Build(_read, all ? _rows : MainWindow.Heaviest(_rows), null);
@@ -164,7 +166,7 @@ public sealed class Phone : IDisposable
     void Rest()
     {
         if (Environment.TickCount64 - Volatile.Read(ref _askedAt) < 60_000 || !_gate.Wait(0)) return;
-        try { _sensors?.Dispose(); (_sensors, _procs, _rows) = (null, null, []); }
+        try { _net.Watch("phone", false); _sensors?.Dispose(); (_sensors, _procs, _rows) = (null, null, []); }
         finally { _gate.Release(); }
     }
 
@@ -182,6 +184,7 @@ public sealed class Phone : IDisposable
     public void Dispose()
     {
         _stop.Cancel();
+        _net.Watch("phone", false);
         _idle.Dispose();
         _server?.Dispose();
         if (_gate.Wait(2000)) { _sensors?.Dispose(); _sensors = null; }

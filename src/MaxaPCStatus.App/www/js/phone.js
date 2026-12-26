@@ -4,7 +4,7 @@ const mem={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v
 let page='home',timer=0,busy=false,again=false,failed=0,donate='';
 async function start(){try{const m=await get('api/init');donate=m.donate;const s=m.settings;s.view=mem.get('view')??'plain';s.motion=mem.get('motion')??'eco';s.netUnit=mem.get('unit')??'bit';if(mem.get('seen')===String(s.crashAt))s.crashShow=false;document.title=m.computer+' – MaxaPCStatus';emit(m);poll()}catch{setTimeout(start,3000)}}
 async function poll(){clearTimeout(timer);if(document.hidden)return;if(busy){again=true;return}busy=true;
- try{const m=await get('api/data?page='+page);failed=0;emit({type:'data',snap:m.snap,net:'off'});emit(m.share);emit({type:'lost',on:false})}catch{if(++failed>1)emit({type:'lost',on:true})}
+ try{const m=await get('api/data?page='+page);failed=0;emit({type:'data',snap:m.snap,net:m.net});emit(m.share);emit({type:'lost',on:false})}catch{if(++failed>1)emit({type:'lost',on:true})}
  busy=false;timer=setTimeout(poll,again?0:2000);again=false}
 document.addEventListener('visibilitychange',()=>{emit({type:'visible',on:!document.hidden});poll()});
 window.maxaPhone={addEventListener:(_,f)=>on.push(f),postMessage(m){

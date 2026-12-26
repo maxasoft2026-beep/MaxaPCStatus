@@ -217,7 +217,7 @@
   "help.6.t": "Co program dělá vedle hodin",
   "help.6": "Jednou za minutu kontroluje disky, zrcadlo Windows, volné místo a teploty. Pokud opravdu něco není v pořádku, dostanete oznámení Windows a na ikoně bude červená tečka. Síť se přitom neměří a nejnáročnější programy zaznamenává jen černá skříňka. Vypnout to lze v části „Nastavení“ → „Upozornění“.",
   "help.5.t": "Proč se Windows ptá na povolení kvůli síti",
-  "help.5": "Jen správce může vidět, kolik který program stahuje a odesílá. Když kliknete na „Změřit podle programů“, spustí se malý pomocný program. Počítá bajty, ale nedívá se, co obsahují. Skončí, když program zavřete.",
+  "help.5": "Jen správce může vidět, kolik který program stahuje a odesílá. Když kliknete na „Změřit podle programů“, spustí se malý pomocný program. Počítá bajty, ale nedívá se, co obsahují. Skončí, když program zavřete. Je-li zapnuto „V telefonu“, běží dál, dokud je program vedle hodin, aby to viděl i telefon.",
   "detail.drives": "Disky a místo",
   "detail.health": "Stav podle Windows",
   "detail.healthy": "v pořádku",
@@ -335,5 +335,12 @@
   "phone.https": "HTTPS ve vaší síti Tailscale zatím není povoleno.",
   "phone.httpsBtn": "Povolit HTTPS",
   "help.9.t": "Jak vidět počítač v telefonu",
-  "help.9": "Pokud se stránka neotevře, zkontrolujte, zda je v telefonu zapnutý Tailscale a zda je počítač zapnutý a nespí. Kvůli HTTPS se název počítače v Tailscale objeví ve veřejném seznamu certifikátů. Je tam jen název a nikomu nedává přístup. Chcete-li přestat, vypněte „V telefonu“."
+  "help.9": "Pokud se stránka neotevře, zkontrolujte, zda je v telefonu zapnutý Tailscale a zda je počítač zapnutý a nespí. Kvůli HTTPS se název počítače v Tailscale objeví ve veřejném seznamu certifikátů. Je tam jen název a nikomu nedává přístup. Chcete-li přestat, vypněte „V telefonu“.",
+  "top.gpu": "Co teď používá grafickou kartu",
+  "top.disk": "Co teď čte a zapisuje",
+  "gpu.quiet": "Grafickou kartu teď nepoužívá žádný program.",
+  "disk.quiet": "Žádný program teď nečte ani nezapisuje.",
+  "net.phone": "Windows to dovolí jen na počítači. Otevřete tam MaxaPCStatus, klikněte na „Síť“ a „Změřit podle programů“. Potom to uvidí i telefon, dokud program běží.",
+  "help.10.t": "Jak zjistím, který program způsobuje zátěž?",
+  "help.10": "Klikněte na procesor, paměť, grafickou kartu, disky nebo síť na úvodní obrazovce. U grafické karty se počítá její nejvytíženější část, stejně jako ve Správci úloh. U disků se počítá vše, co program čte a zapisuje, i to, co Windows poskytne z paměti, proto může být číslo vyšší než skutečná činnost disku."
 }

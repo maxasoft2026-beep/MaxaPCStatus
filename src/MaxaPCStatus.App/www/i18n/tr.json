@@ -217,7 +217,7 @@
   "help.6.t": "Program saatin yanında ne yapar",
   "help.6": "Dakikada bir diskleri, Windows yansıtmasını, boş alanı ve sıcaklıkları denetler. Gerçekten bir sorun varsa Windows bildirimi alırsınız ve simgede kırmızı bir nokta olur. O sırada ağ ölçülmez; bilgisayarı en çok yoran programları yalnızca kara kutu kaydeder. “Ayarlar” → “Uyarılar” bölümünden kapatabilirsiniz.",
   "help.5.t": "Windows ağ için neden izin istiyor",
-  "help.5": "Her programın ne kadar indirip yüklediğini yalnızca bir yönetici görebilir. “Programa göre ölç” düğmesine tıkladığınızda küçük bir yardımcı program başlar. Baytları sayar ama içlerinde ne olduğuna bakmaz. Programı kapattığınızda durur.",
+  "help.5": "Her programın ne kadar indirip yüklediğini yalnızca bir yönetici görebilir. “Programa göre ölç” düğmesine tıkladığınızda küçük bir yardımcı program başlar. Baytları sayar ama içlerinde ne olduğuna bakmaz. Programı kapattığınızda durur. “Telefonda” açıksa program saatin yanında olduğu sürece çalışmaya devam eder, böylece telefon da görebilir.",
   "detail.drives": "Diskler ve alan",
   "detail.health": "Windows’a göre sağlık",
   "detail.healthy": "sağlıklı",
@@ -335,5 +335,12 @@
   "phone.https": "Tailscale ağınızda HTTPS’ye henüz izin verilmiyor.",
   "phone.httpsBtn": "HTTPS’ye izin ver",
   "help.9.t": "Bilgisayarı telefonumda nasıl görürüm",
-  "help.9": "Sayfa açılmazsa telefonda Tailscale’in etkin olduğunu, bilgisayarın açık olduğunu ve uyku modunda olmadığını kontrol edin. HTTPS nedeniyle bilgisayarın Tailscale’deki adı herkese açık bir sertifika listesinde görünür. Orada yalnızca ad vardır ve kimseye erişim vermez. Durdurmak için “Telefonda” seçeneğini kapatın."
+  "help.9": "Sayfa açılmazsa telefonda Tailscale’in etkin olduğunu, bilgisayarın açık olduğunu ve uyku modunda olmadığını kontrol edin. HTTPS nedeniyle bilgisayarın Tailscale’deki adı herkese açık bir sertifika listesinde görünür. Orada yalnızca ad vardır ve kimseye erişim vermez. Durdurmak için “Telefonda” seçeneğini kapatın.",
+  "top.gpu": "Şu an ekran kartını kullananlar",
+  "top.disk": "Şu an okuyan ve yazanlar",
+  "gpu.quiet": "Şu anda hiçbir program ekran kartını kullanmıyor.",
+  "disk.quiet": "Şu anda hiçbir program okumuyor veya yazmıyor.",
+  "net.phone": "Windows buna yalnızca bilgisayarda izin verir. Orada MaxaPCStatus’u açın, “Ağ” ve “Programa göre ölç” seçeneklerine tıklayın. Program çalıştığı sürece telefon da bunu görür.",
+  "help.10.t": "Yükü hangi programın oluşturduğunu nasıl görürüm?",
+  "help.10": "Ana ekranda işlemciye, belleğe, ekran kartına, disklere veya ağa tıklayın. Ekran kartında, Görev Yöneticisi’nde olduğu gibi en yoğun bölüm sayılır. Disklerde, Windows’un bellekten verdikleri dahil bir programın okuduğu ve yazdığı her şey sayılır; bu yüzden sayı diskin gerçek trafiğinden yüksek olabilir."
 }

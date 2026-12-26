@@ -217,7 +217,7 @@
   "help.6.t": "What the program does next to the clock",
   "help.6": "Once a minute it checks the disks, the Windows mirror, the free space and the temperatures. If something is really wrong, you get a notification from Windows and a red dot on the icon. The network is not measured then; the busiest programs are recorded only by the black box. You can turn this off in “Settings” → “Warnings”.",
   "help.5.t": "Why Windows asks for permission for the network",
-  "help.5": "Only an administrator can see how much each program downloads and uploads. When you click “Measure by program”, a small helper starts. It counts the bytes but does not look at what is in them. It stops when you close the program.",
+  "help.5": "Only an administrator can see how much each program downloads and uploads. When you click “Measure by program”, a small helper starts. It counts the bytes but does not look at what is in them. It stops when you close the program. If “On your phone” is on, it keeps running while the program is next to the clock, so that the phone can see it too.",
   "detail.drives": "Drives and space",
   "detail.health": "Health according to Windows",
   "detail.healthy": "healthy",
@@ -335,5 +335,12 @@
   "phone.https": "HTTPS is not allowed yet in your Tailscale network.",
   "phone.httpsBtn": "Allow HTTPS",
   "help.9.t": "How to see the computer on my phone",
-  "help.9": "If the page does not open, check that Tailscale is turned on on the phone and that the computer is on and not asleep. Because of HTTPS, the computer’s name in Tailscale appears in a public list of certificates. Only the name is there, and it gives nobody access. To stop, turn off “On your phone”."
+  "help.9": "If the page does not open, check that Tailscale is turned on on the phone and that the computer is on and not asleep. Because of HTTPS, the computer’s name in Tailscale appears in a public list of certificates. Only the name is there, and it gives nobody access. To stop, turn off “On your phone”.",
+  "top.gpu": "Using the graphics card now",
+  "top.disk": "Reading and writing now",
+  "gpu.quiet": "No program is using the graphics card right now.",
+  "disk.quiet": "No program is reading or writing right now.",
+  "net.phone": "Windows allows this only on the computer. Open MaxaPCStatus there, click “Network” and “Measure by program”. The phone will then see it too, for as long as the program keeps running.",
+  "help.10.t": "How do I see which program is causing the load?",
+  "help.10": "Click the processor, memory, graphics card, drives or network on the home screen. For the graphics card, the busiest part of it is counted, as in Task Manager. For the drives, everything a program reads and writes is counted, including what Windows serves from memory, so the number may be higher than the real traffic of the drive."
 }

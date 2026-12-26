@@ -51,6 +51,7 @@ public sealed class Tray : IDisposable
     Watcher? _watcher;
     Recorder? _recorder;
     Phone? _phone;
+    NetMeter _net = MainWindow.NewMeter();
     readonly System.Drawing.Icon _calm = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!)!, _alarm;
     bool _bad;
     bool _windowsEnds;
@@ -122,7 +123,7 @@ public sealed class Tray : IDisposable
     /// <summary>Пуска или спира достъпа от телефона според настройките.</summary>
     void OnPhone()
     {
-        if (_settings.Phone) _phone ??= new(_settings, () => _computers, s => _app.Dispatcher.BeginInvoke(() => { if (_phone is not null) _window?.ShowPhone(s); }));
+        if (_settings.Phone) _phone ??= new(_settings, () => _computers, _net, s => _app.Dispatcher.BeginInvoke(() => { if (_phone is not null) _window?.ShowPhone(s); }));
         else { _phone?.Forget(); _phone = null; }
         _window?.ShowPhone(_phone?.State ?? new("off"));
     }
@@ -188,7 +189,7 @@ public sealed class Tray : IDisposable
     {
         if (_window is null)
         {
-            _window = new(new Options(false, null, null, null, null, false), _updater, _settings);
+            _window = new(new Options(false, null, null, null, null, false), _updater, _settings, _net);
             _window.SettingsChanged += Apply;
             _window.NoticeTried += TryNotice;
             _window.ComputerRemoved += id => _watcher?.Remove(id);
@@ -207,6 +208,8 @@ public sealed class Tray : IDisposable
     {
         if (_windowsEnds || _app.Dispatcher.HasShutdownStarted) return;
         if (!Stays) { Exit(); return; }
+        // Разрешението за мрежата важи, докато някой може да я гледа: прозорецът или телефонът.
+        if (_phone is null) { _net.Dispose(); _net = MainWindow.NewMeter(); }
         if (Update()) return;
         if (!_settings.TrayHint)
         {
@@ -233,7 +236,7 @@ public sealed class Tray : IDisposable
         Quit();
     }
 
-    void Quit() { _phone?.Dispose(); _phone = null; _watcher?.Leave(SharedStatus.Off); _watcher?.Dispose(); _watcher = null; _icon.Visible = false; _app.Shutdown(); }
+    void Quit() { _phone?.Dispose(); _phone = null; _net.Dispose(); _watcher?.Leave(SharedStatus.Off); _watcher?.Dispose(); _watcher = null; _icon.Visible = false; _app.Shutdown(); }
 
     void Apply()
     {

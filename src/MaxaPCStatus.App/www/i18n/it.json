@@ -217,7 +217,7 @@
   "help.6.t": "Che cosa fa il programma accanto all’orologio",
   "help.6": "Una volta al minuto controlla i dischi, il mirror di Windows, lo spazio libero e le temperature. Se qualcosa non va davvero, ricevi una notifica di Windows e un punto rosso sull’icona. In quel momento la rete non viene misurata; i programmi più pesanti li registra solo la scatola nera. Puoi disattivarlo in “Impostazioni” → “Avvisi”.",
   "help.5.t": "Perché Windows chiede l’autorizzazione per la rete",
-  "help.5": "Solo un amministratore può vedere quanto scarica e carica ogni programma. Quando fai clic su «Misura per programma» si avvia un piccolo componente ausiliario. Conta i byte, ma non guarda cosa contengono. Si ferma quando chiudi il programma.",
+  "help.5": "Solo un amministratore può vedere quanto scarica e carica ogni programma. Quando fai clic su «Misura per programma» si avvia un piccolo componente ausiliario. Conta i byte, ma non guarda cosa contengono. Si ferma quando chiudi il programma. Se «Sul telefono» è attivo, continua finché il programma è accanto all’orologio, così lo vede anche il telefono.",
   "detail.drives": "Dischi e spazio",
   "detail.health": "Stato secondo Windows",
   "detail.healthy": "integro",
@@ -335,5 +335,12 @@
   "phone.https": "HTTPS non è ancora consentito nella tua rete Tailscale.",
   "phone.httpsBtn": "Consenti HTTPS",
   "help.9.t": "Come vedere il computer sul telefono",
-  "help.9": "Se la pagina non si apre, controlla che Tailscale sia attivo sul telefono e che il computer sia acceso e non in sospensione. A causa di HTTPS, il nome del computer in Tailscale compare in un elenco pubblico di certificati. C’è solo il nome e non dà accesso a nessuno. Per smettere, disattiva “Sul telefono”."
+  "help.9": "Se la pagina non si apre, controlla che Tailscale sia attivo sul telefono e che il computer sia acceso e non in sospensione. A causa di HTTPS, il nome del computer in Tailscale compare in un elenco pubblico di certificati. C’è solo il nome e non dà accesso a nessuno. Per smettere, disattiva “Sul telefono”.",
+  "top.gpu": "Usano ora la scheda grafica",
+  "top.disk": "Leggono e scrivono ora",
+  "gpu.quiet": "Nessun programma sta usando la scheda grafica in questo momento.",
+  "disk.quiet": "Nessun programma sta leggendo o scrivendo in questo momento.",
+  "net.phone": "Windows lo consente solo sul computer. Apri lì MaxaPCStatus e fai clic su «Rete» e su «Misura per programma». Poi lo vedrà anche il telefono, finché il programma resta in funzione.",
+  "help.10.t": "Come vedo quale programma causa il carico?",
+  "help.10": "Fai clic su processore, memoria, scheda grafica, dischi o rete nella schermata iniziale. Per la scheda grafica conta la sua parte più occupata, come in Gestione attività. Per i dischi conta tutto ciò che un programma legge e scrive, anche quello che Windows fornisce dalla memoria, quindi il numero può essere più alto del traffico reale del disco."
 }

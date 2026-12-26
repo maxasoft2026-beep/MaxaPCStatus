@@ -26,7 +26,7 @@ public sealed record DriveState(string Name, string Label, long Total, long Free
 /// <summary>Health: 0 здрав, 1 предупреждение, 2 повреден, всичко друго – не се знае. Number е номерът в Windows, -1 – не се знае.</summary>
 public sealed record PhysicalDisk(string Name, int Health, long Size, string Kind, int Number = -1, bool Internal = false, bool InPool = false, bool Nvme = false);
 
-public sealed record ProcessRow(string Name, string Exe, int Pid, int Count, double Cpu, long Memory, double Io, bool Protected, double NetDown = 0, double NetUp = 0, bool Slow = false);
+public sealed record ProcessRow(string Name, string Exe, int Pid, int Count, double Cpu, long Memory, double Io, bool Protected, double NetDown = 0, double NetUp = 0, bool Slow = false, double Gpu = 0);
 
 /// <summary>Суровите измервания. null = не може да се провери.</summary>
 public sealed record Readings

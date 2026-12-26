@@ -217,7 +217,7 @@
   "help.6.t": "Qué hace el programa junto al reloj",
   "help.6": "Una vez por minuto comprueba los discos, el espejo de Windows, el espacio libre y las temperaturas. Si algo va realmente mal, recibes una notificación de Windows y el icono lleva un punto rojo. Entonces no se mide la red; los programas que más cargan el equipo solo los registra la caja negra. Puedes desactivarlo en «Configuración» → «Avisos».",
   "help.5.t": "Por qué Windows pide permiso para la red",
-  "help.5": "Solo un administrador puede ver cuánto descarga y sube cada programa. Al hacer clic en «Medir por programa» se inicia un pequeño componente auxiliar. Cuenta los bytes, pero no mira qué contienen. Se detiene cuando cierras el programa.",
+  "help.5": "Solo un administrador puede ver cuánto descarga y sube cada programa. Al hacer clic en «Medir por programa» se inicia un pequeño componente auxiliar. Cuenta los bytes, pero no mira qué contienen. Se detiene cuando cierras el programa. Si «En el teléfono» está activado, sigue funcionando mientras el programa está junto al reloj, para que también lo vea el teléfono.",
   "detail.drives": "Discos y espacio",
   "detail.health": "Estado según Windows",
   "detail.healthy": "en buen estado",
@@ -335,5 +335,12 @@
   "phone.https": "HTTPS aún no está permitido en su red de Tailscale.",
   "phone.httpsBtn": "Permitir HTTPS",
   "help.9.t": "Cómo ver el equipo en mi teléfono",
-  "help.9": "Si la página no se abre, compruebe que Tailscale esté activado en el teléfono y que el equipo esté encendido y no en suspensión. Debido a HTTPS, el nombre del equipo en Tailscale aparece en una lista pública de certificados. Allí solo está el nombre y no da acceso a nadie. Para dejar de usarlo, desactive «En el teléfono»."
+  "help.9": "Si la página no se abre, compruebe que Tailscale esté activado en el teléfono y que el equipo esté encendido y no en suspensión. Debido a HTTPS, el nombre del equipo en Tailscale aparece en una lista pública de certificados. Allí solo está el nombre y no da acceso a nadie. Para dejar de usarlo, desactive «En el teléfono».",
+  "top.gpu": "Usan ahora la tarjeta gráfica",
+  "top.disk": "Leen y escriben ahora",
+  "gpu.quiet": "Ningún programa está usando la tarjeta gráfica en este momento.",
+  "disk.quiet": "Ningún programa está leyendo ni escribiendo en este momento.",
+  "net.phone": "Windows solo lo permite en el equipo. Abre allí MaxaPCStatus y haz clic en «Red» y en «Medir por programa». Después también lo verá el teléfono mientras el programa siga funcionando.",
+  "help.10.t": "¿Cómo veo qué programa causa la carga?",
+  "help.10": "Haz clic en el procesador, la memoria, la tarjeta gráfica, los discos o la red en la pantalla de inicio. En la tarjeta gráfica se cuenta su parte más ocupada, como en el Administrador de tareas. En los discos se cuenta todo lo que un programa lee y escribe, incluido lo que Windows entrega desde la memoria, por lo que el número puede ser mayor que la actividad real del disco."
 }

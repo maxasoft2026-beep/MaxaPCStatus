@@ -217,7 +217,7 @@
   "help.6.t": "Co program robi obok zegara",
   "help.6": "Raz na minutę sprawdza dyski, kopię lustrzaną Windows, wolne miejsce i temperatury. Jeśli coś naprawdę jest nie tak, Windows pokazuje powiadomienie, a na ikonie jest czerwona kropka. Sieć nie jest wtedy mierzona, a najbardziej obciążające programy zapisuje tylko czarna skrzynka. Można to wyłączyć: „Ustawienia” → „Ostrzeżenia”.",
   "help.5.t": "Dlaczego Windows pyta o zgodę w sprawie sieci",
-  "help.5": "Tylko administrator może zobaczyć, ile pobiera i wysyła każdy program. Gdy klikniesz „Zmierz według programów”, uruchamia się mały program pomocniczy. Liczy bajty, ale nie sprawdza, co zawierają. Kończy pracę, gdy zamkniesz program.",
+  "help.5": "Tylko administrator może zobaczyć, ile pobiera i wysyła każdy program. Gdy klikniesz „Zmierz według programów”, uruchamia się mały program pomocniczy. Liczy bajty, ale nie sprawdza, co zawierają. Kończy pracę, gdy zamkniesz program. Jeśli „Na telefonie” jest włączone, działa dalej, dopóki program jest obok zegara, aby widział to też telefon.",
   "detail.drives": "Dyski i miejsce",
   "detail.health": "Stan według Windows",
   "detail.healthy": "dobry",
@@ -335,5 +335,12 @@
   "phone.https": "HTTPS nie jest jeszcze dozwolony w Twojej sieci Tailscale.",
   "phone.httpsBtn": "Zezwól na HTTPS",
   "help.9.t": "Jak widzieć komputer na telefonie",
-  "help.9": "Jeśli strona się nie otwiera, sprawdź, czy Tailscale jest włączony na telefonie oraz czy komputer jest włączony i nie śpi. Z powodu HTTPS nazwa komputera w Tailscale pojawia się na publicznej liście certyfikatów. Jest tam tylko nazwa i nikomu nie daje ona dostępu. Aby przestać, wyłącz „Na telefonie”."
+  "help.9": "Jeśli strona się nie otwiera, sprawdź, czy Tailscale jest włączony na telefonie oraz czy komputer jest włączony i nie śpi. Z powodu HTTPS nazwa komputera w Tailscale pojawia się na publicznej liście certyfikatów. Jest tam tylko nazwa i nikomu nie daje ona dostępu. Aby przestać, wyłącz „Na telefonie”.",
+  "top.gpu": "Co teraz używa karty graficznej",
+  "top.disk": "Co teraz czyta i zapisuje",
+  "gpu.quiet": "Żaden program nie używa teraz karty graficznej.",
+  "disk.quiet": "Żaden program teraz nie czyta ani nie zapisuje.",
+  "net.phone": "Windows pozwala na to tylko na komputerze. Otwórz tam MaxaPCStatus, kliknij „Sieć” i „Zmierz według programów”. Potem zobaczy to też telefon, dopóki program działa.",
+  "help.10.t": "Jak sprawdzić, który program powoduje obciążenie?",
+  "help.10": "Kliknij procesor, pamięć, kartę graficzną, dyski lub sieć na ekranie głównym. Dla karty graficznej liczy się jej najbardziej zajęta część, jak w Menedżerze zadań. Dla dysków liczy się wszystko, co program czyta i zapisuje, także to, co Windows podaje z pamięci, więc liczba może być większa niż rzeczywista praca dysku."
 }

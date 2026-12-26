@@ -217,7 +217,7 @@
   "help.6.t": "Mit csinál a program az óra mellett",
   "help.6": "Percenként egyszer ellenőrzi a meghajtókat, a Windows tükrözését, a szabad helyet és a hőmérsékleteket. Ha valami tényleg nincs rendben, a Windows értesítést küld, az ikonon pedig piros pont látható. A hálózatot ilyenkor nem méri, a legnagyobb terhelést okozó programokat pedig csak a fekete doboz rögzíti. Itt kapcsolható ki: „Beállítások” → „Figyelmeztetések”.",
   "help.5.t": "Miért kér engedélyt a Windows a hálózathoz",
-  "help.5": "Csak rendszergazda láthatja, hogy az egyes programok mennyit töltenek le és fel. Ha a „Mérés programonként” gombra kattint, elindul egy kis segédprogram. Megszámolja a bájtokat, de nem nézi meg, mi van bennük. Leáll, amikor bezárja a programot.",
+  "help.5": "Csak rendszergazda láthatja, hogy az egyes programok mennyit töltenek le és fel. Ha a „Mérés programonként” gombra kattint, elindul egy kis segédprogram. Megszámolja a bájtokat, de nem nézi meg, mi van bennük. Leáll, amikor bezárja a programot. Ha „A telefonon” be van kapcsolva, tovább fut, amíg a program az óra mellett van, hogy a telefon is lássa.",
   "detail.drives": "Meghajtók és tárhely",
   "detail.health": "Állapot a Windows szerint",
   "detail.healthy": "egészséges",
@@ -335,5 +335,12 @@
   "phone.https": "A HTTPS még nincs engedélyezve a Tailscale-hálózatában.",
   "phone.httpsBtn": "HTTPS engedélyezése",
   "help.9.t": "Hogyan láthatom a számítógépet a telefonomon",
-  "help.9": "Ha az oldal nem nyílik meg, ellenőrizze, hogy a Tailscale be van-e kapcsolva a telefonon, és hogy a számítógép be van-e kapcsolva, és nem alszik-e. A HTTPS miatt a számítógép Tailscale-beli neve megjelenik egy nyilvános tanúsítványlistában. Ott csak a név szerepel, és senkinek sem ad hozzáférést. A leállításhoz kapcsolja ki ezt: „A telefonon”."
+  "help.9": "Ha az oldal nem nyílik meg, ellenőrizze, hogy a Tailscale be van-e kapcsolva a telefonon, és hogy a számítógép be van-e kapcsolva, és nem alszik-e. A HTTPS miatt a számítógép Tailscale-beli neve megjelenik egy nyilvános tanúsítványlistában. Ott csak a név szerepel, és senkinek sem ad hozzáférést. A leállításhoz kapcsolja ki ezt: „A telefonon”.",
+  "top.gpu": "Videókártya-használat most",
+  "top.disk": "Olvasás és írás most",
+  "gpu.quiet": "Jelenleg egyetlen program sem használja a videókártyát.",
+  "disk.quiet": "Jelenleg egyetlen program sem olvas vagy ír.",
+  "net.phone": "A Windows ezt csak a számítógépen engedi. Nyissa meg ott a MaxaPCStatus programot, majd kattintson ide: „Hálózat”, „Mérés programonként”. Ezután a telefon is látja, amíg a program fut.",
+  "help.10.t": "Hogyan látom, melyik program okozza a terhelést?",
+  "help.10": "Kattintson a kezdőképernyőn a processzorra, a memóriára, a videókártyára, a meghajtókra vagy a hálózatra. A videókártyánál a legelfoglaltabb része számít, ahogy a Feladatkezelőben is. A meghajtóknál minden számít, amit egy program olvas és ír, az is, amit a Windows a memóriából ad, ezért a szám nagyobb lehet a meghajtó tényleges forgalmánál."
 }

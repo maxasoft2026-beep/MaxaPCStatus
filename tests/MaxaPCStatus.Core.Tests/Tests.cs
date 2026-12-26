@@ -63,6 +63,14 @@ public class EvaluatorTests
     [Fact] public void UnknownDiskHealthIsNotHealthy() =>
         Assert.Contains("diskHealth", Run(Normal with { Disks = [new("A", 5, 1, "")] }).Unknown);
 
+    [Fact] public void GpuByProcessTakesTheBusiestEngine()
+    {
+        var r = GpuCounter.ByProcess([
+            ("pid_10_luid_0x0_0x1_phys_0_eng_0_engtype_3D", 30), ("pid_10_luid_0x0_0x1_phys_0_eng_5_engtype_VideoDecode", 45),
+            ("pid_20_luid_0x0_0x1_phys_0_eng_0_engtype_3D", 0), ("pid_30_luid_0x0_0x1_phys_0_eng_0_engtype_3D", 130), ("_Total", 99), ("pid_x_luid", 9)]);
+        Assert.Equal(new() { [10] = 45, [30] = 100 }, r);
+    }
+
     [Fact] public void GpuSumsProcessesPerEngine() =>
         Assert.Equal(50, GpuCounter.Busiest([
             ("pid_1_luid_0x0_0x1_phys_0_eng_0_engtype_3D", 20), ("pid_2_luid_0x0_0x1_phys_0_eng_0_engtype_3D", 30),
@@ -489,10 +497,15 @@ public class NetworkTests
             got = b[0];
         }));
         Assert.Null(m.Rates);
+        m.Watch("window", true);
         var run = m.RunAsync(TimeSpan.FromSeconds(5));
         for (int i = 0; i < 50 && m.State != NetState.On; i++) await Task.Delay(50);
         Assert.Equal((750, 100), m.Rates![7]);
-        m.Pause(true);
+        m.Watch("phone", true);
+        m.Watch("window", false);
+        await Task.Delay(200);
+        Assert.Equal((byte)0, got); // телефонът още гледа
+        m.Watch("phone", false);
         await run.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal((byte)'p', got);
         Assert.Equal(NetState.Failed, m.State);
@@ -814,7 +827,7 @@ public class TextTests
         foreach (var k in new[] { "raid", "raidSplit", "raidLost", "raidWeak", "diskUnused", "diskWorn", "diskTemp", "fan", "temp", "diskBad", "diskWarn", "diskFull" }) { need.Add($"p.{k}"); need.Add($"p.{k}.advice"); if (k != "diskUnused") need.Add($"p.{k}.badge"); }
         foreach (var k in new[] { "cpu", "mem", "gpu", "disk", "raid", "net" }) need.Add($"ring.{k}");
         foreach (var k in new[] { "p.silent", "p.other" }) { need.Add(k); need.Add(k + ".advice"); }
-        foreach (var k in new[] { "phone.s1", "phone.s2", "phone.s3", "phone.s4", "phone.s5", "phone.install", "phone.installBtn", "phone.login", "phone.loginBtn", "phone.https", "phone.httpsBtn", "phone.failed", "help.9.t", "help.9", "share.noFolder", "share.readOnly", "share.change", "share.choose", "pc.off", "pc.sleep" }) need.Add(k);
+        foreach (var k in new[] { "phone.s1", "phone.s2", "phone.s3", "phone.s4", "phone.s5", "phone.install", "phone.installBtn", "phone.login", "phone.loginBtn", "phone.https", "phone.httpsBtn", "phone.failed", "help.9.t", "help.9", "help.10.t", "help.10", "top.gpu", "top.disk", "gpu.quiet", "disk.quiet", "net.phone", "share.noFolder", "share.readOnly", "share.change", "share.choose", "pc.off", "pc.sleep" }) need.Add(k);
         foreach (var k in new[] { "gpu", "temps", "cpuTemp", "diskTemps", "fans", "raid", "diskHealth" }) need.Add($"unknown.{k}");
         foreach (var k in new[] { "mem", "net" }) need.Add($"top.{k}");
         foreach (var k in new[] { "bit", "byte" }) need.Add($"unit.name.{k}");

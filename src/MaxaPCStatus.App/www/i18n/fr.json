@@ -217,7 +217,7 @@
   "help.6.t": "Ce que fait le programme près de l’horloge",
   "help.6": "Une fois par minute, il vérifie les disques, le miroir Windows, l’espace libre et les températures. Si quelque chose ne va vraiment pas, vous recevez une notification de Windows et l’icône porte un point rouge. Le réseau n’est alors pas mesuré ; seule la boîte noire enregistre les programmes les plus gourmands. Vous pouvez le désactiver dans « Paramètres » → « Avertissements ».",
   "help.5.t": "Pourquoi Windows demande une autorisation pour le réseau",
-  "help.5": "Seul un administrateur peut voir combien chaque programme reçoit et envoie. Quand vous cliquez sur « Mesurer par programme », un petit module démarre. Il compte les octets, mais ne regarde pas ce qu’ils contiennent. Il s’arrête quand vous fermez le programme.",
+  "help.5": "Seul un administrateur peut voir combien chaque programme reçoit et envoie. Quand vous cliquez sur « Mesurer par programme », un petit module démarre. Il compte les octets, mais ne regarde pas ce qu’ils contiennent. Il s’arrête quand vous fermez le programme. Si « Sur le téléphone » est activé, il continue tant que le programme est près de l’horloge, pour que le téléphone le voie aussi.",
   "detail.drives": "Disques et espace",
   "detail.health": "État selon Windows",
   "detail.healthy": "sain",
@@ -335,5 +335,12 @@
   "phone.https": "HTTPS n’est pas encore autorisé dans votre réseau Tailscale.",
   "phone.httpsBtn": "Autoriser HTTPS",
   "help.9.t": "Comment voir l’ordinateur sur mon téléphone",
-  "help.9": "Si la page ne s’ouvre pas, vérifiez que Tailscale est activé sur le téléphone et que l’ordinateur est allumé et n’est pas en veille. À cause de HTTPS, le nom de l’ordinateur dans Tailscale figure dans une liste publique de certificats. Seul le nom y figure et il ne donne accès à personne. Pour arrêter, désactivez « Sur le téléphone »."
+  "help.9": "Si la page ne s’ouvre pas, vérifiez que Tailscale est activé sur le téléphone et que l’ordinateur est allumé et n’est pas en veille. À cause de HTTPS, le nom de l’ordinateur dans Tailscale figure dans une liste publique de certificats. Seul le nom y figure et il ne donne accès à personne. Pour arrêter, désactivez « Sur le téléphone ».",
+  "top.gpu": "Carte graphique utilisée par",
+  "top.disk": "Lecture et écriture par",
+  "gpu.quiet": "Aucun programme n’utilise la carte graphique en ce moment.",
+  "disk.quiet": "Aucun programme ne lit ni n’écrit en ce moment.",
+  "net.phone": "Windows ne l’autorise que sur l’ordinateur. Ouvrez-y MaxaPCStatus, cliquez sur « Réseau » puis sur « Mesurer par programme ». Le téléphone le verra ensuite aussi, tant que le programme fonctionne.",
+  "help.10.t": "Comment voir quel programme cause la charge ?",
+  "help.10": "Cliquez sur le processeur, la mémoire, la carte graphique, les disques ou le réseau sur l’écran d’accueil. Pour la carte graphique, c’est sa partie la plus occupée qui compte, comme dans le Gestionnaire des tâches. Pour les disques, tout ce qu’un programme lit et écrit est compté, y compris ce que Windows fournit depuis la mémoire. Le nombre peut donc dépasser l’activité réelle du disque."
 }

@@ -217,7 +217,7 @@
   "help.6.t": "Apa yang dilakukan program di samping jam",
   "help.6": "Sekali per menit program memeriksa disk, mirror Windows, ruang kosong, dan suhu. Jika memang ada yang salah, Anda mendapat notifikasi dari Windows dan titik merah pada ikon. Saat itu jaringan tidak diukur; program yang paling membebani komputer hanya direkam oleh kotak hitam. Anda dapat menonaktifkannya di “Pengaturan” → “Peringatan”.",
   "help.5.t": "Mengapa Windows meminta izin untuk jaringan",
-  "help.5": "Hanya administrator yang dapat melihat berapa banyak yang diunduh dan diunggah setiap program. Saat Anda mengeklik “Ukur per program”, sebuah program pembantu kecil dimulai. Program itu menghitung jumlah byte, tetapi tidak melihat isinya. Program itu berhenti saat Anda menutup MaxaPCStatus.",
+  "help.5": "Hanya administrator yang dapat melihat berapa banyak yang diunduh dan diunggah setiap program. Saat Anda mengeklik “Ukur per program”, sebuah program pembantu kecil dimulai. Program itu menghitung jumlah byte, tetapi tidak melihat isinya. Program itu berhenti saat Anda menutup MaxaPCStatus. Jika “Di ponsel” aktif, program pembantu tetap berjalan selama program ada di samping jam, agar ponsel juga dapat melihatnya.",
   "detail.drives": "Drive dan ruang",
   "detail.health": "Kesehatan menurut Windows",
   "detail.healthy": "sehat",
@@ -335,5 +335,12 @@
   "phone.https": "HTTPS belum diizinkan di jaringan Tailscale Anda.",
   "phone.httpsBtn": "Izinkan HTTPS",
   "help.9.t": "Cara melihat komputer di ponsel",
-  "help.9": "Jika halaman tidak terbuka, periksa apakah Tailscale aktif di ponsel dan apakah komputer menyala dan tidak dalam mode tidur. Karena HTTPS, nama komputer di Tailscale muncul dalam daftar sertifikat publik. Hanya namanya yang ada di sana dan tidak memberi akses kepada siapa pun. Untuk berhenti, matikan “Di ponsel”."
+  "help.9": "Jika halaman tidak terbuka, periksa apakah Tailscale aktif di ponsel dan apakah komputer menyala dan tidak dalam mode tidur. Karena HTTPS, nama komputer di Tailscale muncul dalam daftar sertifikat publik. Hanya namanya yang ada di sana dan tidak memberi akses kepada siapa pun. Untuk berhenti, matikan “Di ponsel”.",
+  "top.gpu": "Pengguna kartu grafis saat ini",
+  "top.disk": "Membaca dan menulis saat ini",
+  "gpu.quiet": "Saat ini tidak ada program yang menggunakan kartu grafis.",
+  "disk.quiet": "Saat ini tidak ada program yang membaca atau menulis.",
+  "net.phone": "Windows hanya mengizinkan ini di komputer. Buka MaxaPCStatus di sana, lalu klik “Jaringan” dan “Ukur per program”. Setelah itu ponsel juga dapat melihatnya selama program berjalan.",
+  "help.10.t": "Bagaimana cara melihat program yang menyebabkan beban?",
+  "help.10": "Klik prosesor, memori, kartu grafis, drive, atau jaringan di layar utama. Untuk kartu grafis, yang dihitung adalah bagian tersibuknya, seperti di Pengelola Tugas. Untuk drive, semua yang dibaca dan ditulis program dihitung, termasuk yang diberikan Windows dari memori, sehingga angkanya bisa lebih tinggi daripada lalu lintas drive yang sebenarnya."
 }

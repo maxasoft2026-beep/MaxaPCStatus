@@ -42,7 +42,9 @@ public sealed class MainWindow : Window
     readonly WebView2 _web = new() { DefaultBackgroundColor = System.Drawing.Color.FromArgb(3, 5, 18) };
     readonly Sensors _sensors = new(Store.Installed ? Watcher.Path("ogledala.json") : null);
     readonly ProcessSampler _procs = new();
-    readonly NetMeter _net = new(pipe => Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "--mrezha " + pipe) { UseShellExecute = true, Verb = "runas" })?.Dispose(), Log);
+    readonly NetMeter _net;
+    /// <summary>Помощният процес за мрежата иска разрешение от Windows. Общ е за прозореца и за телефона.</summary>
+    internal static NetMeter NewMeter() => new(pipe => Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "--mrezha " + pipe) { UseShellExecute = true, Verb = "runas" })?.Dispose(), Log);
     readonly SemaphoreSlim _gate = new(1, 1);
     readonly System.Threading.Timer _timer;
     string? _scenario;
@@ -51,8 +53,9 @@ public sealed class MainWindow : Window
     (long Cpu, long At) _mark;
     TaskCompletionSource<JsonElement>? _shown, _woke;
 
-    public MainWindow(Options opt, Updater updater, Settings settings)
+    public MainWindow(Options opt, Updater updater, Settings settings, NetMeter net)
     {
+        _net = net;
         _opt = opt;
         _updater = updater;
         _settings = settings;
@@ -71,7 +74,7 @@ public sealed class MainWindow : Window
         SourceInitialized += (_, _) => { int on = 1; DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 20, ref on, 4); };
         Loaded += async (_, _) => await StartAsync();
         StateChanged += async (_, _) => await VisibilityAsync(WindowState != WindowState.Minimized);
-        Closed += (_, _) => { _awake = false; _timer.Dispose(); _gate.Wait(2000); _net.Dispose(); _web.Dispose(); _sensors.Dispose(); };
+        Closed += (_, _) => { _awake = false; _timer.Dispose(); _gate.Wait(2000); _net.Watch("window", false); _web.Dispose(); _sensors.Dispose(); };
     }
 
     async Task StartAsync()
@@ -155,6 +158,7 @@ public sealed class MainWindow : Window
                 ShowComputers(_computers);
                 ShowPhone(_phone);
                 _awake = true;
+                _net.Watch("window", true);
                 await PrimeAsync();
                 _timer.Change(400, 1000);
                 if (_opt.Shots is { } dir) await ShotsAsync(dir);
@@ -275,23 +279,30 @@ public sealed class MainWindow : Window
         if (!_awake || !_gate.Wait(0)) return;
         try
         {
-            var rows = _procs.Sample();
-            if (_net.Rates is { } rates) rows = WithNet(rows, rates);
+            var read = _sensors.Read();
+            var rows = WithLoad(_procs.Sample(), _sensors.GpuByProcess, _net.Rates);
             if (_page != "processes")
                 rows = Heaviest(rows);
             var sc = _scenario;
-            var snap = Evaluator.Build(TestScenarios.Apply(_sensors.Read(), sc), rows, sc);
+            var snap = Evaluator.Build(TestScenarios.Apply(read, sc), rows, sc);
             Dispatcher.BeginInvoke(() => { if (_awake) Send(new { type = "data", snap, net = _net.State }); });
         }
         catch (Exception e) when (e is InvalidOperationException or IOException) { Log(e.ToString()); }
         finally { _gate.Release(); }
     }
 
-    /// <summary>Началният екран показва само първите по процесор, памет или мрежа.</summary>
+    /// <summary>Началният екран показва само първите по процесор, памет, видеокарта, дискове или мрежа.</summary>
     internal static List<ProcessRow> Heaviest(List<ProcessRow> rows)
     {
-        var all = rows.GroupBy(p => p.Name).Select(g => new ProcessRow(g.Key, g.First().Exe, 0, g.Count(), g.Sum(x => x.Cpu), g.Sum(x => x.Memory), g.Sum(x => x.Io), false, g.Sum(x => x.NetDown), g.Sum(x => x.NetUp))).ToList();
-        return [.. all.OrderByDescending(p => p.Cpu).Take(8).Union(all.OrderByDescending(p => p.Memory).Take(8)).Union(all.Where(p => p.NetDown + p.NetUp > 0).OrderByDescending(p => p.NetDown + p.NetUp).Take(8))];
+        var all = rows.GroupBy(p => p.Name).Select(g => new ProcessRow(g.Key, g.First().Exe, 0, g.Count(), g.Sum(x => x.Cpu), g.Sum(x => x.Memory), g.Sum(x => x.Io), false, g.Sum(x => x.NetDown), g.Sum(x => x.NetUp), Gpu: Math.Min(100, g.Sum(x => x.Gpu)))).ToList();
+        return [.. all.OrderByDescending(p => p.Cpu).Take(8).Union(all.OrderByDescending(p => p.Memory).Take(8)).Union(all.Where(p => p.Gpu > 0).OrderByDescending(p => p.Gpu).Take(8)).Union(all.Where(p => p.Io > 0).OrderByDescending(p => p.Io).Take(8)).Union(all.Where(p => p.NetDown + p.NetUp > 0).OrderByDescending(p => p.NetDown + p.NetUp).Take(8))];
+    }
+
+    /// <summary>Добавя видеокартата и, ако се мери, мрежата.</summary>
+    internal static List<ProcessRow> WithLoad(List<ProcessRow> rows, IReadOnlyDictionary<int, double> gpu, IReadOnlyDictionary<int, (double Down, double Up)>? net)
+    {
+        if (gpu.Count > 0) rows = rows.Select(r => gpu.TryGetValue(r.Pid, out double v) ? r with { Gpu = v } : r).ToList();
+        return net is null ? rows : WithNet(rows, net);
     }
 
     static List<ProcessRow> WithNet(List<ProcessRow> rows, IReadOnlyDictionary<int, (double Down, double Up)> rates)
@@ -310,7 +321,7 @@ public sealed class MainWindow : Window
     {
         if (_web.CoreWebView2 is not { } core || on == _awake) return;
         _awake = on;
-        _net.Pause(!on);
+        _net.Watch("window", on);
         if (on)
         {
             _web.Visibility = Visibility.Visible;

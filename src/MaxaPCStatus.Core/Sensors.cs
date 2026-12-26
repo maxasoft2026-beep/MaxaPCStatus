@@ -24,6 +24,8 @@ public sealed class Sensors : IDisposable
     readonly string? _mirrorFile;
     readonly int _diskEveryMs;
     readonly Lazy<GpuCounter> _gpu = new(() => new());
+    /// <summary>Видеокартата по процеси, от последното Read.</summary>
+    public IReadOnlyDictionary<int, double> GpuByProcess => _gpu.Value.Processes;
     readonly HardwareLink _hw = new();
     readonly Dictionary<string, bool> _virtual = [];
     (long Idle, long Total) _cpu;

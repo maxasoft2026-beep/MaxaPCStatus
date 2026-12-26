@@ -217,7 +217,7 @@
   "help.6.t": "Vad programmet gör bredvid klockan",
   "help.6": "En gång i minuten kontrollerar det diskarna, Windows-speglingen, det lediga utrymmet och temperaturerna. Om något verkligen är fel får du en avisering från Windows och en röd prick på ikonen. Nätverket mäts inte då, och de mest krävande programmen registreras bara av den svarta lådan. Du kan stänga av det i ”Inställningar” → ”Varningar”.",
   "help.5.t": "Varför Windows ber om tillstånd för nätverket",
-  "help.5": "Bara en administratör kan se hur mycket varje program laddar ned och upp. När du klickar på ”Mät per program” startar ett litet hjälpprogram. Det räknar byte men tittar inte på innehållet. Det avslutas när du stänger programmet.",
+  "help.5": "Bara en administratör kan se hur mycket varje program laddar ned och upp. När du klickar på ”Mät per program” startar ett litet hjälpprogram. Det räknar byte men tittar inte på innehållet. Det avslutas när du stänger programmet. Om ”I telefonen” är på fortsätter det så länge programmet finns bredvid klockan, så att även telefonen ser det.",
   "detail.drives": "Diskar och utrymme",
   "detail.health": "Hälsa enligt Windows",
   "detail.healthy": "felfri",
@@ -335,5 +335,12 @@
   "phone.https": "HTTPS är ännu inte tillåtet i ditt Tailscale-nätverk.",
   "phone.httpsBtn": "Tillåt HTTPS",
   "help.9.t": "Hur ser jag datorn på telefonen",
-  "help.9": "Om sidan inte öppnas, kontrollera att Tailscale är på i telefonen och att datorn är på och inte i viloläge. På grund av HTTPS syns datorns namn i Tailscale i en offentlig lista över certifikat. Där finns bara namnet och det ger ingen åtkomst. Slå av ”I telefonen” för att sluta."
+  "help.9": "Om sidan inte öppnas, kontrollera att Tailscale är på i telefonen och att datorn är på och inte i viloläge. På grund av HTTPS syns datorns namn i Tailscale i en offentlig lista över certifikat. Där finns bara namnet och det ger ingen åtkomst. Slå av ”I telefonen” för att sluta.",
+  "top.gpu": "Använder grafikkortet nu",
+  "top.disk": "Läser och skriver nu",
+  "gpu.quiet": "Inget program använder grafikkortet just nu.",
+  "disk.quiet": "Inget program läser eller skriver just nu.",
+  "net.phone": "Windows tillåter detta bara på datorn. Öppna MaxaPCStatus där och klicka på ”Nätverk” och ”Mät per program”. Sedan ser även telefonen det, så länge programmet körs.",
+  "help.10.t": "Hur ser jag vilket program som orsakar belastningen?",
+  "help.10": "Klicka på processorn, minnet, grafikkortet, diskarna eller nätverket på startskärmen. För grafikkortet räknas den mest belastade delen, precis som i Aktivitetshanteraren. För diskarna räknas allt ett program läser och skriver, även det som Windows hämtar från minnet, så siffran kan vara högre än diskens verkliga trafik."
 }

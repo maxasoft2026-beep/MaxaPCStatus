@@ -217,7 +217,7 @@
   "help.6.t": "Ce face programul lângă ceas",
   "help.6": "O dată pe minut verifică discurile, oglinda Windows, spațiul liber și temperaturile. Dacă ceva chiar nu este în regulă, primiți o notificare de la Windows și un punct roșu pe pictogramă. Rețeaua nu este măsurată atunci, iar programele care solicită cel mai mult computerul sunt înregistrate doar de cutia neagră. Puteți dezactiva din „Setări” → „Avertismente”.",
   "help.5.t": "De ce cere Windows permisiunea pentru rețea",
-  "help.5": "Doar un administrator poate vedea cât descarcă și cât încarcă fiecare program. Când faceți clic pe „Măsurați pe programe”, pornește un mic program ajutător. Acesta numără octeții, dar nu se uită la ce conțin. Se oprește când închideți programul.",
+  "help.5": "Doar un administrator poate vedea cât descarcă și cât încarcă fiecare program. Când faceți clic pe „Măsurați pe programe”, pornește un mic program ajutător. Acesta numără octeții, dar nu se uită la ce conțin. Se oprește când închideți programul. Dacă „Pe telefon” este activat, continuă cât timp programul este lângă ceas, ca să îl vadă și telefonul.",
   "detail.drives": "Discuri și spațiu",
   "detail.health": "Starea conform Windows",
   "detail.healthy": "bună",
@@ -335,5 +335,12 @@
   "phone.https": "HTTPS nu este încă permis în rețeaua dvs. Tailscale.",
   "phone.httpsBtn": "Permiteți HTTPS",
   "help.9.t": "Cum văd computerul pe telefon",
-  "help.9": "Dacă pagina nu se deschide, verificați dacă Tailscale este activat pe telefon și dacă computerul este pornit și nu este în repaus. Din cauza HTTPS, numele computerului din Tailscale apare într-o listă publică de certificate. Acolo este doar numele și nu dă acces nimănui. Pentru a opri, dezactivați „Pe telefon”."
+  "help.9": "Dacă pagina nu se deschide, verificați dacă Tailscale este activat pe telefon și dacă computerul este pornit și nu este în repaus. Din cauza HTTPS, numele computerului din Tailscale apare într-o listă publică de certificate. Acolo este doar numele și nu dă acces nimănui. Pentru a opri, dezactivați „Pe telefon”.",
+  "top.gpu": "Folosesc acum placa video",
+  "top.disk": "Citesc și scriu acum",
+  "gpu.quiet": "Niciun program nu folosește placa video acum.",
+  "disk.quiet": "Niciun program nu citește și nu scrie acum.",
+  "net.phone": "Windows permite acest lucru numai pe computer. Deschideți acolo MaxaPCStatus și faceți clic pe „Rețea” și pe „Măsurați pe programe”. Apoi îl va vedea și telefonul, cât timp programul rulează.",
+  "help.10.t": "Cum văd ce program cauzează încărcarea?",
+  "help.10": "Faceți clic pe procesor, memorie, placa video, discuri sau rețea pe ecranul principal. La placa video se ia în calcul partea cea mai ocupată, ca în Manager de activități. La discuri se ia în calcul tot ce citește și scrie un program, inclusiv ce oferă Windows din memorie, deci numărul poate fi mai mare decât activitatea reală a discului."
 }
