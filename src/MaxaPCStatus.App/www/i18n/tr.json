@@ -323,7 +323,6 @@
   "phone.s2": "“Ayarlar” içinde “Telefonda” seçeneğini açın. HTTPS düğmesi görünürse ona basın ve HTTPS’ye izin verin.",
   "phone.s3": "Telefona Google Play veya App Store’dan Tailscale yükleyin, aynı hesapla oturum açın ve etkinleştirin.",
   "phone.s4": "Kodu telefonun kamerasıyla tarayın veya adresi telefonun tarayıcısında açın.",
-  "phone.s5": "Android: Chrome’da ⋮ → Ana ekrana ekle → Yükle seçin. iPhone: Safari’de Paylaş → Ana Ekrana Ekle seçin.",
   "phone.install": "Tailscale bu bilgisayarda yüklü değil.",
   "phone.installBtn": "Tailscale’i edinin",
   "phone.login": "Tailscale bağlı değil. Saatin yanındaki simgesine tıklayın ve oturum açın.",
@@ -338,5 +337,10 @@
   "disk.quiet": "Şu anda hiçbir program okumuyor veya yazmıyor.",
   "net.phone": "Windows buna yalnızca bilgisayarda izin verir. Orada MaxaPCStatus’u açın, “Ağ” ve “Programa göre ölç” seçeneklerine tıklayın. Program çalıştığı sürece telefon da bunu görür.",
   "help.10.t": "Yükü hangi programın oluşturduğunu nasıl görürüm?",
-  "help.10": "Ana ekranda işlemciye, belleğe, ekran kartına, disklere veya ağa tıklayın. Ekran kartında, Görev Yöneticisi’nde olduğu gibi en yoğun bölüm sayılır. Disklerde, Windows’un bellekten verdikleri dahil bir programın okuduğu ve yazdığı her şey sayılır; bu yüzden sayı diskin gerçek trafiğinden yüksek olabilir."
+  "help.10": "Ana ekranda işlemciye, belleğe, ekran kartına, disklere veya ağa tıklayın. Ekran kartında, Görev Yöneticisi’nde olduğu gibi en yoğun bölüm sayılır. Disklerde, Windows’un bellekten verdikleri dahil bir programın okuduğu ve yazdığı her şey sayılır; bu yüzden sayı diskin gerçek trafiğinden yüksek olabilir.",
+  "pwa.t": "Sayfa telefona uygulama olarak nasıl yüklenir",
+  "pwa.what": "Sayfanın kendi simgesi olur ve diğer uygulamalar gibi kendi penceresinde açılır. Uygulama mağazası gerekmez.",
+  "pwa.android": "Android: sayfayı Chrome’da açın ve ⋮ → “Yükle ve kısayol oluştur” → “Yükle” seçeneğini seçin. Eski sürümlerde bu seçeneğin adı “Ana ekrana ekle”dir.",
+  "pwa.iphone": "iPhone: sayfayı Safari’de açın ve “Paylaş” → “Ana Ekrana Ekle” seçeneğini seçin. “Web Uygulaması Olarak Aç” açık kalsın ve “Ekle”ye dokunun. Yeni sürümlerde “Paylaş” sayfa menüsündedir.",
+  "pwa.remove": "Kaldırmak için simgeye basılı tutun ve diğer uygulamalar gibi kaldırın veya silin."
 }

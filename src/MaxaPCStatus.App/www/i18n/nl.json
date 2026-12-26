@@ -323,7 +323,6 @@
   "phone.s2": "Zet in ‘Instellingen’ de optie ‘Op je telefoon’ aan. Verschijnt er een knop voor HTTPS, klik erop en sta HTTPS toe.",
   "phone.s3": "Installeer Tailscale op de telefoon via Google Play of de App Store, meld je aan met hetzelfde account en zet het aan.",
   "phone.s4": "Scan de code met de camera van de telefoon of open het adres in de browser ervan.",
-  "phone.s5": "Android: kies in Chrome ⋮ → Toevoegen aan startscherm → Installeren. iPhone: kies in Safari Deel → Zet op beginscherm.",
   "phone.install": "Tailscale is niet geïnstalleerd op deze computer.",
   "phone.installBtn": "Tailscale ophalen",
   "phone.login": "Tailscale is niet verbonden. Klik op het pictogram naast de klok en meld je aan.",
@@ -338,5 +337,10 @@
   "disk.quiet": "Geen enkel programma leest of schrijft nu.",
   "net.phone": "Windows staat dit alleen op de computer toe. Open daar MaxaPCStatus en klik op “Netwerk” en “Per programma meten”. Daarna ziet de telefoon het ook, zolang het programma draait.",
   "help.10.t": "Hoe zie ik welk programma de belasting veroorzaakt?",
-  "help.10": "Klik op het startscherm op de processor, het geheugen, de grafische kaart, de schijven of het netwerk. Bij de grafische kaart telt het drukste onderdeel, net als in Taakbeheer. Bij de schijven telt alles wat een programma leest en schrijft, ook wat Windows uit het geheugen levert. Het getal kan dus hoger zijn dan het echte verkeer van de schijf."
+  "help.10": "Klik op het startscherm op de processor, het geheugen, de grafische kaart, de schijven of het netwerk. Bij de grafische kaart telt het drukste onderdeel, net als in Taakbeheer. Bij de schijven telt alles wat een programma leest en schrijft, ook wat Windows uit het geheugen levert. Het getal kan dus hoger zijn dan het echte verkeer van de schijf.",
+  "pwa.t": "De pagina als app op de telefoon installeren",
+  "pwa.what": "De pagina krijgt een eigen pictogram en opent in een eigen venster, net als elke andere app. Een appwinkel is niet nodig.",
+  "pwa.android": "Android: open de pagina in Chrome en kies ⋮ → ‘Installeren en snelkoppeling maken’ → ‘Installeren’. In oudere versies heet dit ‘Toevoegen aan startscherm’.",
+  "pwa.iphone": "iPhone: open de pagina in Safari en kies ‘Deel’ → ‘Zet op beginscherm’. Laat ‘Open als webapp’ ingeschakeld en tik op ‘Voeg toe’. In nieuwere versies staat ‘Deel’ in het paginamenu.",
+  "pwa.remove": "Wilt u de app verwijderen, houd dan het pictogram ingedrukt en verwijder de app zoals elke andere app."
 }

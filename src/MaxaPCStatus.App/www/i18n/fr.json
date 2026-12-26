@@ -323,7 +323,6 @@
   "phone.s2": "Dans « Paramètres », activez « Sur le téléphone ». Si un bouton pour HTTPS apparaît, cliquez dessus et autorisez HTTPS.",
   "phone.s3": "Installez Tailscale sur le téléphone depuis Google Play ou l’App Store, connectez-vous avec le même compte et activez-le.",
   "phone.s4": "Scannez le code avec l’appareil photo du téléphone ou ouvrez l’adresse dans son navigateur.",
-  "phone.s5": "Android : dans Chrome, choisissez ⋮ → Ajouter à l’écran d’accueil → Installer. iPhone : dans Safari, choisissez Partager → Sur l’écran d’accueil.",
   "phone.install": "Tailscale n’est pas installé sur cet ordinateur.",
   "phone.installBtn": "Obtenir Tailscale",
   "phone.login": "Tailscale n’est pas connecté. Cliquez sur son icône près de l’horloge et connectez-vous.",
@@ -338,5 +337,10 @@
   "disk.quiet": "Aucun programme ne lit ni n’écrit en ce moment.",
   "net.phone": "Windows ne l’autorise que sur l’ordinateur. Ouvrez-y MaxaPCStatus, cliquez sur « Réseau » puis sur « Mesurer par programme ». Le téléphone le verra ensuite aussi, tant que le programme fonctionne.",
   "help.10.t": "Comment voir quel programme cause la charge ?",
-  "help.10": "Cliquez sur le processeur, la mémoire, la carte graphique, les disques ou le réseau sur l’écran d’accueil. Pour la carte graphique, c’est sa partie la plus occupée qui compte, comme dans le Gestionnaire des tâches. Pour les disques, tout ce qu’un programme lit et écrit est compté, y compris ce que Windows fournit depuis la mémoire. Le nombre peut donc dépasser l’activité réelle du disque."
+  "help.10": "Cliquez sur le processeur, la mémoire, la carte graphique, les disques ou le réseau sur l’écran d’accueil. Pour la carte graphique, c’est sa partie la plus occupée qui compte, comme dans le Gestionnaire des tâches. Pour les disques, tout ce qu’un programme lit et écrit est compté, y compris ce que Windows fournit depuis la mémoire. Le nombre peut donc dépasser l’activité réelle du disque.",
+  "pwa.t": "Comment installer la page comme application sur le téléphone",
+  "pwa.what": "La page reçoit sa propre icône et s’ouvre dans sa propre fenêtre, comme toute autre application. Aucune boutique d’applications n’est nécessaire.",
+  "pwa.android": "Android : ouvrez la page dans Chrome et choisissez ⋮ → « Installer et créer un raccourci » → « Installer ». Dans les versions plus anciennes, l’option s’appelle « Ajouter à l’écran d’accueil ».",
+  "pwa.iphone": "iPhone : ouvrez la page dans Safari et choisissez « Partager » → « Sur l’écran d’accueil ». Laissez « Ouvrir comme app web » activé et touchez « Ajouter ». Dans les versions récentes, « Partager » se trouve dans le menu de la page.",
+  "pwa.remove": "Pour la supprimer, maintenez le doigt sur l’icône et désinstallez-la ou supprimez-la comme toute autre application."
 }

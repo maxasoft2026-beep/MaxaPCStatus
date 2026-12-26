@@ -323,7 +323,6 @@
   "phone.s2": "In “Impostazioni” attiva “Sul telefono”. Se appare un pulsante per HTTPS, premilo e consenti HTTPS.",
   "phone.s3": "Installa Tailscale sul telefono da Google Play o dall’App Store, accedi con lo stesso account e attivalo.",
   "phone.s4": "Inquadra il codice con la fotocamera del telefono o apri l’indirizzo nel suo browser.",
-  "phone.s5": "Android: in Chrome scegli ⋮ → Aggiungi a schermata Home → Installa. iPhone: in Safari scegli Condividi → Aggiungi alla schermata Home.",
   "phone.install": "Tailscale non è installato su questo computer.",
   "phone.installBtn": "Scarica Tailscale",
   "phone.login": "Tailscale non è connesso. Fai clic sulla sua icona accanto all’orologio e accedi.",
@@ -338,5 +337,10 @@
   "disk.quiet": "Nessun programma sta leggendo o scrivendo in questo momento.",
   "net.phone": "Windows lo consente solo sul computer. Apri lì MaxaPCStatus e fai clic su «Rete» e su «Misura per programma». Poi lo vedrà anche il telefono, finché il programma resta in funzione.",
   "help.10.t": "Come vedo quale programma causa il carico?",
-  "help.10": "Fai clic su processore, memoria, scheda grafica, dischi o rete nella schermata iniziale. Per la scheda grafica conta la sua parte più occupata, come in Gestione attività. Per i dischi conta tutto ciò che un programma legge e scrive, anche quello che Windows fornisce dalla memoria, quindi il numero può essere più alto del traffico reale del disco."
+  "help.10": "Fai clic su processore, memoria, scheda grafica, dischi o rete nella schermata iniziale. Per la scheda grafica conta la sua parte più occupata, come in Gestione attività. Per i dischi conta tutto ciò che un programma legge e scrive, anche quello che Windows fornisce dalla memoria, quindi il numero può essere più alto del traffico reale del disco.",
+  "pwa.t": "Come installare la pagina come app sul telefono",
+  "pwa.what": "La pagina riceve una propria icona e si apre in una propria finestra, come qualsiasi altra app. Non serve uno store.",
+  "pwa.android": "Android: apri la pagina in Chrome e scegli ⋮ → «Installa e crea scorciatoia» → «Installa». Nelle versioni precedenti la voce si chiama «Aggiungi a schermata Home».",
+  "pwa.iphone": "iPhone: apri la pagina in Safari e scegli «Condividi» → «Aggiungi alla schermata Home». Lascia attivo «Apri come app web» e tocca «Aggiungi». Nelle versioni più recenti «Condividi» si trova nel menu della pagina.",
+  "pwa.remove": "Per rimuoverla, tieni premuta l’icona e disinstallala o eliminala come qualsiasi altra app."
 }

@@ -323,7 +323,6 @@
   "phone.s2": "En «Configuración» active «En el teléfono». Si aparece un botón para HTTPS, púlselo y permita HTTPS.",
   "phone.s3": "Instale Tailscale en el teléfono desde Google Play o App Store, inicie sesión con la misma cuenta y actívelo.",
   "phone.s4": "Escanee el código con la cámara del teléfono o abra la dirección en su navegador.",
-  "phone.s5": "Android: en Chrome elija ⋮ → Añadir a pantalla de inicio → Instalar. iPhone: en Safari elija Compartir → Añadir a pantalla de inicio.",
   "phone.install": "Tailscale no está instalado en este equipo.",
   "phone.installBtn": "Obtener Tailscale",
   "phone.login": "Tailscale no está conectado. Haga clic en su icono junto al reloj e inicie sesión.",
@@ -338,5 +337,10 @@
   "disk.quiet": "Ningún programa está leyendo ni escribiendo en este momento.",
   "net.phone": "Windows solo lo permite en el equipo. Abre allí MaxaPCStatus y haz clic en «Red» y en «Medir por programa». Después también lo verá el teléfono mientras el programa siga funcionando.",
   "help.10.t": "¿Cómo veo qué programa causa la carga?",
-  "help.10": "Haz clic en el procesador, la memoria, la tarjeta gráfica, los discos o la red en la pantalla de inicio. En la tarjeta gráfica se cuenta su parte más ocupada, como en el Administrador de tareas. En los discos se cuenta todo lo que un programa lee y escribe, incluido lo que Windows entrega desde la memoria, por lo que el número puede ser mayor que la actividad real del disco."
+  "help.10": "Haz clic en el procesador, la memoria, la tarjeta gráfica, los discos o la red en la pantalla de inicio. En la tarjeta gráfica se cuenta su parte más ocupada, como en el Administrador de tareas. En los discos se cuenta todo lo que un programa lee y escribe, incluido lo que Windows entrega desde la memoria, por lo que el número puede ser mayor que la actividad real del disco.",
+  "pwa.t": "Cómo instalar la página como aplicación en el teléfono",
+  "pwa.what": "La página recibe su propio icono y se abre en su propia ventana, como cualquier otra aplicación. No hace falta ninguna tienda de aplicaciones.",
+  "pwa.android": "Android: abra la página en Chrome y elija ⋮ → «Instalar y crear acceso directo» → «Instalar». En versiones anteriores la opción se llama «Añadir a pantalla de inicio».",
+  "pwa.iphone": "iPhone: abra la página en Safari y elija «Compartir» → «Añadir a pantalla de inicio». Deje activada la opción «Abrir como app web» y toque «Añadir». En las versiones más recientes, «Compartir» está en el menú de la página.",
+  "pwa.remove": "Para quitarla, mantenga pulsado el icono y desinstálela o elimínela como cualquier otra aplicación."
 }

@@ -323,7 +323,6 @@
   "phone.s2": "A(z) „Beállítások” menüben kapcsolja be ezt: „A telefonon”. Ha megjelenik egy HTTPS gomb, nyomja meg, és engedélyezze a HTTPS-t.",
   "phone.s3": "Telepítse a Tailscale-t a telefonra a Google Playből vagy az App Store-ból, jelentkezzen be ugyanazzal a fiókkal, és kapcsolja be.",
   "phone.s4": "Olvassa be a kódot a telefon kamerájával, vagy nyissa meg a címet a böngészőjében.",
-  "phone.s5": "Android: a Chrome-ban válassza a ⋮ → Hozzáadás a kezdőképernyőhöz → Telepítés lehetőséget. iPhone: a Safariban válassza a Megosztás → Főképernyőhöz adás lehetőséget.",
   "phone.install": "A Tailscale nincs telepítve erre a számítógépre.",
   "phone.installBtn": "Tailscale beszerzése",
   "phone.login": "A Tailscale nincs csatlakoztatva. Kattintson az ikonjára az óra mellett, és jelentkezzen be.",
@@ -338,5 +337,10 @@
   "disk.quiet": "Jelenleg egyetlen program sem olvas vagy ír.",
   "net.phone": "A Windows ezt csak a számítógépen engedi. Nyissa meg ott a MaxaPCStatus programot, majd kattintson ide: „Hálózat”, „Mérés programonként”. Ezután a telefon is látja, amíg a program fut.",
   "help.10.t": "Hogyan látom, melyik program okozza a terhelést?",
-  "help.10": "Kattintson a kezdőképernyőn a processzorra, a memóriára, a videókártyára, a meghajtókra vagy a hálózatra. A videókártyánál a legelfoglaltabb része számít, ahogy a Feladatkezelőben is. A meghajtóknál minden számít, amit egy program olvas és ír, az is, amit a Windows a memóriából ad, ezért a szám nagyobb lehet a meghajtó tényleges forgalmánál."
+  "help.10": "Kattintson a kezdőképernyőn a processzorra, a memóriára, a videókártyára, a meghajtókra vagy a hálózatra. A videókártyánál a legelfoglaltabb része számít, ahogy a Feladatkezelőben is. A meghajtóknál minden számít, amit egy program olvas és ír, az is, amit a Windows a memóriából ad, ezért a szám nagyobb lehet a meghajtó tényleges forgalmánál.",
+  "pwa.t": "Az oldal telepítése alkalmazásként a telefonra",
+  "pwa.what": "Az oldal saját ikont kap, és saját ablakban nyílik meg, mint bármely más alkalmazás. Alkalmazásbolt nem szükséges.",
+  "pwa.android": "Android: nyissa meg az oldalt a Chrome-ban, és válassza a ⋮ → „Telepítés és parancsikon létrehozása” → „Telepítés” lehetőséget. Régebbi verziókban a neve „Hozzáadás a kezdőképernyőhöz”.",
+  "pwa.iphone": "iPhone: nyissa meg az oldalt a Safariban, és válassza a „Megosztás” → „Hozzáadás a Főképernyőhöz” lehetőséget. Hagyja bekapcsolva a „Megnyitás webappként” beállítást, és koppintson a „Hozzáadás” gombra. Újabb verziókban a „Megosztás” az oldal menüjében van.",
+  "pwa.remove": "Az eltávolításhoz tartsa nyomva az ikont, és távolítsa el vagy törölje, mint bármely más alkalmazást."
 }

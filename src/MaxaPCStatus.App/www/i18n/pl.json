@@ -323,7 +323,6 @@
   "phone.s2": "W „Ustawienia” włącz „Na telefonie”. Jeśli pojawi się przycisk HTTPS, naciśnij go i zezwól na HTTPS.",
   "phone.s3": "Zainstaluj Tailscale na telefonie z Google Play lub App Store, zaloguj się tym samym kontem i włącz go.",
   "phone.s4": "Zeskanuj kod aparatem telefonu albo otwórz adres w jego przeglądarce.",
-  "phone.s5": "Android: w Chrome wybierz ⋮ → Dodaj do ekranu głównego → Zainstaluj. iPhone: w Safari wybierz Udostępnij → Do ekranu początkowego.",
   "phone.install": "Tailscale nie jest zainstalowany na tym komputerze.",
   "phone.installBtn": "Pobierz Tailscale",
   "phone.login": "Tailscale nie jest połączony. Kliknij jego ikonę obok zegara i zaloguj się.",
@@ -338,5 +337,10 @@
   "disk.quiet": "Żaden program teraz nie czyta ani nie zapisuje.",
   "net.phone": "Windows pozwala na to tylko na komputerze. Otwórz tam MaxaPCStatus, kliknij „Sieć” i „Zmierz według programów”. Potem zobaczy to też telefon, dopóki program działa.",
   "help.10.t": "Jak sprawdzić, który program powoduje obciążenie?",
-  "help.10": "Kliknij procesor, pamięć, kartę graficzną, dyski lub sieć na ekranie głównym. Dla karty graficznej liczy się jej najbardziej zajęta część, jak w Menedżerze zadań. Dla dysków liczy się wszystko, co program czyta i zapisuje, także to, co Windows podaje z pamięci, więc liczba może być większa niż rzeczywista praca dysku."
+  "help.10": "Kliknij procesor, pamięć, kartę graficzną, dyski lub sieć na ekranie głównym. Dla karty graficznej liczy się jej najbardziej zajęta część, jak w Menedżerze zadań. Dla dysków liczy się wszystko, co program czyta i zapisuje, także to, co Windows podaje z pamięci, więc liczba może być większa niż rzeczywista praca dysku.",
+  "pwa.t": "Jak zainstalować stronę jako aplikację na telefonie",
+  "pwa.what": "Strona dostaje własną ikonę i otwiera się we własnym oknie, jak każda inna aplikacja. Sklep z aplikacjami nie jest potrzebny.",
+  "pwa.android": "Android: otwórz stronę w Chrome i wybierz ⋮ → „Zainstaluj i utwórz skrót” → „Zainstaluj”. W starszych wersjach ta pozycja nazywa się „Dodaj do ekranu głównego”.",
+  "pwa.iphone": "iPhone: otwórz stronę w Safari i wybierz „Udostępnij” → „Do ekranu głównego”. Pozostaw włączoną opcję „Otwórz jako aplikację www” i stuknij „Dodaj”. W nowszych wersjach „Udostępnij” jest w menu strony.",
+  "pwa.remove": "Aby ją usunąć, przytrzymaj ikonę i odinstaluj lub usuń ją jak każdą inną aplikację."
 }

@@ -323,7 +323,6 @@
   "phone.s2": "Schalten Sie in „Einstellungen“ die Option „Auf dem Handy“ ein. Erscheint eine Schaltfläche für HTTPS, klicken Sie darauf und erlauben Sie HTTPS.",
   "phone.s3": "Installieren Sie Tailscale auf dem Handy aus Google Play oder dem App Store, melden Sie sich mit demselben Konto an und schalten Sie es ein.",
   "phone.s4": "Scannen Sie den Code mit der Kamera des Handys oder öffnen Sie die Adresse in dessen Browser.",
-  "phone.s5": "Android: In Chrome ⋮ → Zum Startbildschirm hinzufügen → Installieren wählen. iPhone: In Safari Teilen → Zum Home-Bildschirm wählen.",
   "phone.install": "Tailscale ist auf diesem Computer nicht installiert.",
   "phone.installBtn": "Tailscale holen",
   "phone.login": "Tailscale ist nicht verbunden. Klicken Sie auf das Symbol neben der Uhr und melden Sie sich an.",
@@ -338,5 +337,10 @@
   "disk.quiet": "Zurzeit liest oder schreibt kein Programm.",
   "net.phone": "Windows erlaubt das nur am Computer. Öffnen Sie dort MaxaPCStatus und klicken Sie auf „Netzwerk“ und „Nach Programm messen“. Danach sieht es auch das Handy, solange das Programm läuft.",
   "help.10.t": "Wie sehe ich, welches Programm die Last verursacht?",
-  "help.10": "Klicken Sie auf dem Startbildschirm auf Prozessor, Speicher, Grafikkarte, Laufwerke oder Netzwerk. Bei der Grafikkarte zählt ihr am stärksten ausgelasteter Teil, wie im Task-Manager. Bei den Laufwerken zählt alles, was ein Programm liest und schreibt, auch das, was Windows aus dem Speicher liefert. Die Zahl kann deshalb höher sein als der tatsächliche Datenverkehr des Laufwerks."
+  "help.10": "Klicken Sie auf dem Startbildschirm auf Prozessor, Speicher, Grafikkarte, Laufwerke oder Netzwerk. Bei der Grafikkarte zählt ihr am stärksten ausgelasteter Teil, wie im Task-Manager. Bei den Laufwerken zählt alles, was ein Programm liest und schreibt, auch das, was Windows aus dem Speicher liefert. Die Zahl kann deshalb höher sein als der tatsächliche Datenverkehr des Laufwerks.",
+  "pwa.t": "So installieren Sie die Seite als App auf dem Handy",
+  "pwa.what": "Die Seite bekommt ein eigenes Symbol und öffnet sich in einem eigenen Fenster, wie jede andere App. Ein App Store ist nicht nötig.",
+  "pwa.android": "Android: Öffnen Sie die Seite in Chrome und wählen Sie ⋮ → „Installieren und Verknüpfung erstellen“ → „Installieren“. In älteren Versionen heißt der Eintrag „Zum Startbildschirm hinzufügen“.",
+  "pwa.iphone": "iPhone: Öffnen Sie die Seite in Safari und wählen Sie „Teilen“ → „Zu Home-Bildschirm hinzufügen“. Lassen Sie „Als Web-App öffnen“ eingeschaltet und tippen Sie auf „Hinzufügen“. In neueren Versionen finden Sie „Teilen“ im Seitenmenü.",
+  "pwa.remove": "Zum Entfernen halten Sie das Symbol gedrückt und deinstallieren oder löschen Sie es wie jede andere App."
 }

@@ -32,7 +32,11 @@ The connection goes through [Tailscale](https://tailscale.com), which is free fo
 2. In “Settings” turn on “On your phone”. If a button for HTTPS appears, press it and allow HTTPS.
 3. Install Tailscale on the phone from Google Play or the App Store, sign in with the same account and turn it on.
 4. Scan the QR code with the phone’s camera or open the address in its browser.
-5. Android: in Chrome choose ⋮ → Add to Home screen → Install. iPhone: in Safari choose Share → Add to Home Screen.
+
+**Install the page as an app:**
+
+- Android: open the page in Chrome and choose ⋮ → “Install and create shortcut” → “Install”. In older versions the item is called “Add to Home screen”.
+- iPhone: open the page in Safari and choose “Share” → “Add to Home Screen”, leave “Open as Web App” turned on and tap “Add”.
 
 The program listens only on this computer (127.0.0.1:47816); Tailscale passes the page on over HTTPS. Only the Tailscale user who owns the computer gets an answer, and the page can only read. Because of HTTPS, the computer’s name in Tailscale appears in the public list of certificates (Certificate Transparency). Turning the option off or uninstalling the program removes the address from Tailscale.
 
@@ -80,5 +84,5 @@ Third-party components: [installer/THIRD-PARTY.txt](installer/THIRD-PARTY.txt).
 - **Поверителност** – без телеметрия и без регистрация. При проверката за обновление се изпращат само името и версията.
 - **Черна кутия** – помни последните 2 часа: натоварването, температурите и програмите, които товарят най-много. Ако компютърът спре внезапно, записът отпреди спирането се пази отделно. Файлът остава на компютъра и се изтрива, когато черната кутия се изключи.
 - **Няколко компютъра** – по подразбиране е изключено. Всеки компютър записва състоянието си в обща или синхронизирана папка по ваш избор и показва другите на един екран. Записват се името на компютъра, натоварването, температурите, дисковете и проблемите, никога имена на програми или файлове.
-- **На телефона** – по подразбиране е изключено. Показва компютъра в браузъра на телефона ви през вашата собствена мрежа в Tailscale, само за гледане. Инсталирайте Tailscale на компютъра и на телефона с един и същ профил, включете „На телефона“ в „Настройки“, разрешете HTTPS, ако програмата го поиска, и сканирайте QR кода. После добавете страницата към началния екран. Заради HTTPS името на компютъра в Tailscale се вижда в публичен списък със сертификати.
+- **На телефона** – по подразбиране е изключено. Показва компютъра в браузъра на телефона ви през вашата собствена мрежа в Tailscale, само за гледане. Инсталирайте Tailscale на компютъра и на телефона с един и същ профил, включете „На телефона“ в „Настройки“, разрешете HTTPS, ако програмата го поиска, и сканирайте QR кода. После инсталирайте страницата като приложение: на Android в Chrome с ⋮ → „Инсталиране и създаване на пряк път“, на iPhone в Safari със „Споделяне“ → „Добави към Начален екран“. Заради HTTPS името на компютъра в Tailscale се вижда в публичен списък със сертификати.
 - **Следене** – докато се вижда само иконата до часовника, веднъж в минута се проверяват дисковете, огледалото на Windows, свободното място и температурите. При истински проблем Windows показва известие.

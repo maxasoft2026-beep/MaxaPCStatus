@@ -323,7 +323,6 @@
   "phone.s2": "Slå på ”I telefonen” i ”Inställningar”. Om en knapp för HTTPS visas, tryck på den och tillåt HTTPS.",
   "phone.s3": "Installera Tailscale på telefonen från Google Play eller App Store, logga in med samma konto och slå på det.",
   "phone.s4": "Skanna koden med telefonens kamera eller öppna adressen i dess webbläsare.",
-  "phone.s5": "Android: välj ⋮ → Lägg till på startskärmen → Installera i Chrome. iPhone: välj Dela → Lägg till på hemskärmen i Safari.",
   "phone.install": "Tailscale är inte installerat på den här datorn.",
   "phone.installBtn": "Hämta Tailscale",
   "phone.login": "Tailscale är inte anslutet. Klicka på dess ikon bredvid klockan och logga in.",
@@ -338,5 +337,10 @@
   "disk.quiet": "Inget program läser eller skriver just nu.",
   "net.phone": "Windows tillåter detta bara på datorn. Öppna MaxaPCStatus där och klicka på ”Nätverk” och ”Mät per program”. Sedan ser även telefonen det, så länge programmet körs.",
   "help.10.t": "Hur ser jag vilket program som orsakar belastningen?",
-  "help.10": "Klicka på processorn, minnet, grafikkortet, diskarna eller nätverket på startskärmen. För grafikkortet räknas den mest belastade delen, precis som i Aktivitetshanteraren. För diskarna räknas allt ett program läser och skriver, även det som Windows hämtar från minnet, så siffran kan vara högre än diskens verkliga trafik."
+  "help.10": "Klicka på processorn, minnet, grafikkortet, diskarna eller nätverket på startskärmen. För grafikkortet räknas den mest belastade delen, precis som i Aktivitetshanteraren. För diskarna räknas allt ett program läser och skriver, även det som Windows hämtar från minnet, så siffran kan vara högre än diskens verkliga trafik.",
+  "pwa.t": "Så installerar du sidan som en app på telefonen",
+  "pwa.what": "Sidan får en egen ikon och öppnas i ett eget fönster, precis som andra appar. Ingen appbutik behövs.",
+  "pwa.android": "Android: öppna sidan i Chrome och välj ⋮ → ”Installera och skapa genväg” → ”Installera”. I äldre versioner heter det ”Lägg till på startskärmen”.",
+  "pwa.iphone": "iPhone: öppna sidan i Safari och välj ”Dela” → ”Lägg till på hemskärmen”. Låt ”Öppna som webbapp” vara på och tryck på ”Lägg till”. I nyare versioner finns ”Dela” i sidmenyn.",
+  "pwa.remove": "Om du vill ta bort den håller du ned ikonen och avinstallerar eller raderar den som vilken annan app som helst."
 }

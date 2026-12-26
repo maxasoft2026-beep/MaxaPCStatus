@@ -323,7 +323,6 @@
   "phone.s2": "În „Setări” activați „Pe telefon”. Dacă apare un buton pentru HTTPS, apăsați-l și permiteți HTTPS.",
   "phone.s3": "Instalați Tailscale pe telefon din Google Play sau App Store, conectați-vă cu același cont și activați-l.",
   "phone.s4": "Scanați codul cu camera telefonului sau deschideți adresa în browserul lui.",
-  "phone.s5": "Android: în Chrome alegeți ⋮ → Adăugați pe ecranul de pornire → Instalați. iPhone: în Safari alegeți Partajați → Adăugați la ecranul principal.",
   "phone.install": "Tailscale nu este instalat pe acest computer.",
   "phone.installBtn": "Obțineți Tailscale",
   "phone.login": "Tailscale nu este conectat. Faceți clic pe pictograma lui de lângă ceas și conectați-vă.",
@@ -338,5 +337,10 @@
   "disk.quiet": "Niciun program nu citește și nu scrie acum.",
   "net.phone": "Windows permite acest lucru numai pe computer. Deschideți acolo MaxaPCStatus și faceți clic pe „Rețea” și pe „Măsurați pe programe”. Apoi îl va vedea și telefonul, cât timp programul rulează.",
   "help.10.t": "Cum văd ce program cauzează încărcarea?",
-  "help.10": "Faceți clic pe procesor, memorie, placa video, discuri sau rețea pe ecranul principal. La placa video se ia în calcul partea cea mai ocupată, ca în Manager de activități. La discuri se ia în calcul tot ce citește și scrie un program, inclusiv ce oferă Windows din memorie, deci numărul poate fi mai mare decât activitatea reală a discului."
+  "help.10": "Faceți clic pe procesor, memorie, placa video, discuri sau rețea pe ecranul principal. La placa video se ia în calcul partea cea mai ocupată, ca în Manager de activități. La discuri se ia în calcul tot ce citește și scrie un program, inclusiv ce oferă Windows din memorie, deci numărul poate fi mai mare decât activitatea reală a discului.",
+  "pwa.t": "Cum instalați pagina ca aplicație pe telefon",
+  "pwa.what": "Pagina primește propria pictogramă și se deschide în propria fereastră, ca orice altă aplicație. Nu este nevoie de un magazin de aplicații.",
+  "pwa.android": "Android: deschideți pagina în Chrome și alegeți ⋮ → „Instalează și creează o comandă rapidă” → „Instalează”. În versiunile mai vechi, opțiunea se numește „Adăugați pe ecranul de pornire”.",
+  "pwa.iphone": "iPhone: deschideți pagina în Safari și alegeți „Partajați” → „Adăugați la ecranul principal”. Lăsați activată opțiunea „Deschideți ca aplicație web” și apăsați pe „Adăugați”. În versiunile mai noi, „Partajați” se află în meniul paginii.",
+  "pwa.remove": "Pentru a o elimina, țineți apăsată pictograma și dezinstalați-o sau ștergeți-o ca pe orice altă aplicație."
 }

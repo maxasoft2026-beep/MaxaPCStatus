@@ -323,7 +323,6 @@
   "phone.s2": "In “Settings” turn on “On your phone”. If a button for HTTPS appears, press it and allow HTTPS.",
   "phone.s3": "Install Tailscale on the phone from Google Play or the App Store, sign in with the same account and turn it on.",
   "phone.s4": "Scan the code with the phone’s camera or open the address in its browser.",
-  "phone.s5": "Android: in Chrome choose ⋮ → Add to Home screen → Install. iPhone: in Safari choose Share → Add to Home Screen.",
   "phone.install": "Tailscale is not installed on this computer.",
   "phone.installBtn": "Get Tailscale",
   "phone.login": "Tailscale is not connected. Click its icon next to the clock and sign in.",
@@ -338,5 +337,10 @@
   "disk.quiet": "No program is reading or writing right now.",
   "net.phone": "Windows allows this only on the computer. Open MaxaPCStatus there, click “Network” and “Measure by program”. The phone will then see it too, for as long as the program keeps running.",
   "help.10.t": "How do I see which program is causing the load?",
-  "help.10": "Click the processor, memory, graphics card, drives or network on the home screen. For the graphics card, the busiest part of it is counted, as in Task Manager. For the drives, everything a program reads and writes is counted, including what Windows serves from memory, so the number may be higher than the real traffic of the drive."
+  "help.10": "Click the processor, memory, graphics card, drives or network on the home screen. For the graphics card, the busiest part of it is counted, as in Task Manager. For the drives, everything a program reads and writes is counted, including what Windows serves from memory, so the number may be higher than the real traffic of the drive.",
+  "pwa.t": "How to install the page as an app on the phone",
+  "pwa.what": "The page gets its own icon and opens in its own window, like any other app. You do not need an app store.",
+  "pwa.android": "Android: open the page in Chrome and choose ⋮ → “Install and create shortcut” → “Install”. In older versions the item is called “Add to Home screen”.",
+  "pwa.iphone": "iPhone: open the page in Safari and choose “Share” → “Add to Home Screen”. Leave “Open as Web App” turned on and tap “Add”. In newer versions “Share” is in the page menu.",
+  "pwa.remove": "To remove it, press and hold the icon and uninstall or delete it, like any other app."
 }

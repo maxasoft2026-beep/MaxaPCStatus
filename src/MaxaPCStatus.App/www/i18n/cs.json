@@ -323,7 +323,6 @@
   "phone.s2": "V „Nastavení“ zapněte „V telefonu“. Pokud se objeví tlačítko pro HTTPS, stiskněte ho a povolte HTTPS.",
   "phone.s3": "Nainstalujte Tailscale do telefonu z Google Play nebo App Store, přihlaste se stejným účtem a zapněte ho.",
   "phone.s4": "Naskenujte kód fotoaparátem telefonu nebo otevřete adresu v jeho prohlížeči.",
-  "phone.s5": "Android: v Chromu zvolte ⋮ → Přidat na plochu → Instalovat. iPhone: v Safari zvolte Sdílet → Přidat na plochu.",
   "phone.install": "Tailscale není na tomto počítači nainstalován.",
   "phone.installBtn": "Získat Tailscale",
   "phone.login": "Tailscale není připojen. Klikněte na jeho ikonu vedle hodin a přihlaste se.",
@@ -338,5 +337,10 @@
   "disk.quiet": "Žádný program teď nečte ani nezapisuje.",
   "net.phone": "Windows to dovolí jen na počítači. Otevřete tam MaxaPCStatus, klikněte na „Síť“ a „Změřit podle programů“. Potom to uvidí i telefon, dokud program běží.",
   "help.10.t": "Jak zjistím, který program způsobuje zátěž?",
-  "help.10": "Klikněte na procesor, paměť, grafickou kartu, disky nebo síť na úvodní obrazovce. U grafické karty se počítá její nejvytíženější část, stejně jako ve Správci úloh. U disků se počítá vše, co program čte a zapisuje, i to, co Windows poskytne z paměti, proto může být číslo vyšší než skutečná činnost disku."
+  "help.10": "Klikněte na procesor, paměť, grafickou kartu, disky nebo síť na úvodní obrazovce. U grafické karty se počítá její nejvytíženější část, stejně jako ve Správci úloh. U disků se počítá vše, co program čte a zapisuje, i to, co Windows poskytne z paměti, proto může být číslo vyšší než skutečná činnost disku.",
+  "pwa.t": "Jak nainstalovat stránku jako aplikaci v telefonu",
+  "pwa.what": "Stránka dostane vlastní ikonu a otevírá se ve vlastním okně jako každá jiná aplikace. Obchod s aplikacemi není potřeba.",
+  "pwa.android": "Android: otevřete stránku v Chromu a zvolte ⋮ → „Nainstalovat a vytvořit zástupce“ → „Nainstalovat“. Ve starších verzích se položka jmenuje „Přidat na plochu“.",
+  "pwa.iphone": "iPhone: otevřete stránku v Safari a zvolte „Sdílet“ → „Přidat na plochu“. Nechte zapnutou volbu „Otevřít jako webovou aplikaci“ a klepněte na „Přidat“. V novějších verzích je „Sdílet“ v nabídce stránky.",
+  "pwa.remove": "Chcete-li ji odebrat, podržte ikonu a odinstalujte ji nebo smažte jako každou jinou aplikaci."
 }

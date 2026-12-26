@@ -323,7 +323,6 @@
   "phone.s2": "Di “Pengaturan”, aktifkan “Di ponsel”. Jika muncul tombol untuk HTTPS, tekan tombol itu dan izinkan HTTPS.",
   "phone.s3": "Pasang Tailscale di ponsel dari Google Play atau App Store, masuk dengan akun yang sama, lalu aktifkan.",
   "phone.s4": "Pindai kode dengan kamera ponsel atau buka alamat di browser ponsel.",
-  "phone.s5": "Android: di Chrome pilih ⋮ → Tambahkan ke Layar utama → Instal. iPhone: di Safari pilih Bagikan → Tambah ke Layar Utama.",
   "phone.install": "Tailscale belum terpasang di komputer ini.",
   "phone.installBtn": "Dapatkan Tailscale",
   "phone.login": "Tailscale tidak terhubung. Klik ikonnya di sebelah jam dan masuk.",
@@ -338,5 +337,10 @@
   "disk.quiet": "Saat ini tidak ada program yang membaca atau menulis.",
   "net.phone": "Windows hanya mengizinkan ini di komputer. Buka MaxaPCStatus di sana, lalu klik “Jaringan” dan “Ukur per program”. Setelah itu ponsel juga dapat melihatnya selama program berjalan.",
   "help.10.t": "Bagaimana cara melihat program yang menyebabkan beban?",
-  "help.10": "Klik prosesor, memori, kartu grafis, drive, atau jaringan di layar utama. Untuk kartu grafis, yang dihitung adalah bagian tersibuknya, seperti di Pengelola Tugas. Untuk drive, semua yang dibaca dan ditulis program dihitung, termasuk yang diberikan Windows dari memori, sehingga angkanya bisa lebih tinggi daripada lalu lintas drive yang sebenarnya."
+  "help.10": "Klik prosesor, memori, kartu grafis, drive, atau jaringan di layar utama. Untuk kartu grafis, yang dihitung adalah bagian tersibuknya, seperti di Pengelola Tugas. Untuk drive, semua yang dibaca dan ditulis program dihitung, termasuk yang diberikan Windows dari memori, sehingga angkanya bisa lebih tinggi daripada lalu lintas drive yang sebenarnya.",
+  "pwa.t": "Cara memasang halaman sebagai aplikasi di ponsel",
+  "pwa.what": "Halaman mendapat ikon sendiri dan terbuka di jendelanya sendiri, seperti aplikasi lain. Toko aplikasi tidak diperlukan.",
+  "pwa.android": "Android: buka halaman di Chrome, lalu pilih ⋮ → “Instal dan buat pintasan” → “Instal”. Di versi lama, namanya “Tambahkan ke Layar utama”.",
+  "pwa.iphone": "iPhone: buka halaman di Safari, lalu pilih “Bagikan” → “Tambah ke Layar Utama”. Biarkan “Buka sebagai App Web” aktif, lalu ketuk “Tambah”. Di versi yang lebih baru, “Bagikan” ada di menu halaman.",
+  "pwa.remove": "Untuk menghapusnya, tekan lama ikonnya lalu hapus instalannya seperti aplikasi lain."
 }

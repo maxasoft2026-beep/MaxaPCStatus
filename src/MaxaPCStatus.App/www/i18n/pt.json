@@ -323,7 +323,6 @@
   "phone.s2": "Em “Definições”, ative “No telemóvel”. Se aparecer um botão para HTTPS, prima-o e permita HTTPS.",
   "phone.s3": "Instale o Tailscale no telemóvel a partir do Google Play ou da App Store, inicie sessão com a mesma conta e ative-o.",
   "phone.s4": "Leia o código com a câmara do telemóvel ou abra o endereço no navegador dele.",
-  "phone.s5": "Android: no Chrome escolha ⋮ → Adicionar ao ecrã principal → Instalar. iPhone: no Safari escolha Partilhar → Adicionar ao ecrã principal.",
   "phone.install": "O Tailscale não está instalado neste computador.",
   "phone.installBtn": "Obter o Tailscale",
   "phone.login": "O Tailscale não está ligado. Clique no ícone dele junto ao relógio e inicie sessão.",
@@ -338,5 +337,10 @@
   "disk.quiet": "Nenhum programa está a ler ou escrever neste momento.",
   "net.phone": "O Windows só permite isto no computador. Abra lá o MaxaPCStatus e clique em «Rede» e em «Medir por programa». Depois, o telemóvel também o verá enquanto o programa estiver a funcionar.",
   "help.10.t": "Como vejo que programa causa a carga?",
-  "help.10": "Clique no processador, na memória, na placa gráfica, nos discos ou na rede no ecrã inicial. Na placa gráfica conta a parte mais ocupada, como no Gestor de Tarefas. Nos discos conta tudo o que um programa lê e escreve, incluindo o que o Windows fornece a partir da memória, por isso o número pode ser maior do que a atividade real do disco."
+  "help.10": "Clique no processador, na memória, na placa gráfica, nos discos ou na rede no ecrã inicial. Na placa gráfica conta a parte mais ocupada, como no Gestor de Tarefas. Nos discos conta tudo o que um programa lê e escreve, incluindo o que o Windows fornece a partir da memória, por isso o número pode ser maior do que a atividade real do disco.",
+  "pwa.t": "Como instalar a página como aplicação no telemóvel",
+  "pwa.what": "A página recebe o seu próprio ícone e abre na sua própria janela, como qualquer outra aplicação. Não precisa de uma loja de aplicações.",
+  "pwa.android": "Android: abra a página no Chrome e escolha ⋮ → «Instalar e criar atalho» → «Instalar». Nas versões mais antigas, a opção chama-se «Adicionar ao ecrã principal».",
+  "pwa.iphone": "iPhone: abra a página no Safari e escolha «Partilhar» → «Adicionar ao ecrã principal». Deixe «Abrir como aplicação web» ativado e toque em «Adicionar». Nas versões mais recentes, «Partilhar» está no menu da página.",
+  "pwa.remove": "Para a remover, mantenha o dedo sobre o ícone e desinstale-a ou apague-a como qualquer outra aplicação."
 }

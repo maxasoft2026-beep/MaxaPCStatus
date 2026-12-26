@@ -827,7 +827,7 @@ public class TextTests
         foreach (var k in new[] { "raid", "raidSplit", "raidLost", "raidWeak", "diskUnused", "diskWorn", "diskTemp", "fan", "temp", "diskBad", "diskWarn", "diskFull" }) { need.Add($"p.{k}"); need.Add($"p.{k}.advice"); if (k != "diskUnused") need.Add($"p.{k}.badge"); }
         foreach (var k in new[] { "cpu", "mem", "gpu", "disk", "raid", "net" }) need.Add($"ring.{k}");
         foreach (var k in new[] { "p.silent", "p.other" }) { need.Add(k); need.Add(k + ".advice"); }
-        foreach (var k in new[] { "phone.s1", "phone.s2", "phone.s3", "phone.s4", "phone.s5", "phone.install", "phone.installBtn", "phone.login", "phone.loginBtn", "phone.https", "phone.httpsBtn", "phone.failed", "help.9.t", "help.9", "help.10.t", "help.10", "top.gpu", "top.disk", "gpu.quiet", "disk.quiet", "net.phone", "share.noFolder", "share.readOnly", "share.change", "share.choose", "pc.off", "pc.sleep" }) need.Add(k);
+        foreach (var k in new[] { "phone.s1", "phone.s2", "phone.s3", "phone.s4", "pwa.t", "pwa.what", "pwa.android", "pwa.iphone", "pwa.remove", "phone.install", "phone.installBtn", "phone.login", "phone.loginBtn", "phone.https", "phone.httpsBtn", "phone.failed", "help.9.t", "help.9", "help.10.t", "help.10", "top.gpu", "top.disk", "gpu.quiet", "disk.quiet", "net.phone", "share.noFolder", "share.readOnly", "share.change", "share.choose", "pc.off", "pc.sleep" }) need.Add(k);
         foreach (var k in new[] { "gpu", "temps", "cpuTemp", "diskTemps", "fans", "raid", "diskHealth" }) need.Add($"unknown.{k}");
         foreach (var k in new[] { "mem", "net" }) need.Add($"top.{k}");
         foreach (var k in new[] { "bit", "byte" }) need.Add($"unit.name.{k}");
