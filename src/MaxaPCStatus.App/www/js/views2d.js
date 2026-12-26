@@ -29,11 +29,28 @@ export const reactor={draw(k,L,t){k.drawImage(rSky(L),0,0,L.W,L.H);const [X,Y]=L
 
 const eSky=cached(L=>{const [X,Y]=L.hero;return sky(L.W,L.H,[[X,Y,620,285,.34],[X-440,Y-340,430,190,.22],[X+460,Y+400,480,325,.2],[X-400,Y+500,420,230,.24],...[...Array(40)].map((_,i)=>[rnd(i)*L.W,rnd(i+.4)*L.H,60+rnd(i+.7)*170,190+rnd(i+.2)*150,.05])],420,'#02030c')});
 const hair=[...Array(300)].map((_,i)=>[rnd(i)*T,rnd(i+.21),rnd(i+.43),rnd(i+.77)]);
-export const eye={draw(k,L,t){k.globalCompositeOperation='source-over';k.drawImage(eSky(L),0,0,L.W,L.H);const [X,Y]=L.hero;k.globalCompositeOperation='lighter';rings.forEach((r,n)=>stream(k,r,...L.rings[n],X,Y,t));
+// Погледът и клепачът на Окото. Гледа по-често натоварените уреди и мига по-често при товар: на около 8 секунди в покой и под 2 при 100%.
+// Дисковете не участват в мигането, защото техният процент е заето място, а не работа.
+export const gaze={x:0,y:0,lid:0};let gX=0,gY=0,gT=-9,gAt=0,gNo=-1,bAt=0,bNext=0;
+export const blinkEvery=()=>{const m=Math.max(...rings.map(r=>r.state==='broken'?100:r.id==='disk'||r.state==='unknown'?0:r.to));return 8-6.4*Math.min(1,Math.max(0,(m-40)/60))};
+function look(L,t){if(t<=2.2){gaze.x=gaze.y=gaze.lid=0;gT=-9;return}
+ if(gT<0||t<gT||t-gT>5){gX=gY=0;gNo=-1;gAt=t+1.5;bAt=-9;bNext=t+2.5}const dt=Math.min(.2,t-Math.max(gT,0));gT=t;
+ if(t>=gAt){const w=rings.map((r,i)=>i===gNo?0:r.state==='broken'?3:r.state==='unknown'?.2:.4+(r.id==='disk'?0:(r.to/100)**2*2));w.push(gNo<0?0:.6);let q=Math.random()*w.reduce((a,b)=>a+b),i=0;while(i<6&&(q-=w[i])>=0)i++;
+  if(i<6){const [x,y]=L.rings[i],a=Math.atan2(y-L.hero[1],x-L.hero[0]);gX=Math.cos(a);gY=Math.sin(a);gNo=i}else{gX=gY=0;gNo=-1}gAt=t+2.2+Math.random()*2.4}
+ const k=1-Math.exp(-dt*9);gaze.x+=(gX-gaze.x)*k;gaze.y+=(gY-gaze.y)*k;
+ bNext=Math.min(bNext,Math.max(t,bAt)+blinkEvery()*1.25);if(t>=bNext){bAt=t;bNext=t+(Math.random()<.15?.6:blinkEvery()*(.75+Math.random()*.5))}
+ const b=t-bAt,u=b<.17?b/.17:b<.25?1:1-(b-.25)/.27;gaze.lid=u<=0?0:u*u*(3-2*u)}
+// Два клепача, които се срещат малко под средата. Отворени съвпадат с кръга и не се виждат.
+function lids(k,X,Y,c){const R=233,edge=(s,ry)=>{for(let i=0;i<=32;i++){const u=i/16-1;k.lineTo(X+s*u*R,Y-ry*Math.sqrt(Math.max(0,1-u*u)))}};
+ for(const [up,ry] of [[-1,-R*(1-c*.84)],[1,R*(1-c*1.16)]]){k.beginPath();edge(1,ry);k.arc(X,Y,R,0,up>0?-Math.PI:Math.PI,up>0);k.closePath();const e=Y-ry,q=k.createLinearGradient(0,Y-up*R,0,e);q.addColorStop(0,'#1a0a34');q.addColorStop(.7,'#3a1560');q.addColorStop(1,'#6b2a8c');k.fillStyle=q;k.fill();
+  if(up>0)for(const m of [.86,.7]){k.strokeStyle=H(300,70,.16*c);k.lineWidth=3;k.beginPath();edge(1,ry+(R-ry)*(1-m));k.stroke()}
+  glow(k,up>0?4:2.5,H(320,76),H(320,60,.3),()=>edge(1,ry));
+  if(up>0){k.strokeStyle=H(315,72,.9);k.lineWidth=3.2;k.beginPath();for(let i=1;i<20;i++){const u=i/10-1,x=X+u*R*.94,y=Y-ry*Math.sqrt(1-(u*.94)**2),l=26+16*(1-u*u);k.moveTo(x,y);k.quadraticCurveTo(x+u*7,y+l*.7,x+u*17,y+l*(1-.25*Math.abs(u)))}k.stroke()}}}
+export const eye={draw(k,L,t){look(L,t);k.globalCompositeOperation='source-over';k.drawImage(eSky(L),0,0,L.W,L.H);const [X0,Y0]=L.hero,X=X0+gaze.x*30,Y=Y0+gaze.y*30,PX=X0+gaze.x*42,PY=Y0+gaze.y*42;k.globalCompositeOperation='lighter';rings.forEach((r,n)=>stream(k,r,...L.rings[n],X0,Y0,t));
  let q=k.createRadialGradient(X,Y,90,X,Y,330);q.addColorStop(0,H(325,55,.6));q.addColorStop(.45,H(285,45,.25));q.addColorStop(1,H(270,40,0));k.fillStyle=q;k.beginPath();k.arc(X,Y,330,0,T);k.fill();
  for(const f of hair){const a=f[0]+Math.sin(t*.3+f[1]*9)*.03,l=150+f[1]*50+Math.sin(t*1.3+f[2]*20)*5;k.strokeStyle=H(f[2]<.25?35:290+f[2]*55,58+f[3]*18,.6);k.lineWidth=1+f[3]*2.4;k.beginPath();for(let i=0;i<=5;i++){const u=i/5,d=116+(l-116)*u,e=a+Math.sin(u*5+f[3]*6+t*.6)*.045;k.lineTo(X+Math.cos(e)*d,Y+Math.sin(e)*d)}k.stroke()}
- k.globalCompositeOperation='source-over';q=k.createRadialGradient(X,Y,40,X,Y,126);q.addColorStop(0,'#090314');q.addColorStop(.86,'#0a0218');q.addColorStop(1,'rgba(10,2,24,0)');k.fillStyle=q;k.beginPath();k.arc(X,Y,126,0,T);k.fill();
- for(const [r,w,h,d,n] of [[208,2.5,325,.2,5],[222,1.4,190,-.14,9]])glow(k,w,H(h,70),H(h,60,.2),()=>{for(let i=0;i<n;i++){const a=t*d+i*T/n;k.moveTo(X+Math.cos(a)*r,Y+Math.sin(a)*r);k.arc(X,Y,r,a,a+T/n*.7)}});
+ k.globalCompositeOperation='source-over';q=k.createRadialGradient(PX,PY,40,PX,PY,126);q.addColorStop(0,'#090314');q.addColorStop(.86,'#0a0218');q.addColorStop(1,'rgba(10,2,24,0)');k.fillStyle=q;k.beginPath();k.arc(PX,PY,126,0,T);k.fill();if(gaze.lid>.01)lids(k,X0,Y0,gaze.lid);
+ for(const [r,w,h,d,n] of [[208,2.5,325,.2,5],[222,1.4,190,-.14,9]])glow(k,w,H(h,70),H(h,60,.2),()=>{for(let i=0;i<n;i++){const a=t*d+i*T/n;k.moveTo(X0+Math.cos(a)*r,Y0+Math.sin(a)*r);k.arc(X0,Y0,r,a,a+T/n*.7)}});
  rings.forEach((r,n)=>orb(k,r,...L.rings[n],n,t))}};
 function stream(k,r,x,y,X,Y,t){const D=x<X?1:-1,x0=x+D*100,a=Math.atan2(y-Y,x-X),x1=X+Math.cos(a)*200,y1=Y+Math.sin(a)*200,N=Math.abs(y-Y)<50,cx=x0+D*(N?15:90),dd=N?212:290,dx=X+Math.cos(a)*dd,dy=Y+Math.sin(a)*dd;
  const pt=(u,j)=>{const m=1-u,w=(N?.8:1)*Math.sin(u*Math.PI)*Math.sin(u*9+t*1.6+j*1.7)*(5+j*2.2);return [m*m*m*x0+3*m*m*u*cx+3*m*u*u*dx+u*u*u*x1,m*m*m*y+3*m*m*u*y+3*m*u*u*dy+u*u*u*y1+w]};const dim=1-r.unk*.6;

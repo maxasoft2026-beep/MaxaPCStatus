@@ -2,7 +2,7 @@ import {T,loadLanguage,setUnit,pct,bytes,speed,bits,fix,order} from './i18n.js';
 import {rings,setData,step} from './model.js';
 import {layout} from './layout.js';
 import {glView,idle,gpuName,MOTION} from './gl.js';
-import {neon,reactor,eye,cosmosRings} from './views2d.js';
+import {neon,reactor,eye,gaze,cosmosRings} from './views2d.js';
 const $=s=>document.querySelector(s),PHONE=!!window.maxaPhone,host=window.maxaPhone??window.chrome?.webview,post=m=>host?.postMessage(m);
 const el=(tag,cls,txt,p)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;p?.append(e);return e};
 const VIEWS={plain:{kind:'plain'},neon:{kind:'neon',d2:neon},reactor:{kind:'reactor',d2:reactor},eye:{kind:'sym',d2:eye},cosmos:{kind:'sym',gl:['cosmos'],d2:cosmosRings},portal:{kind:'side',gl:['portal']},tunnel:{kind:'side',gl:['tunnel','tunnel_rings']},ocean:{kind:'side',gl:['ocean','ocean_rings']},manta:{kind:'side',gl:['manta','ocean_rings']},nautilus:{kind:'side',gl:['nautilus','ocean_rings']},whale:{kind:'side',gl:['whale','ocean_rings']}};
@@ -14,13 +14,13 @@ let L,shown=null,draw3=null,frames=0,token=0,raf=0,last=0,dirty=true,start=perfo
 
 // ---- рисуване ----
 function resize(){const b=$('#home').getBoundingClientRect();if(b.width<10)return;const v=VIEWS[shown??S.view];if(v.kind==='plain')return plain();L=layout(v.kind,b.width,b.height);L.cw=b.width;L.ch=b.height;const d=Math.min(devicePixelRatio||1,1.5);c2.width=Math.round(b.width*d);c2.height=Math.round(b.height*d);L.d=d;
- const D=$('#dom');D.style.width=L.W+'px';D.style.height=L.H+'px';D.style.transform=`scale(${L.s})`;const put=(id,[x,y,w,h])=>Object.assign($(id).style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});put('#msg',L.msg);put('#top',L.top);put('#unk',L.unk);$('#hero').style.left=L.hero[0]+'px';$('#hero').style.top=L.hero[1]+'px';
+ const D=$('#dom');D.style.width=L.W+'px';D.style.height=L.H+'px';D.style.transform=`scale(${L.s})`;const put=(id,[x,y,w,h])=>Object.assign($(id).style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});put('#msg',L.msg);put('#top',L.top);put('#unk',L.unk);$('#hero').style.left=L.hero[0]+'px';$('#hero').style.top=L.hero[1]+'px';$('#hero').style.transform=$('#hero').style.opacity='';
  rings.forEach((r,i)=>{r.el.style.left=L.rings[i][0]+'px';r.el.style.top=L.rings[i][1]+'px'});document.body.classList.toggle('tall',!L.wide);dirty=true;paintTop();wake()}
 // „Чист“: само текст и редове. Браузърът ги подрежда сам, нищо не се рисува и няма цикъл.
 function plain(){for(const e of [$('#dom'),$('#msg'),$('#top'),$('#unk'),$('#hero')])e.removeAttribute('style');for(const r of rings){r.el.style.left=r.el.style.top=''}L={wide:true};document.body.classList.remove('tall');paintTop()}
 function loop(now){raf=0;if(!S.visible||S.page!=='home'||!shown||VIEWS[shown].kind==='plain')return;const v=VIEWS[shown],M=MOTION[S.motion],gap=draw3?.gap??M.flat;const animated=!v.d2?.still&&S.motion!=='off';
  if(now-last>=gap-3||(!animated&&now-last>=30)){const dt=Math.min(.2,(now-last)/1000);last=now;const moving=step(dt);
-  if(animated||moving||dirty){dirty=false;frames++;const t0=performance.now(),t=S.motion==='off'?2.2:2.2+(now-start)/1000;if(draw3)draw3.frame(t,L,L.cw,L.ch,S.motion);if(v.d2){k.setTransform(L.s*L.d,0,0,L.s*L.d,0,0);v.d2.draw(k,L,t)}busy+=performance.now()-t0}
+  if(animated||moving||dirty){dirty=false;frames++;const t0=performance.now(),t=S.motion==='off'?2.2:2.2+(now-start)/1000;if(draw3)draw3.frame(t,L,L.cw,L.ch,S.motion);if(v.d2){k.setTransform(L.s*L.d,0,0,L.s*L.d,0,0);v.d2.draw(k,L,t);if(shown==='eye')Object.assign($('#hero').style,{transform:`translate(-50%,-50%) translate(${gaze.x*42}px,${gaze.y*42}px)`,opacity:gaze.lid>.55?0:1})}busy+=performance.now()-t0}
   else return}
  raf=requestAnimationFrame(loop)}
 function wake(){if(!raf&&VIEWS[shown]?.kind!=='plain'&&S.visible&&S.page==='home'){last=performance.now()-40;raf=requestAnimationFrame(loop)}}
