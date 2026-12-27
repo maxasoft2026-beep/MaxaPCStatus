@@ -404,7 +404,6 @@
   "gpu.now.no": "now running on {b}. If you have already restarted it, Windows did not move it",
   "gpu.auto": "Windows decides",
   "gpu.where": "Which graphics card runs “{p}”",
-  "gpu.who": "What is using it",
   "gpu.fixed": "cannot be moved",
   "gpu.hint.go": "Run “{p}” on {b}",
   "gpu.cant.remote": "Where a program runs can only be chosen on the computer itself.",

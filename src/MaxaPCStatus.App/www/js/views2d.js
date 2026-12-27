@@ -166,7 +166,7 @@ const stretch=(px,py,a,s,m)=>{const c=Math.cos(a),n=Math.sin(a);let x=px*c+py*n,
 export const earth={on:false,r:62};
 const diskMoons=new Map(),moons=diskMoons,cardMoons=new Map();let moonAt=0,cardAt=0,cardSpots=[];
 export function setMoons(list,moons=diskMoons){const seen=new Set();list.slice(0,12).forEach((d,i)=>{let key=d.tag+d.name;while(seen.has(key))key+='+';seen.add(key); // два дяла или огледало: едно име, отделни луни
- const m=moons.get(key)??{ph:i*2.4,v:d.percent??0};moons.set(key,Object.assign(m,{i,to:d.percent??0,id:d.id,tag:d.tag,r:d.r,skin:d.skin,soft:d.soft,state:d.state}))});for(const k of moons.keys())if(!seen.has(k))moons.delete(k)}
+ const m=moons.get(key)??{ph:i*2.4,v:d.percent??0};moons.set(key,Object.assign(m,{i,to:d.percent??0,id:d.id,on:d.on,tag:d.tag,r:d.r,skin:d.skin,soft:d.soft,state:d.state}))});for(const k of moons.keys())if(!seen.has(k))moons.delete(k)}
 // Двете видеокарти: съвсем бавно, една срещу друга, по цяла обиколка на около две минути.
 export const setCards=list=>setMoons(list,cardMoons);
 function flyCards(L,x,y,t){const dt=t>cardAt?Math.min(.2,t-cardAt):0,rx=Math.min(128,x-24,L.W-x-24),ry=rx*.5,tl=-.2,n=cardMoons.size,out=[];cardAt=t;cardTurn=(cardTurn+dt*.05)%T;
@@ -189,6 +189,7 @@ function skinOf(n){if(skins[n])return skins[n];const c=document.createElement('c
  b.globalAlpha=1;const g=b.createRadialGradient(-30,-34,8,0,0,82);g.addColorStop(0,'rgba(255,255,255,.18)');g.addColorStop(.5,'rgba(0,0,0,.12)');g.addColorStop(1,'rgba(0,0,8,.86)');b.fillStyle=g;b.fillRect(-80,-80,z,z);return skins[n]=c}
 function moon(k,o){const {m,x,y,r}=o,h=m.state==='hot'||m.state==='broken'?345:MOON[m.soft]??22,g=k.createRadialGradient(x-r*.4,y-r*.45,r*.1,x,y,r);g.addColorStop(0,H(h,62));g.addColorStop(.55,H(h,34));g.addColorStop(1,H(h,12));
  if(m.skin==null||h===345){k.fillStyle=H(h,60,.14);k.beginPath();k.arc(x,y,r*1.55,0,T);k.fill()}if(m.skin!=null){k.drawImage(skinOf(m.skin),x-r,y-r,r*2,r*2);if(h===345){k.fillStyle='rgba(255,20,50,.5)';k.beginPath();k.arc(x,y,r,0,T);k.fill()}}else{k.fillStyle=g;k.beginPath();k.arc(x,y,r,0,T);k.fill()}k.lineWidth=m.soft?2.5:3.5;k.strokeStyle='rgba(150,170,240,.28)';k.beginPath();k.arc(x,y,r+3,0,T);k.stroke();k.strokeStyle=H(h,72);k.beginPath();k.arc(x,y,r+3,-T/4,-T/4+T*Math.min(.9999,m.v/100));k.stroke();
+ if(m.on){k.lineWidth=2;k.strokeStyle='#fff';k.beginPath();k.arc(x,y,r+7,0,T);k.stroke()}
  k.font=`700 ${Math.round(Math.min(r,23)*(m.tag.length>2?.75:1))}px "Segoe UI",sans-serif`;k.textAlign='center';k.textBaseline='middle';k.lineWidth=3;k.strokeStyle='rgba(2,3,14,.75)';k.strokeText(m.tag,x,y+1);k.fillStyle='#fff';k.fillText(m.tag,x,y+1)}
 export const cosmosRings={draw(k,L,t){k.clearRect(0,0,L.W,L.H);const [X,Y]=L.hero;rings.forEach((r,n)=>{const s=pull.s[n],x=L.rings[n][0]+pull.at[n][0],y=L.rings[n][1]+pull.at[n][1],a0=Math.atan2(y-Y,x-X),D=Math.hypot(x-X,y-Y)-100,N=34+Math.round(s*110),end=180-s*88;
  const D0=D+s*30,path=(u,j)=>{const d=D0*(1-u)+(end-5)*u,a=a0+u*u*1.1*(1-s)+s*(u*.12+u*u*u*2.3),z=j*(1-u*.85);return [X+Math.cos(a)*d-Math.sin(a)*z,Y+Math.sin(a)*d+Math.cos(a)*z,d]};

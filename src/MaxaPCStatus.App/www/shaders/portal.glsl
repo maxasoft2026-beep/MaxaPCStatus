@@ -12,10 +12,14 @@ mat2 R(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 
 vec3 lq;float lid,lang;
 void ringSpace(vec3 p){vec2 g0=uQ[1]/122.;float gy=uQ[4].y/122.;float c=clamp(floor((p.x-g0.x)/2.7+.5),-1.,1.),r=p.y>(g0.y+gy)*.5?0.:1.;lid=c+1.+r*3.;lq=p-vec3(g0.x+c*2.7,r<.5?g0.y:gy,0.);lq.xz*=R(.28*sin(t*.5+lid*1.9)+.12);lq.yz*=R(.16*cos(t*.43+lid*2.3));lang=atan(lq.x,lq.y)/(2.*PI);lang=lang<0.?lang+1.:lang;}
+// Девет ключа по пръстена, от върха по часовника: x и y спрямо най-близкия, z – кой е той. Натоварването ги заключва един по един, а следващият мига.
+vec3 key(vec3 q){float k=floor(lang*9.+.5),a=(lang-k/9.)*2.*PI,r=length(q.xy);return vec3(r*sin(a),r*cos(a),k>8.5?0.:k);}
+float lit(float k){float f=clamp(load(lid)*9.-k,0.,1.);f=f<.999?f*(.5+.5*sin(t*4.5)):1.;return (brk(lid)>.5?.55+.45*sin(t*9.+k*2.4):f)*(1.-unk(lid));}
+float keyW(float y){return .038+.32*(y-.80);}
 float tor(vec3 q,float a,float b){return length(vec2(length(q.xy)-a,q.z))-b;}
 vec2 map(vec3 p){ringSpace(p);vec3 q=lq;float cut=-1.,bk=brk(lid);if(bk>.01){float s=floor(lang*7.),f=fract(lang*7.);float k=h(vec3(s,3.,1.));q.z+=(k-.5)*.5*bk;q.xy*=1.-(k-.3)*.13*bk;cut=(.10*bk-min(f,1.-f))*.75;}
-float a=tor(q,.86,.085+.012*clamp(sc*2.5-.3,0.,1.)*sin(lang*2.*PI*48.)*smoothstep(.0,.05,abs(q.z)));a=max(a,-(tor(q-vec3(0,0,-.09),.86,.034)));a=max(a,cut);
-float b=max(tor(q,.72,.03),cut);vec2 m=vec2(a,1.);if(b<m.x)m=vec2(b,2.);
+float rr=length(q.xy);vec2 w2=abs(vec2(rr-.845,q.z))-vec2(.105,.055);float a=length(max(w2,0.))+min(max(w2.x,w2.y),0.)-.012;a=max(a,-max(abs(rr-.80)-.036,.045+q.z));a=max(a,cut);
+vec3 ky=key(q);float b=max(max((abs(ky.x)-keyW(ky.y))*.95,abs(ky.y-.91)-.10),abs(q.z)-.105);b=max(b,cut);vec2 m=vec2(a,6.);if(b<m.x)m=vec2(b,7.);
 vec3 w=p-HC;float L=length(w);if(L>2.2){m.x=min(m.x,L-1.9);return m;}
 vec3 g=w;g.xz*=R(PL.x);g.xy*=R(.3+PL.y);g.yz*=R(PL.z);float br=1.+.025*sin(t*2.2);float gy=dot(sin(g*4.6),cos(g.zxy*4.6))/4.6;float cage=max(abs(length(g)-1.12*br)-.075,abs(gy)-.052)*.62;if(cage<m.x)m=vec2(cage,3.);
 float core=L-(.5+.07*PL.w)*br-(.13+.07*PL.w)*sin(w.x*7.+t*2.)*sin(w.y*6.-t*1.7)*sin(w.z*7.+t);core*=.6;if(core<m.x)m=vec2(core,4.);
@@ -27,14 +31,17 @@ float az=d.x/max(d.z,.05);float mt=.035+.10*fb(vec3(az*4.,1.,2.))*fb(vec3(az*11.
 vec3 env(vec3 d){vec3 c=sky(d)*1.2;c+=vec3(.5,.85,1.)*smoothstep(.93,.985,dot(d,normalize(vec3(-.5,.8,-.6))))*2.6;c+=vec3(1.,.25,.7)*smoothstep(.88,.98,dot(d,normalize(vec3(.8,.3,-.5))))*1.5;c+=vec3(.1,.5,.9)*smoothstep(.1,.0,abs(d.y+.25+d.x*.2))*.5*step(d.z,0.);return c;}
 vec3 nor(vec3 p){vec3 q=vec3(0);for(int i=0;i<4;i++){float k=float(i);vec3 e=vec3(mod(k,2.)*2.-1.,(k>1.5?1.:-1.),0.);e.z=e.x*e.y;q+=e*map(p+e*.0025).x;}return normalize(q);}
 vec3 trace(vec3 o,vec3 d,int N,float mx,out float hit){vec3 g=vec3(0);float s=0.;hit=-1.;vec2 m;vec3 p;for(int i=0;i<170;i++){if(i>=N)break;p=o+d*s;m=map(p);if(m.x<.0016){hit=s;break;}
-float da=length(vec2(length(lq.xy)-.72,lq.z));if(lang<load(lid)){float fl=brk(lid)>.5?.75+.35*sin(t*9.+lang*40.):1.;g+=colr(lid)*fl*min(m.x,.25)*.022/(da*da+.012);}
+vec3 kg=key(lq);float kl=lit(kg.z);if(kl>.01){vec3 dk=vec3(kg.x,kg.y-.92,lq.z+.10);g+=colr(lid)*kl*min(m.x,.25)*.016/(dot(dk,dk)+.010);}
 float L=length(p-HC);if(L<3.4)g+=vec3(1.,.16,.42)*min(m.x,.3)*(.05/(L*L*L+.12)+.035/(L*L+.3))*(1.+PL.w*vec3(.8,2.6,.2));s+=m.x*.82;if(s>mx)break;}
 if(hit<0.)return g;vec3 N3=nor(p),r=reflect(d,N3);float F=pow(1.-max(dot(-d,N3),0.),5.);map(p);float id=lid,an=lang;vec3 E=env(r),c;vec3 toH=HC-p;float hl=max(dot(N3,normalize(toH)),0.)/(1.+.10*dot(toH,toH));
-if(m.y<1.5){c=E*mix(vec3(.62,.68,.8),vec3(1.),F);c+=vec3(1.,.2,.45)*hl*.5;if(length(p-HC)>2.2)c+=colr(id)*(an<load(id)?.30:.05)*max(dot(N3,normalize(vec3(-lq.xy,-.1))),0.);}
-else if(m.y<2.5){c=an<load(id)?colr(id)*2.1+vec3(.16):vec3(.03,.05,.10)+E*.25;}
+if(m.y>5.5){vec3 q=lq,k=key(q);float rr=length(q.xy),L=lit(k.z),front=smoothstep(-.02,-.04,q.z);c=vec3(.20,.225,.27)*(.35+1.1*max(dot(N3,normalize(vec3(-.35,.65,-.7))),0.))*(.75+.5*n(q*14.))+E*mix(.16,.6,F);
+if(m.y<6.5){float tr=front*step(abs(rr-.80),.034),cell=an*36.+t*.10,ci=floor(cell);vec2 gv=vec2(fract(cell),(rr-.766)/.068);vec2 gp=floor(gv*vec2(6.,5.));float in2=step(1.,gp.x)*step(gp.x,4.)*step(1.,gp.y)*step(gp.y,3.);float mk=in2*step(.46,h(vec3(min(gp.x,5.-gp.x)+2.,gp.y+3.,mod(ci,36.)+1.)));
+c=mix(c,vec3(.045,.055,.075)+E*.06,tr);c+=tr*mk*vec3(.30,.36,.44);c*=1.-.6*front*smoothstep(.006,.002,abs(rr-.905));c+=colr(id)*L*.5*exp(-dot(vec2(k.x,k.y-.92),vec2(k.x,k.y-.92))*42.);}
+else{float w=keyW(k.y)-abs(k.x),core=smoothstep(.020,.030,w)*smoothstep(.835,.850,k.y)*smoothstep(.995,.980,k.y)*front;c*=1.25;c=mix(c,vec3(.05,.04,.05)+E*.10+colr(id)*.10*(1.-unk(id)),core);c+=core*L*(colr(id)*1.7+vec3(.07));}}
+else if(m.y<1.5){c=E*mix(vec3(.62,.68,.8),vec3(1.),F);c+=vec3(1.,.2,.45)*hl*.5;}
 else if(m.y<3.5){float il=max(dot(N3,normalize(HC-p)),0.);float L=length(p-HC);c=E*vec3(.55,.42,.75)*.55+vec3(1.,.13,.10)*(1.-smoothstep(1.03,1.17,L))*.75+vec3(1.,.28,.10)*il*.55+vec3(.35,.12,.9)*F;}
 else if(m.y<4.5){float v=fb((p-HC)*5.+vec3(0,-t*.8,t*.3));c=mix(vec3(1.,.05,.08),vec3(1.,.62,.16),smoothstep(.35,.72,v))*2.3;}
-else c=vec3(1.,.4,.75)*1.8;if(m.y<2.5&&length(p-HC)>2.2)c=mix(c,vec3(dot(c,vec3(.33)))*.7,unk(id));return c+g;}
+else c=vec3(1.,.4,.75)*1.8;if(m.y>5.5)c=mix(c,vec3(dot(c,vec3(.33)))*.7,unk(id));return c+g;}
 void main(){vec2 u=gl_FragCoord.xy/sc-VS*.5;vec3 P=vec3(u/122.,0.),o=vec3(0.,-2.5,-13.),d=normalize(P-o);float ht;vec3 c=vec3(0),mul=vec3(1);vec3 ro=o+d*9.8;float mx=8.;const float W=-3.35;
 for(int b=0;b<2;b++){vec3 g=trace(ro,d,b==0?170:95,mx,ht);c+=mul*g;if(ht>0.)break;if(b==1||d.y>-.0005){c+=mul*sky(d);break;}
 float s=(W-o.y)/d.y;vec3 p=o+d*s;float fd=exp(-s*.018);vec3 q=vec3(p.xz*vec2(1.6,.9),t*.35);vec3 f3=vec3(0);for(int i=0;i<3;i++){float w=fb(q+vec3(i==1?.05:0.,i==2?.05:0.,0.));if(i==0)f3.x=w;else if(i==1)f3.y=w;else f3.z=w;}vec3 N=normalize(vec3((f3.x-f3.y)*1.1*fd,1.,(f3.x-f3.z)*1.1*fd));float F=.32+.68*pow(1.-max(dot(-d,N),0.),4.);
