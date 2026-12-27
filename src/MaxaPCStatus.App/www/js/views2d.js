@@ -151,7 +151,7 @@ export function rush(t){const dt=t>ride.t?Math.min(.2,t-ride.t):0,k=t<=2.2?1:1-M
 // Напуканото стъкло на повреден уред: лъчи от мястото на удара и няколко дъги между тях. Не излизат извън стъклото.
 const glassOf=rings.map((_,n)=>{const a0=rnd(n*31+5)*T,hx=Math.cos(a0)*46,hy=Math.sin(a0)*46,N=11,rays=[...Array(N)].map((_,i)=>{let a=(i+rnd(n*50+i)*.7)/N*T,x=hx,y=hy;const p=[[x,y]];for(let j=0;j<14&&Math.hypot(x,y)<103;j++){const e=11+rnd(n*70+i*9+j)*15;a+=(rnd(n*90+i*11+j)-.5)*.62;x+=Math.cos(a)*e;y+=Math.sin(a)*e;p.push([x,y])}return p});
  const webs=[];for(let q=1;q<4;q++)for(let i=0;i<N;i++)if(rnd(n*40+q*17+i)>.38){const a=rays[i][q],b=rays[(i+1)%N][q];if(a&&b&&Math.hypot(a[0]-b[0],a[1]-b[1])<62)webs.push([a,b])}return {rays,webs}});
-export const cracks={draw(k,L){k.clearRect(0,0,L.W,L.H);rings.forEach((r,n)=>{const g=ride.grow[n];if(g<.03)return;k.save();k.translate(L.rings[n][0]+pull.at[n][0],L.rings[n][1]+pull.at[n][1]);if(L.wide)k.scale(.8,.8);k.beginPath();k.arc(0,0,103,0,T);k.clip();k.lineJoin='bevel';
+export const cracks={draw(k,L){k.clearRect(0,0,L.W,L.H);rings.forEach((r,n)=>{const g=ride.grow[n];if(g<.03)return;k.save();k.translate(L.rings[n][0]+pull.at[n][0],L.rings[n][1]+pull.at[n][1]);if(L.wide)k.scale(.62,.62);k.beginPath();k.arc(0,0,103,0,T);k.clip();k.lineJoin='bevel';
  const {rays,webs}=glassOf[n],line=(p,part)=>{const m=1+(p.length-1)*part;k.moveTo(...p[0]);for(let i=1;i<m;i++)k.lineTo(...p[i])},all=()=>{k.beginPath();for(const p of rays)line(p,g);if(g>.6)for(const p of webs)line(p,1);k.stroke()};
  k.translate(1.4,1.6);k.strokeStyle='rgba(0,0,6,.85)';k.lineWidth=3.2;all();k.translate(-1.4,-1.6);k.strokeStyle='rgba(255,226,232,.62)';k.lineWidth=1.3;all();k.restore()})}};
 

@@ -26,7 +26,7 @@ return c;}
 vec3 metal(vec2 u){float g=n(vec3(u.x*.012,u.y*.9,1.))*.5+n(vec3(u.x*.05,u.y*2.1,4.))*.5,w=n(vec3(u*.011,8.));return vec3(.095,.114,.150)*(.72+.35*g)*(.75+.5*w);}
 void main(){vec2 u=gl_FragCoord.xy/sc-VS*.5;bool wide=VS.x>VS.y*1.12;float l=TV.w,bad=max(max(max(brk(0.),brk(1.)),max(brk(2.),brk(3.))),max(brk(4.),brk(5.))),al=bad*(.55+.45*sin(t*4.));
 // Стъклото: почти по цялата ширина, със скосени ъгли и леко извит долен ръб над таблото.
-float top=VS.y*.5-14.,bot=(wide?H.y-196.:H.y-196.)+(wide?26.:16.)*(1.-pow(abs(u.x)/(VS.x*.5),2.))-(wide?14.:6.),hx=VS.x*.5-18.;vec2 C=vec2(0.,(top+bot)*.5),B=vec2(hx,(top-bot)*.5),w=u-C;float ch=wide?96.:80.,d=oct(w,B,ch);vec3 glow=mix(vec3(.20,.48,1.),vec3(1.,.10,.12),bad);vec3 c;
+float top=VS.y*.5-14.,bot=(wide?H.y-252.:H.y-196.)+(wide?26.:16.)*(1.-pow(abs(u.x)/(VS.x*.5),2.))-(wide?14.:6.),hx=VS.x*.5-18.;vec2 C=vec2(0.,(top+bot)*.5),B=vec2(hx,(top-bot)*.5),w=u-C;float ch=wide?96.:80.,d=oct(w,B,ch);vec3 glow=mix(vec3(.20,.48,1.),vec3(1.,.10,.12),bad);vec3 c;
 if(d<0.){vec2 v=(u-H-TU.zw)*(wide?vec2(.72,1.):vec2(.85,1.));c=space(v,l,bad);float k=w.x*.8+w.y,gl=smoothstep(30.,0.,abs(k-B.x*.30))+.6*smoothstep(9.,0.,abs(k-B.x*.30-60.))+.7*smoothstep(22.,0.,abs(k+B.x*.42));c+=vec3(.5,.65,.9)*gl*.010;c*=.35+.65*smoothstep(0.,-26.,d);
 // Подпорите се разтварят надолу, както се виждат от пилотското място.
 float h1=(top-u.y)/(top-bot),bx=mix(B.x*.30,B.x*.56,h1),q=abs(abs(u.x)-bx),hw=mix(7.,13.,h1);float m=smoothstep(hw+.6,hw-.6,q);vec3 st=metal(u.yx)*(1.9-1.2*smoothstep(0.,hw,q))+glow*(.03+.06*l)*smoothstep(hw*.3,hw,q);c=mix(c*(1.-.5*smoothstep(hw+9.,hw,q)),st,m);}
@@ -36,8 +36,8 @@ float mx=mod(u.x+36.,72.)-36.;if(abs(u.x)<B.x-ch+30.)c+=vec3(.20,.24,.31)*rivet(
 else{c*=1.-.6*smoothstep(14.,0.,d-18.);if(u.y<C.y){float y=u.y;
 // Таблото: плочи с фуги; най-светло е горе, където пада светлината от тунела.
 c*=1.18-.35*smoothstep(0.,460.,bot-y);
-if(wide){float xl=H.x-318.,xr=H.x+465.,ys=H.y-451.;bool mid=u.x>xl&&u.x<xr;float a1=max(seam(u.x-xl),seam(u.x-xr));if(mid)a1=max(a1,seam(y-ys));c=mix(c,vec3(.004,.005,.008),a1);c+=vec3(.05,.06,.08)*max(max(lip(u.x-xl),lip(u.x-xr)),mid?lip(y-ys):0.)*(1.-a1);
-vec2 r1=vec2(min(abs(u.x-xl),abs(u.x-xr))-14.,min(abs(y-ys),min(abs(y-H.y+232.),abs(y-H.y+684.)))-14.);c+=vec3(.16,.19,.25)*rivet(r1);}
+if(wide){float xl=H.x-311.,xr=H.x+371.,ys=H.y-454.;bool mid=u.x>xl&&u.x<xr;float a1=max(seam(u.x-xl),seam(u.x-xr));if(mid)a1=max(a1,seam(y-ys));c=mix(c,vec3(.004,.005,.008),a1);c+=vec3(.05,.06,.08)*max(max(lip(u.x-xl),lip(u.x-xr)),mid?lip(y-ys):0.)*(1.-a1);
+vec2 r1=vec2(min(abs(u.x-xl),abs(u.x-xr))-14.,min(abs(y-ys),min(abs(y-H.y+288.),abs(y-H.y+622.)))-14.);c+=vec3(.16,.19,.25)*rivet(r1);}
 else{float ys=H.y-670.,y1=H.y-363.,y2=H.y-978.,sx=min(abs(u.x-H.x-164.7),abs(u.x-H.x+164.7));if(y<y1&&y>y2){float a1=max(seam(sx),seam(y-ys));c=mix(c,vec3(.004,.005,.008),a1);c+=vec3(.05,.06,.08)*max(lip(sx),lip(y-ys))*(1.-a1);c+=vec3(.16,.19,.25)*rivet(vec2(sx-15.,abs(y-ys)-15.));}float a2=max(seam(y-y1),seam(y-y2));c=mix(c,vec3(.004,.005,.008),a2);}}
 c+=glow*(.014+.06*l)*exp(-(d-18.)/80.);}}
 c+=vec3(1.,.04,.08)*al*.045*step(0.,d);c*=mix(1.,.62,smoothstep(.55,1.,length(u/VS)*1.4));

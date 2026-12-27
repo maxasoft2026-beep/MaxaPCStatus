@@ -8,7 +8,7 @@ float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z
 float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fb(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
 void main(){vec2 u=gl_FragCoord.xy/sc-VS*.5;vec3 c=texture2D(B,gl_FragCoord.xy/(VS*sc)).rgb;c=c*c*4.;
-float zs=VS.x>VS.y*1.12?1.25:1.;for(int i=0;i<6;i++){vec2 v=(u-uQ[i])*zs;float d=length(v);if(d<150.){vec3 C=uC[i];float L=clamp(uL[i].x,0.,1.),bk=uL[i].y,uk=uL[i].z;
+float zs=VS.x>VS.y*1.12?1.613:1.;for(int i=0;i<6;i++){vec2 v=(u-uQ[i])*zs;float d=length(v);if(d<150.){vec3 C=uC[i];float L=clamp(uL[i].x,0.,1.),bk=uL[i].y,uk=uL[i].z;
 c*=1.-.6*smoothstep(136.,112.,d-dot(v,vec2(.05,-.08)));
 // Скалата започва долу вляво и свършва долу вдясно, 270 градуса.
 float an=atan(v.x,v.y)/(2.*PI),sw=(an+.375)/.75;float li=dot(v/max(d,1.),vec2(-.45,.89));

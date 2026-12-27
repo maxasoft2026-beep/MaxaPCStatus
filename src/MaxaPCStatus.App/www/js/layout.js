@@ -10,7 +10,7 @@ export function layout(kind,cw,ch){
   const neon=kind==='neon';L.hero=at(wide?310:500,wide?(kind==='reactor'?205:200):(kind==='reactor'?215:285));
   L.msg=wide?box(40,neon?20:395,560,neon?170:140):box(60,neon?30:card?395:420,880,145);L.top=wide?box(40,neon?215:555,560,neon?600:285):neon?box(60,960,880,440):card?box(60,1300,880,200):box(60,1205,880,215);L.unk=wide?box(690,770,850,60):box(60,Hh-oy-62,880,55)}
  // „Кораб“: горе е предното стъкло, долу – процесите вляво, уредите в средата и екранът със състоянието вдясно.
- if(kind==='ship'&&wide){L.rings=[0,1,2,3,4,5].map(i=>at(620+i%3*252,i<3?552:786));L.hero=at(800,200);L.top=box(40,432,430,440);L.msg=box(1278,432,282,290);L.unk=box(1278,738,282,134)}else if(kind==='ship')L.hero=at(500,215);
+ if(kind==='ship'&&wide){L.rings=[0,1,2,3,4,5].map(i=>at(612+i%3*214,i<3?642:818));L.hero=at(800,262);L.top=box(40,550,430,326);L.msg=box(1190,550,370,206);L.unk=box(1190,768,370,108)}else if(kind==='ship')L.hero=at(500,215);
  // Към координатите на шейдърите: център в средата, y нагоре.
  L.u=([x,y])=>[x-W/2,Hh/2-y];
  L.j1=wide?[-W/2+75,Hh/2-70]:[-395,Hh/2-230];L.j2=wide?[ox*0-W/2+ox+585,Hh/2-60]:[385,Hh/2-190];L.moon=wide?-.16:-.265;return L}
