@@ -2,7 +2,7 @@ import {T,loadLanguage,setUnit,pct,bytes,speed,bits,fix,order} from './i18n.js';
 import {rings,setData,step} from './model.js';
 import {layout} from './layout.js';
 import {glView,idle,gpuName,MOTION,sharp} from './gl.js';
-import {neon,reactor,eye,gaze,cosmosRings,setMoons,lava,turn,drawIn,pull,spin,rush,shake,cracks} from './views2d.js';
+import {neon,reactor,eye,gaze,cosmosRings,setMoons,earth,lava,turn,drawIn,pull,spin,rush,shake,cracks} from './views2d.js';
 const $=s=>document.querySelector(s),PHONE=!!window.maxaPhone,host=window.maxaPhone??window.chrome?.webview,post=m=>host?.postMessage(m);
 const el=(tag,cls,txt,p)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;p?.append(e);return e};
 const brand=p=>{const b=el('div','brand',null,p),i=el('img','',null,b);i.src='maxasoft-logo.svg';i.alt='';i.width=i.height=34;el('span','','MaxaSoft',b)};
@@ -34,7 +34,7 @@ function wake(){if(!raf&&VIEWS[shown]?.kind!=='plain'&&S.visible&&S.page==='home
 
 async function show(id){if(!shown&&VIEWS[id].gl)await show('neon');const my=++token,v=VIEWS[id];$('#load').textContent=T('loading',{v:T('view.'+id)});const slow=setTimeout(()=>{if(my===token)$('#load').hidden=false},250);let g=null;
  try{if(v.gl)g=await glView(cGl,...v.gl)}catch(e){post({type:'log',text:`${id}: ${e.message}`});clearTimeout(slow);if(my!==token)return;$('#load').hidden=true;toast(T('err.gl',{v:T('view.'+id)}));return id==='neon'?null:show('neon')}
- clearTimeout(slow);if(my!==token){g?.dispose();return}$('#load').hidden=true;draw3?.dispose();draw3=g;shown=id;cGl.hidden=!v.gl;c2.hidden=!v.d2;document.body.dataset.view=id;document.body.dataset.kind=v.kind;resize();paint()}
+ clearTimeout(slow);if(my!==token){g?.dispose();return}$('#load').hidden=true;draw3?.dispose();draw3=g;shown=id;cGl.hidden=!v.gl;c2.hidden=!v.d2;document.body.dataset.view=id;document.body.dataset.kind=v.kind;if(S.snap)setData(ringsOf(S.snap));resize();paint()}
 cGl.addEventListener('webglcontextlost',e=>{e.preventDefault();post({type:'log',text:'webgl context lost'});location.reload()});
 
 // ---- начален екран ----
@@ -44,7 +44,7 @@ function build(){for(const e of document.querySelectorAll('[data-t]'))e.textCont
  $('#help').append(el('h1','',T('help.title')));for(const i of [1,2,3,10,4,6,7,8,9,5]){el('h2','',T(`help.${i}.t`),$('#help'));if(i===9){el('p','',T('phone.tip'),$('#help'));phoneSteps($('#help'))}el('p','',T(`help.${i}`),$('#help'));if(i===7){el('h2','',T('load.t'),$('#help'));el('p','',T('load.text'),$('#help'))}if(i===9){el('h2','',T('pwa.t'),$('#help'));installSteps($('#help'))}}
  el('h2','','❤ '+T('donate'),$('#help'));el('p','',T('donate.text'),$('#help'));const db=el('button','primary donate',T('donate.open'),$('#help'));db.onclick=()=>post({type:'donate'});brand($('#help'))}
 const set=(e,t)=>{if(e.textContent!==t)e.textContent=t};
-function paint(){const s=S.snap;if(!s)return;for(const d of s.rings){const r=rings.find(x=>x.id===d.id),e=r.el,un=d.state==='unknown';e.dataset.state=d.state;e.dataset.id=d.id;e.style.setProperty('--p',(d.value??0)+'%');
+function paint(){const s=S.snap;if(!s)return;for(const d of ringsOf(s)){const r=rings.find(x=>x.id===d.id),e=r.el,un=d.state==='unknown';e.dataset.state=d.state;e.dataset.id=d.id;e.style.setProperty('--p',(d.value??0)+'%');
   const val=un?'?':(d.state==='broken'||d.id==='raid')&&d.badge?T(d.badge.key,d.badge.args):d.value==null?'–':pct(d.value);set(e.children[1],val);e.children[1].classList.toggle('long',val.length>4);e.children[1].classList.toggle('longer',val.length>6);set(e.children[2],T(d.sub.key,d.sub.args));if(PANELS[d.id])e.setAttribute('aria-pressed',S.panel===d.id);e.setAttribute('aria-label',`${T('ring.'+d.id)}: ${un?'':val} ${d.state==='hot'?T('state.hot'):''} ${e.children[2].textContent}`)}paintSats(s);
  const p=s.problems,m=$('#msg'),hot=s.rings.some(r=>r.state==='hot'),bad=p.some(x=>!x.notice);m.classList.toggle('hot',!bad&&(hot||p.length>0));m.classList.toggle('bad',bad);const key=JSON.stringify(p)+hot;if(m.dataset.k!==key){m.dataset.k=key;m.replaceChildren();if(p.length){const h=el('div','t',T(p[0].key,p[0].args),m);if(p.length>1){const b=el('button','more',T('andMore',{n:p.length-1}),h);b.onclick=()=>detail(null)}el('div','a',T(p[0].key+'.advice',p[0].args),m)}else{el('div','t',T(hot?'hot.title':'ok.title'),m);el('div','a',T(hot?'hot.more':'ok.more'),m)}}
  set($('#hero'),bad?T('attention'):hot?T('strained'):'');
@@ -58,7 +58,15 @@ const parts=(d,s)=>{const v=s.raw.drives.filter(v=>!v.virtual&&v.disks?.includes
 // При две и повече видеокарти – по един и за всяка от тях.
 function paintSats(s){const g=cards();sats(rings.find(r=>r.id==='gpu').el.querySelector('.sats'),g.map(c=>({state:c.load==null?'unknown':c.load>=97?'hot':'ok',percent:c.load,name:c.name,tag:(MAKER[c.vendor]??c.name)[0]})));
  const each=s.diskCards.flatMap(d=>{const p=parts(d,s);return p.length?p:[d]}),main=[...each.map(d=>({...d,tag:diskTag(d)})),...volumes(s).map(v=>({state:v[0].percent>=90?'hot':'ok',percent:v[0].percent,name:v.map(d=>d.name).join(', '),tag:v[0].letter||v[0].path.split('\\').pop()[0].toUpperCase()}))],soft=softs(s).map(v=>({state:v.kind==='cloud'&&v.usedPercent>=90?'hot':'ok',soft:softKind(v),percent:v.usedPercent,name:`${v.name} ${v.label}`,tag:v.name[0]}));
- sats(rings.find(r=>r.id==='disk').el.querySelector('.sats'),main,soft);setMoons(main.length+soft.length>1?[...main,...soft]:[])}
+ sats(rings.find(r=>r.id==='disk').el.querySelector('.sats'),main,soft);
+ const c=home(s),net=main.slice(each.length);if(!c)return setMoons(main.length+soft.length>1?[...main.map(d=>({...d,r:19})),...soft.map(d=>({...d,r:13}))]:[]);
+ const near=v=>v.disks?.some(n=>c.disks?.includes(n))?0:1,own=s.raw.drives.filter(v=>!v.virtual&&v!==c).sort((a,b)=>near(a)-near(b)).map(v=>({tag:v.name,name:v.name,percent:v.usedPercent,state:stateOf(s,v),r:22}));
+ setMoons([...own,...s.diskCards.filter(d=>!d.letters.length&&d.number>=0).map(d=>({...d,tag:diskTag(d),r:22})),...net.map(d=>({...d,r:17})),...soft.map(d=>({...d,r:13}))])}
+// „Космос“: дискът с Windows е Земята, а всяка друга част – луна. Всеки диск е там точно веднъж и почервенява само този с проблема.
+const home=s=>s.raw.drives.find(v=>!v.virtual&&v.name==='C:');
+const stateOf=(s,v)=>v.usedPercent>=97||s.problems.some(p=>p.ring==='disk'&&!p.notice&&(p.key==='p.diskFull'?p.args?.d===v.name:p.disk<0||v.disks?.includes(p.disk)))?'broken':v.usedPercent>=90?'hot':'ok';
+function ringsOf(s){const c=shown==='cosmos'&&home(s);earth.on=!!c;if(!c)return s.rings;const t=s.diskCards.find(d=>c.disks?.includes(d.number))?.temp;
+ return s.rings.map(r=>r.id==='disk'?{...r,value:c.usedPercent,state:stateOf(s,c),badge:stateOf(s,c)==='broken'?r.badge:null,sub:t!=null?{key:'sub.diskTemp',args:{d:c.name,t}}:{key:'sub.disk',args:{d:c.name,p:Math.round(c.usedPercent)}}}:r)}
 // Облачните и виртуалните дискове: по-малки, с друг цвят и от другата страна. Папка с буква (subst) не е отделно място.
 const softs=s=>s.raw.drives.filter(v=>v.virtual&&v.kind!=='link'&&v.total>0),softKind=v=>v.kind==='cloud'?'cloud':'virtual';
 const volumes=s=>{const r=[];for(const d of s.raw.netDrives??[])if(d.state==='on'){const v=r.find(v=>v[0].host.toLowerCase()===d.host.toLowerCase()&&v[0].total===d.total&&Math.abs(v[0].free-d.free)<2**30);v?v.push(d):r.push([d])}return r};
@@ -254,7 +262,7 @@ async function measure(only){if(S.measuring)return;S.measuring=true;const keep=S
 let hideAt=0;
 host?.addEventListener('message',async e=>{const m=e.data;if(m.type!=='init'&&!S.ready)return;
  if(m.type==='init'){S.languages=m.languages;S.language=m.settings.language;await loadLanguage(S.language);S.scenarios=m.scenarios;S.moved=m.gpuMoved??[];S.netOn=m.netOn??true;S.nas=m.nas??[];S.version=m.version;S.service=m.service;S.tray=m.settings.tray;S.warn=m.settings.warn;S.box=m.settings.box;S.installed=m.installed;S.theme=['light','system'].includes(m.settings.theme)?m.settings.theme:'dark';theme();$('#pick').onclick=()=>choosePc();$('#away').lastChild.onclick=()=>lookAt('');S.motion=MOTION[m.settings.motion]?m.settings.motion:'auto';S.unit=m.settings.netUnit==='byte'?'byte':'bit';setUnit(S.unit);S.view=VIEWS[m.settings.view]?m.settings.view:'portal';build();new ResizeObserver(()=>{if(S.page==='home')resize()}).observe($('#home'));S.ready=true;crash(m.settings.crashAt,m.settings.crashShow);await page(m.page);post({type:'pcs'});if(m.other)lookAt(m.other)}
- else if(m.type==='data'){if((m.pc??'')!==S.other)return;$('#lost').hidden=true;S.snap=m.snap;S.net=m.net;tickGpu();setData(m.snap.rings);{const d=rings.find(r=>r.id==='disk'),a=Math.min(1,Math.log10(1+m.snap.processes.reduce((s,p)=>s+p.io,0)/2e6)/2.4);d.act=(d.act??a)*.6+a*.4}if(S.page==='home'){paint();wake()}else{paintProc();paintDisks();paintGpus();if(S.page==='settings')paintHw()}$('#testbar').hidden=!m.snap.testScenario;const s=$('#scn');if(s&&document.activeElement!==s)s.value=m.snap.testScenario??''}
+ else if(m.type==='data'){if((m.pc??'')!==S.other)return;$('#lost').hidden=true;S.snap=m.snap;S.net=m.net;tickGpu();setData(ringsOf(m.snap));{const d=rings.find(r=>r.id==='disk'),a=Math.min(1,Math.log10(1+m.snap.processes.reduce((s,p)=>s+p.io,0)/2e6)/2.4);d.act=(d.act??a)*.6+a*.4}if(S.page==='home'){paint();wake()}else{paintProc();paintDisks();paintGpus();if(S.page==='settings')paintHw()}$('#testbar').hidden=!m.snap.testScenario;const s=$('#scn');if(s&&document.activeElement!==s)s.value=m.snap.testScenario??''}
  else if(m.type==='visible'){if(!m.on){S.visible=false;hideAt=frames;cancelAnimationFrame(raf);raf=0}else{post({type:'woke',frames:frames-hideAt});S.visible=true;resize();wake()}}
  else if(m.type==='update'){$('#upb').disabled=false;const r=m.result==='ready'&&!S.installed?'newFolder':m.result;$('#upt').textContent=T({upToDate:'up.latest',ready:'up.ready',newFolder:'up.newFolder',busy:'up.wait'}[r]??'up.failed',{v:m.version})}
  else if(m.type==='page')page(m.page);
