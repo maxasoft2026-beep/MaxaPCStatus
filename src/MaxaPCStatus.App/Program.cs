@@ -37,6 +37,12 @@ public sealed class Settings
     public bool Box { get; set; } = true;
     /// <summary>Общата папка с другите компютри; празно – изключено.</summary>
     public string Share { get; set; } = "";
+    /// <summary>Мапнатите дискове и мрежовите папки в екрана „Дискове“.</summary>
+    public bool NetDrives { get; set; } = true;
+    /// <summary>Папки без буква, добавени от потребителя.</summary>
+    public List<string> NetPaths { get; set; } = [];
+    /// <summary>NAS, чиито температура и RAID се четат: устройство → думата за SNMP, заключена за този потребител на Windows.</summary>
+    public Dictionary<string, string> NasKeys { get; set; } = [];
     /// <summary>Програми, пратени на другата видеокарта от тук: път → какво е било преди (празно – нищо).</summary>
     public Dictionary<string, string> GpuMoved { get; set; } = [];
     /// <summary>Екранът се вижда и от телефона през Tailscale.</summary>
@@ -172,6 +178,7 @@ public static class Program
         if (!normal)
         {
             var (opt, set) = (Options.Parse(args), Store.Load());
+            NetChoice.Apply(set);
             if (opt.Language is { } l && Strings.Languages.ContainsKey(l)) Strings.Use(set.Language = l);
             app.Run(new MainWindow(opt, updater, set, MainWindow.NewMeter(), new OtherPcs(Phone.PeersAsync)));
             return;

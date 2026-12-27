@@ -7,7 +7,7 @@ const $=s=>document.querySelector(s),PHONE=!!window.maxaPhone,host=window.maxaPh
 const el=(tag,cls,txt,p)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;p?.append(e);return e};
 const brand=p=>{const b=el('div','brand',null,p),i=el('img','',null,b);i.src='maxasoft-logo.svg';i.alt='';i.width=i.height=34;el('span','','MaxaSoft',b)};
 const VIEWS={plain:{kind:'plain'},neon:{kind:'neon',d2:neon},reactor:{kind:'reactor',d2:reactor},eye:{kind:'sym',d2:eye},cosmos:{kind:'sym',gl:['cosmos'],d2:cosmosRings},portal:{kind:'side',gl:['portal','portal_shake'],d2:lava},tunnel:{kind:'side',gl:['tunnel','tunnel_rings'],d2:cracks}};
-const S={view:'neon',motion:'auto',page:'home',snap:null,visible:true,scenarios:[],sort:'cpu',desc:true,group:true,q:'',measuring:false,panel:'cpu',net:'off',unit:'bit',tray:true,warn:true,box:true,hw:'',past:'',at:0,crashAt:0,share:'',pcs:null,theme:'dark',other:'',self:'',others:[],span:0,end:0,file:'',moved:[]};
+const S={view:'neon',motion:'auto',page:'home',snap:null,visible:true,scenarios:[],sort:'cpu',desc:true,group:true,q:'',measuring:false,panel:'cpu',net:'off',unit:'bit',tray:true,warn:true,box:true,hw:'',past:'',at:0,crashAt:0,share:'',pcs:null,theme:'dark',other:'',self:'',others:[],span:0,end:0,file:'',moved:[],netOn:true,nas:[]};
 const PANELS={cpu:'cpu',mem:'memory',gpu:'gpu',disk:'io',net:'net'},panels=id=>PANELS[id]&&!(id==='gpu'&&S.snap?.raw.gpu==null);
 if(PHONE)document.body.classList.add('phone');
 // Другият компютър и телефонът само гледат: нищо не се спира и не се разрешава оттам.
@@ -57,19 +57,38 @@ const diskTag=d=>d.letters[0]??'#'+d.number;
 const parts=(d,s)=>{const v=s.raw.drives.filter(v=>!v.virtual&&v.disks?.includes(d.number)&&d.letters.includes(v.name));return v.length>1?v.map(v=>({...d,letters:[v.name],label:v.label,percent:v.usedPercent,free:v.free,total:v.total,state:v.usedPercent>=97?'broken':v.usedPercent>=90?'hot':'ok'})):[]};
 // При две и повече видеокарти – по един и за всяка от тях.
 function paintSats(s){const g=cards();sats(rings.find(r=>r.id==='gpu').el.querySelector('.sats'),g.map(c=>({state:c.load==null?'unknown':c.load>=97?'hot':'ok',percent:c.load,name:c.name,tag:(MAKER[c.vendor]??c.name)[0]})));
- const each=s.diskCards.flatMap(d=>{const p=parts(d,s);return p.length?p:[d]});sats(rings.find(r=>r.id==='disk').el.querySelector('.sats'),each.map(d=>({...d,tag:diskTag(d)})))}
+ const each=s.diskCards.flatMap(d=>{const p=parts(d,s);return p.length?p:[d]});sats(rings.find(r=>r.id==='disk').el.querySelector('.sats'),[...each.map(d=>({...d,tag:diskTag(d)})),...volumes(s).map(v=>({state:v[0].percent>=90?'hot':'ok',percent:v[0].percent,name:v.map(d=>d.name).join(', '),tag:v[0].letter||v[0].path.split('\\').pop()[0].toUpperCase()}))])}
+const volumes=s=>{const r=[];for(const d of s.raw.netDrives??[])if(d.state==='on'){const v=r.find(v=>v[0].host.toLowerCase()===d.host.toLowerCase()&&v[0].total===d.total&&Math.abs(v[0].free-d.free)<2**30);v?v.push(d):r.push([d])}return r};
 function sats(b,each){const all=each.length>1?each:[],n=all.length>5?4:all.length,R=['neon','reactor'].includes(document.body.dataset.kind)?128:142,list=all.slice(0,n),count=n+(all.length>n?1:0);while(b.children.length>count)b.lastChild.remove();while(b.children.length<count)el('i','','',b);
  [...b.children].forEach((e,i)=>{const d=list[i],a=(i-(count-1)/2)*.47;e.style.left=125+Math.cos(a)*R+'px';e.style.top=125+Math.sin(a)*R+'px';e.dataset.state=d?.state??'ok';e.style.setProperty('--p',(d?.percent??0)+'%');set(e,d?d.tag:'+'+(all.length-n));e.title=d?`${d.name} ${d.percent==null?'':pct(d.percent)}`:''})}
 // Екранът „Дискове“: цял портал за всеки диск.
 let diskKey='';
 function lifeOf(d,c){const l=d.life;if(l?.left!=null){const w=el('div','life'+(l.left<=10?' low':''),null,c);el('p','',T('disk.left',{n:l.left}),w);const b=el('i','',null,w);el('span','',null,b).style.width=l.left+'%'}else if(d.kind==='SSD')el('p','dim',T('disk.noLife'),c);
  if(l?.badSectors>0)el('p','bad',T('disk.sectors',{n:l.badSectors}),c);if(l?.hours)el('p','dim',T('disk.hours',{n:new Intl.NumberFormat(S.language).format(l.hours)}),c)}
-function paintDisks(){const s=S.snap,b=$('#disks');if(!s||S.page!=='disks')return;const key=JSON.stringify([s.diskCards,s.problems,s.raw.raids,s.raw.drives]);if(key===diskKey)return;diskKey=key;b.replaceChildren();el('h1','',T('ring.disk'),b);
+function paintDisks(){const s=S.snap,b=$('#disks');if(!s||S.page!=='disks')return;const key=JSON.stringify([s.diskCards,s.problems,s.raw.raids,s.raw.drives,s.raw.netDrives,s.raw.nas,S.netOn,S.nas,S.other]);if(key===diskKey)return;diskKey=key;const at=document.activeElement?.dataset?.k;b.replaceChildren();el('h1','',T('ring.disk'),b);
  for(const p of s.problems)if(p.ring==='disk'||p.ring==='raid'){const x=el('div','prob'+(p.notice?' note':''),null,b);el('b','',T(p.key,p.args),x);el('p','',T(p.key+'.advice',p.args),x)}
  if(!s.diskCards.length)el('p','dim',T('cannotCheck'),b);const g=el('div','disks',null,b);for(const d of s.diskCards){const c=el('article','disk',null,g);c.dataset.state=d.state;const ps=parts(d,s);if(ps.length){c.classList.add('split');el('h2','',d.name,c);el('p','dim',[d.kind,bytes(d.size),d.temp!=null?T('sub.temp',{t:d.temp}):T('disk.noTemp')].filter(Boolean).join(' · '),c);el('p','',T('disk.parts',{n:ps.length}),c);const w=el('div','parts',null,c);for(const p of ps){const x=el('div','part',null,w);x.dataset.state=p.state;const o=el('div','orb',null,x);o.style.setProperty('--p',p.percent+'%');el('b','',pct(p.percent),o);el('span','',p.letters[0],o);el('p','',T('detail.free',{free:p.free,total:p.total}),x);if(p.label)el('p','dim',p.label,x)}}else{const o=el('div','orb',null,c);o.style.setProperty('--p',(d.percent??0)+'%');el('b','',d.percent==null?'–':pct(d.percent),o);el('span','',d.temp!=null?T('sub.temp',{t:d.temp}):T('disk.noTemp'),o);
   el('h2','',d.letters.join(' ')||T('disk.noLetter'),c);el('p','dim',`${d.name} · ${[d.kind,bytes(d.size)].filter(Boolean).join(' · ')}`,c);if(d.percent!=null)el('p','',T('detail.free',{free:d.free,total:s.raw.drives.filter(v=>d.letters.includes(v.name)).reduce((a,v)=>a+v.total,0)}),c)}
   el('p','health',[T('detail.healthy'),T('detail.warning'),T('detail.bad')][d.health]??T('cannotCheck'),c);lifeOf(d,c);const m=s.raw.raids.find(r=>r.disks.includes(d.number));if(m)el('p','health',T('sub.raidOk',{d:m.name}),c)}
- const v=s.raw.drives.filter(v=>v.virtual);if(v.length){el('h3','',T('disk.virtual'),b);for(const x of v)line(b,`${x.name} ${x.label}`,T('detail.free',{free:x.free,total:x.total}))}}
+ const v=s.raw.drives.filter(v=>v.virtual);if(v.length){el('h3','',T('disk.virtual'),b);for(const x of v)line(b,`${x.name} ${x.label}`,T('detail.free',{free:x.free,total:x.total}))}
+ paintNet(s,b);if(at)b.querySelector(`[data-k="${CSS.escape(at)}"]`)?.focus()}
+// ---- мрежови дискове и NAS ----
+const nbtn=(t,k,p,f)=>{const b=el('button','stop',t,p);b.dataset.k=k;b.onclick=f;return b};
+function paintNet(s,b){const own=!watching(),all=s.raw.netDrives??[];if(!own&&!all.length)return;el('h2','nethead',T('netd.title'),b);
+ if(own&&!S.netOn){nbtn(T('netd.show'),'neton',b,()=>post({type:'netOn',on:true}));return}
+ if(!all.length)el('p','dim',T('netd.none'),b);
+ for(const h of [...new Set(all.map(d=>d.host.toLowerCase()))]){const ds=all.filter(d=>d.host.toLowerCase()===h),host=ds[0].host,ms=ds[0].ms,n=(s.raw.nas??[]).find(n=>n.host.toLowerCase()===h),x=el('section','nethost',null,b);
+  el('h3','',host+(n?.vendor?` · ${n.vendor}`:''),x);el('p','dim',ms==null?(ds.some(d=>d.state==='on')?T('netd.on'):T('netd.off')):T('netd.ms',{n:ms}),x);const w=el('div','disks',null,x);
+  for(const d of ds){const c=el('article','disk',null,w),on=d.state==='on';c.dataset.state=!on?'unknown':d.percent>=90?'hot':'ok';const o=el('div','orb',null,c);o.style.setProperty('--p',(on?d.percent:0)+'%');el('b','',on?pct(d.percent):'–',o);el('h2','',d.letter||d.path.split('\\').pop(),c);el('p','dim path',d.path,c);el('p','',on?T('detail.free',{free:d.free,total:d.total}):T('netd.'+d.state),c);
+   if(own&&d.added)nbtn(T('netd.remove'),'rm'+d.path,c,()=>post({type:'netRemove',path:d.path}))}
+  if(n?.state==='on'){for(const r of n.raids)line(x,`${r.name} ${r.level}`,health(r.health),r.health>0?'bad':'');for(const d of n.disks)line(x,`${d.name} ${d.model}`,[d.temp!=null?T('sub.temp',{t:d.temp}):'',health(d.health)].filter(Boolean).join(' · '),d.health>0?'bad':'')}
+  else if(n)el('p','health',T('netd.'+(n.state==='silent'?'silent':'nasUnknown')),x);
+  if(own&&ms!=null){const mine=S.nas.some(k=>k.toLowerCase()===h);if(mine&&!n)el('p','dim',T('netd.asking'),x);nbtn(T(mine?'netd.nasOff':'netd.nas'),'nas'+h,x,()=>mine?post({type:'nasOff',host}):nasDialog(host))}}
+ if(own){const r=el('div','row',null,b);nbtn(T('netd.add'),'netadd',r,addDialog);nbtn(T('netd.hide'),'netoff',r,()=>post({type:'netOn',on:false}))}}
+const health=h=>T(['detail.healthy','detail.warning','detail.bad'][h]??'cannotCheck');
+function askText(title,tips,label,value,ok,f){const d=open(title,'cancel');for(const t of tips)el('p','',t,d);const l=el('label','field',label,d),i=el('input','',null,l);i.type='text';i.value=value;i.spellcheck=false;i.autocomplete='off';const go=()=>{if(!i.value.trim())return;$('#dlg').close();f(i.value)};i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};el('button','primary',ok,d).onclick=go;i.focus();i.select()}
+const addDialog=()=>askText(T('netd.add'),[T('netd.addTip')],T('netd.path'),'\\\\',T('netd.addOk'),path=>post({type:'netAdd',path}));
+const nasDialog=host=>askText(T('netd.nasTitle',{h:host}),[T('netd.nasTip'),T('netd.nasTip2')],T('netd.key'),'public',T('netd.nasOk'),key=>post({type:'nasOn',host,key}));
 // ---- видеокарти ----
 const MAKER={intel:'Intel',nvidia:'NVIDIA',amd:'AMD'},maker=c=>MAKER[c.vendor]??c.name,cards=()=>S.snap?.raw.gpus??[];
 // Едната се задъхва поне 15 секунди, а другата почива: само тогава има какво да се предложи.
@@ -231,7 +250,7 @@ async function measure(only){if(S.measuring)return;S.measuring=true;const keep=S
 
 let hideAt=0;
 host?.addEventListener('message',async e=>{const m=e.data;if(m.type!=='init'&&!S.ready)return;
- if(m.type==='init'){S.languages=m.languages;S.language=m.settings.language;await loadLanguage(S.language);S.scenarios=m.scenarios;S.moved=m.gpuMoved??[];S.version=m.version;S.service=m.service;S.tray=m.settings.tray;S.warn=m.settings.warn;S.box=m.settings.box;S.installed=m.installed;S.theme=['light','system'].includes(m.settings.theme)?m.settings.theme:'dark';theme();$('#pick').onclick=()=>choosePc();$('#away').lastChild.onclick=()=>lookAt('');S.motion=MOTION[m.settings.motion]?m.settings.motion:'auto';S.unit=m.settings.netUnit==='byte'?'byte':'bit';setUnit(S.unit);S.view=VIEWS[m.settings.view]?m.settings.view:'portal';build();new ResizeObserver(()=>{if(S.page==='home')resize()}).observe($('#home'));S.ready=true;crash(m.settings.crashAt,m.settings.crashShow);await page(m.page);post({type:'pcs'});if(m.other)lookAt(m.other)}
+ if(m.type==='init'){S.languages=m.languages;S.language=m.settings.language;await loadLanguage(S.language);S.scenarios=m.scenarios;S.moved=m.gpuMoved??[];S.netOn=m.netOn??true;S.nas=m.nas??[];S.version=m.version;S.service=m.service;S.tray=m.settings.tray;S.warn=m.settings.warn;S.box=m.settings.box;S.installed=m.installed;S.theme=['light','system'].includes(m.settings.theme)?m.settings.theme:'dark';theme();$('#pick').onclick=()=>choosePc();$('#away').lastChild.onclick=()=>lookAt('');S.motion=MOTION[m.settings.motion]?m.settings.motion:'auto';S.unit=m.settings.netUnit==='byte'?'byte':'bit';setUnit(S.unit);S.view=VIEWS[m.settings.view]?m.settings.view:'portal';build();new ResizeObserver(()=>{if(S.page==='home')resize()}).observe($('#home'));S.ready=true;crash(m.settings.crashAt,m.settings.crashShow);await page(m.page);post({type:'pcs'});if(m.other)lookAt(m.other)}
  else if(m.type==='data'){if((m.pc??'')!==S.other)return;$('#lost').hidden=true;S.snap=m.snap;S.net=m.net;tickGpu();setData(m.snap.rings);{const d=rings.find(r=>r.id==='disk'),a=Math.min(1,Math.log10(1+m.snap.processes.reduce((s,p)=>s+p.io,0)/2e6)/2.4);d.act=(d.act??a)*.6+a*.4}if(S.page==='home'){paint();wake()}else{paintProc();paintDisks();paintGpus();if(S.page==='settings')paintHw()}$('#testbar').hidden=!m.snap.testScenario;const s=$('#scn');if(s&&document.activeElement!==s)s.value=m.snap.testScenario??''}
  else if(m.type==='visible'){if(!m.on){S.visible=false;hideAt=frames;cancelAnimationFrame(raf);raf=0}else{post({type:'woke',frames:frames-hideAt});S.visible=true;resize();wake()}}
  else if(m.type==='update'){$('#upb').disabled=false;const r=m.result==='ready'&&!S.installed?'newFolder':m.result;$('#upt').textContent=T({upToDate:'up.latest',ready:'up.ready',newFolder:'up.newFolder',busy:'up.wait'}[r]??'up.failed',{v:m.version})}
@@ -241,6 +260,7 @@ host?.addEventListener('message',async e=>{const m=e.data;if(m.type!=='init'&&!S
  else if(m.type==='boxSaved')toast(T(m.ok?'box.saved':'box.notSaved',{name:m.name}));
  else if(m.type==='boxFile'){if(!m.info)toast(T('box.badFile',{name:m.name}));else{lookAt('');S.file=m.name;page('processes');S.past='';past('file')}}
  else if(m.type==='stopped')stopped(m);
+ else if(m.type==='netSet'){S.netOn=m.on;S.nas=m.nas;diskKey='';paintDisks();if(m.result)toast(T('netd.r.'+m.result))}
  else if(m.type==='gpuMoved'){S.moved=m.list;gpuKey='';paintGpus();toast(T('gpu.r.'+m.result,{name:m.name}))}
  else if(m.type==='share')share(m);
  else if(m.type==='phone'){S.phone=m.state;paintPhone()}

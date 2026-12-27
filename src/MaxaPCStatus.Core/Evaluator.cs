@@ -5,6 +5,7 @@ public static class Evaluator
 {
     public const double HotPercent = 90;
     public const double FullPercent = 97;
+    public const double NasTempHot = 60;
     /// <summary>От колко процента оставащ ресурс надолу дискът се смята за износен.</summary>
     public const int WornPercent = 10;
     public const double CpuTempCritical = 95;
@@ -87,6 +88,15 @@ public static class Evaluator
         foreach (var d in r.UnusedDisks) list.Add(new("disk", 30, "p.diskUnused", A(("name", d)), Notice: true));
         foreach (var d in r.Drives.Where(d => !d.Virtual && d.Total > 0 && d.UsedPercent >= FullPercent))
             list.Add(new("disk", 60, "p.diskFull", A(("d", d.Name), ("free", d.Free))));
+        // Чуждото устройство само обръща внимание: дисковете на този компютър са цели. Изключен NAS не е проблем.
+        foreach (var v in NetDisks.Volumes(r.NetDrives).Where(v => v[0].Percent >= FullPercent))
+            list.Add(new("disk", 50, "p.netFull", A(("d", string.Join(", ", v.Select(d => d.Name))), ("h", v[0].Host), ("free", v[0].Free)), Notice: true));
+        foreach (var n in r.Nas)
+        {
+            foreach (var d in n.Disks.Where(d => d.Health > 0)) list.Add(new("disk", d.Health == 2 ? 92 : 70, d.Health == 2 ? "p.nasBad" : "p.nasWarn", A(("name", $"{d.Name} {d.Model}".Trim()), ("h", n.Host)), Notice: true));
+            foreach (var d in n.Disks.Where(d => d.Temp >= NasTempHot)) list.Add(new("disk", 68, "p.nasTemp", A(("name", d.Name), ("h", n.Host), ("t", d.Temp!.Value)), Notice: true));
+            foreach (var x in n.Raids.Where(x => x.Health > 0)) list.Add(new("raid", x.Health == 2 ? 94 : 88, "p.nasRaid", A(("name", x.Name), ("h", n.Host)), Notice: true));
+        }
         return [.. list.OrderByDescending(p => p.Severity)];
     }
 
@@ -96,7 +106,7 @@ public static class Evaluator
 /// <summary>Изкуствени проблеми. Променят само измерванията – минават през същата оценка като истинските.</summary>
 public static class TestScenarios
 {
-    public static readonly string[] All = ["raid", "mirror", "split", "lost", "unused", "diskBad", "fan", "temp", "diskTemp", "diskWorn", "diskFull", "many", "disks", "gpus", "gpuOld", "load"];
+    public static readonly string[] All = ["raid", "mirror", "split", "lost", "unused", "diskBad", "fan", "temp", "diskTemp", "diskWorn", "diskFull", "many", "disks", "netDrives", "gpus", "gpuOld", "load"];
 
     /// <summary>Измислени компютри за снимките на екрана.</summary>
     public static ShareState Computers(DateTimeOffset now)
@@ -131,6 +141,12 @@ public static class TestScenarios
             Disks = [new("TEST SSD 512GB", 0, 512_000_000_000, "SSD", 0, true, Nvme: true), new("TEST HDD 2TB", 0, 2_000_000_000_000, "HDD", 1, true), new("TEST HDD 2TB", 0, 2_000_000_000_000, "HDD", 2, true), new("TEST SSD 1TB", 1, 1_000_000_000_000, "SSD", 3, true)],
             Drives = [new("C:", "", 500_000_000_000, 290_000_000_000, false, [0]), new("E:", "", 1_990_000_000_000, 1_100_000_000_000, false, [1, 2]), new("F:", "", 990_000_000_000, 80_000_000_000, false, [3])],
             DiskTemps = [new(0, "", 40, [40], 80, false), new(1, "", 43, [43], 60, false), new(2, "", 35, [35], 60, false)], DiskLives = [new(0, 97, 4_200, null), new(1, null, 34_197, 0), new(2, null, 34_198, 0), new(3, 8, 20_516, 3)], Raids = [new("E:", 0, [1, 2])], SplitMirrors = [], UnusedDisks = [], LostMirrors = [],
+        },
+        "netDrives" => r with
+        {
+            NetDrives = [new(@"\\NAS\Photos", "P:", "NAS", "on", 4_000_000_000_000, 60_000_000_000, 3, false), new(@"\\NAS\Video", "V:", "NAS", "on", 4_000_000_000_000, 60_000_000_000, 3, false),
+                new(@"\\OFFICE\Work", "W:", "OFFICE", "off", 0, 0, null, false), new(@"\\ROUTER\usb", "", "ROUTER", "denied", 0, 0, 2, true)],
+            Nas = [new("NAS", "on", "Synology", [new("Drive 1", "TEST HDD 4TB", 39, 0), new("Drive 2", "TEST HDD 4TB", 47, 1)], [new("Volume 1", "", 1)])],
         },
         "gpus" => r with
         {

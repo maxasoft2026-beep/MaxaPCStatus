@@ -148,6 +148,83 @@ public class EvaluatorTests
         Assert.Equal(0, Assert.Single(b.Take(1000)).Load);
     }
 
+    static NetDrive Net(string path, long total, long free, string state = "on") => new(path, "", NetDisks.HostOf(path), state, total, free, 5, false);
+
+    [Theory]
+    [InlineData(@"\\NAS\Снимки\", @"\\NAS\Снимки")] [InlineData("//nas/a/b", @"\\nas\a\b")] [InlineData("smb://nas/a", @"\\nas\a")] [InlineData(@"\\192.168.1.5\Public", @"\\192.168.1.5\Public")]
+    [InlineData(@"\\NAS", null)] [InlineData(@"C:\x", null)] [InlineData(@"\\NAS\..", null)] [InlineData(@"\\?\C:\x", null)] [InlineData("", null)]
+    public void NetworkFolderAddressIsCleaned(string text, string? path) => Assert.Equal(path, NetDisks.Clean(text));
+
+    [Fact] public void SameNetworkDiskWarnsOnceAndAMissingOneDoesNot()
+    {
+        long tb = 1_000_000_000_000;
+        var r = Normal with { NetDrives = [Net(@"\\nas\a", tb, 9_000_000_000), Net(@"\\NAS\b", tb, 9_100_000_000), Net(@"\\nas\c", tb, 500_000_000_000), Net(@"\\pc\d", 0, 0, "off")] };
+        var p = Assert.Single(Evaluator.FindProblems(r), p => p.Key.StartsWith("p.net"));
+        Assert.True(p.Notice);
+        Assert.Equal(@"\\nas\a, \\NAS\b", p.Args!["d"]);
+    }
+
+    [Fact] public void EveryNasSpeaksItsOwnWay()
+    {
+        var s = Nas.FromSynology("n", new() { ["2.0"] = "Drive 1", ["3.0"] = "WD", ["5.0"] = 1L, ["6.0"] = 38L, ["2.1"] = "Drive 2", ["3.1"] = "WD", ["5.1"] = 5L, ["6.1"] = 0L }, new() { ["2.0"] = "Volume 1", ["3.0"] = 11L });
+        Assert.Equal([new NasDisk("Drive 1", "WD", 38, 0), new("Drive 2", "WD", null, 2)], s.Disks);
+        Assert.Equal(1, s.Raids[0].Health);
+        var q = Nas.FromQnap("n", new() { ["2.1"] = "HDD1", ["3.1"] = "35 C/95 F", ["4.1"] = 0L, ["5.1"] = "WD", ["7.1"] = "GOOD", ["2.2"] = "HDD2", ["4.2"] = -5L }, new() { ["2.1"] = "Volume", ["6.1"] = "Ready" });
+        Assert.Equal(new NasDisk("HDD1", "WD", 35, 0), Assert.Single(q.Disks));
+        Assert.Equal(0, q.Raids[0].Health);
+        var old = Nas.FromAsustor("n", new() { ["2.1"] = "Disk 1", ["3.1"] = "WD", ["5.1"] = "Healthy", ["6.1"] = 41L, ["7.1"] = 1863L }, []);
+        var now = Nas.FromAsustor("n", new() { ["2.1"] = "Disk 1", ["3.1"] = "WD", ["5.1"] = "Good", ["6.1"] = "Risky", ["7.1"] = 41L, ["8.1"] = 1863L }, new() { ["2.1"] = "Volume 1", ["3.1"] = "Raid1", ["4.1"] = "degraded" });
+        Assert.Equal(new NasDisk("Disk 1", "WD", 41, 0), old.Disks[0]);
+        Assert.Equal(new NasDisk("Disk 1", "WD", 41, 1), now.Disks[0]);
+        Assert.Equal(new NasRaid("Volume 1", "Raid1", 1), now.Raids[0]);
+    }
+
+    /// <summary>Отговор с една стойност; питането носи същия номер.</summary>
+    static byte[] SnmpAnswer(byte id, params byte[] value) { byte[] row = [6, 7, 0x2B, 6, 1, 2, 1, 1, 1, .. value]; byte[] list = [0x30, (byte)(row.Length + 2), 0x30, (byte)row.Length, .. row]; byte[] pdu = [2, 1, id, 2, 1, 0, 2, 1, 0, .. list]; byte[] all = [2, 1, 1, 4, 1, 120, 0xA2, (byte)pdu.Length, .. pdu]; return [0x30, (byte)all.Length, .. all]; }
+
+    [Fact] public void SnmpReadsAnswersAndDropsBrokenOnes()
+    {
+        Assert.Equal("302902010104067075626C6963A51C020412345678020100020114300E300C06082B060102010101000500", Convert.ToHexString(Snmp.Request(0x12345678, "public", "1.3.6.1.2.1.1.1.0")));
+        Assert.Equal(("1.3.6.1.2.1.1.1", (object?)-5L), Assert.Single(Snmp.Response(SnmpAnswer(9, 2, 1, 0xFB), 9)!));
+        Assert.Equal("ok", Snmp.Response(SnmpAnswer(9, 4, 2, 111, 107), 9)![0].Value);
+        Assert.Null(Snmp.Response(SnmpAnswer(9, 2, 1, 5), 8)); // чужд отговор
+        var good = SnmpAnswer(9, 4, 2, 111, 107);
+        for (int i = 0; i < good.Length; i++) { Assert.Null(Snmp.Response(good[..i], 9)); var bad = (byte[])good.Clone(); bad[i] ^= 0xFF; Snmp.Response(bad, 9); }
+    }
+
+    /// <summary>Истински разговор по мрежата с измислен ASUSTOR, който дава по една стойност на въпрос.</summary>
+    [Fact] public async Task NasIsReadOverTheNetwork()
+    {
+        (string Oid, object Value)[] tree = [("1.3.6.1.2.1.1.1.0", "NAS"), ("1.3.6.1.4.1.44738.4.1.1.2.1", "Disk 1"), ("1.3.6.1.4.1.44738.4.1.1.3.1", "TEST"), ("1.3.6.1.4.1.44738.4.1.1.5.1", "Good"), ("1.3.6.1.4.1.44738.4.1.1.6.1", "Healthy"), ("1.3.6.1.4.1.44738.4.1.1.7.1", 36L), ("1.3.6.1.4.1.44738.5.1.1.2.1", "Volume 1"), ("1.3.6.1.4.1.44738.5.1.1.4.1", "healthy")];
+        static byte[] T(int tag, byte[] b) => b.Length < 128 ? [(byte)tag, (byte)b.Length, .. b] : [(byte)tag, 0x81, (byte)b.Length, .. b];
+        static byte[] Part(string oid) { var q = Snmp.Request(1, "x", oid); int i = q.Length - 2; int at = Array.LastIndexOf(q, (byte)6, i - 1); while (at + 2 + q[at + 1] != i) at = Array.LastIndexOf(q, (byte)6, at - 1); return q[at..i]; }
+        using var nas = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0));
+        using var stop = new CancellationTokenSource(20_000);
+        var parts = tree.Select(t => (Oid: Part(t.Oid), t.Value)).ToList();
+        _ = Task.Run(async () =>
+        {
+            while (true)
+            {
+                var q = await nas.ReceiveAsync(stop.Token);
+                var d = q.Buffer;
+                if (!System.Text.Encoding.ASCII.GetString(d).Contains("taen")) continue; // грешна дума: мълчи като истински
+                int pdu = Array.IndexOf(d, (byte)0xA5); byte[] id = d[(pdu + 2)..(pdu + 4 + d[pdu + 3])];
+                string asked = tree.Select(t => t.Oid).Concat(["1.3.6.1.2.1.1", "1.3.6.1.4.1.6574.2.1.1", "1.3.6.1.4.1.24681.1.2.11.1", "1.3.6.1.4.1.44738.4.1.1", "1.3.6.1.4.1.44738.5.1.1"]).First(o => d.AsSpan().EndsWith((byte[])[.. Part(o), 5, 0]));
+                static long[] N(string o) => [.. o.Split('.').Select(long.Parse)];
+                int next = Array.FindIndex(tree, t => N(t.Oid).AsSpan().SequenceCompareTo(N(asked)) > 0);
+                byte[] row = next < 0 ? [.. Part(asked), 0x82, 0] : [.. parts[next].Oid, .. parts[next].Value is long l ? T(2, [(byte)l]) : T(4, System.Text.Encoding.ASCII.GetBytes((string)parts[next].Value))];
+                await nas.SendAsync(T(0x30, [2, 1, 1, .. T(4, "taen"u8.ToArray()), .. T(0xA2, [.. id, 2, 1, 0, 2, 1, 0, .. T(0x30, T(0x30, row))])]), q.RemoteEndPoint, stop.Token);
+            }
+        });
+        int port = ((System.Net.IPEndPoint)nas.Client.LocalEndPoint!).Port;
+        var n = await Nas.ReadAsync("127.0.0.1", "taen", stop.Token, port);
+        Assert.Equal(("on", "ASUSTOR"), (n.State, n.Vendor));
+        Assert.Equal(new NasDisk("Disk 1", "TEST", 36, 0), Assert.Single(n.Disks));
+        Assert.Equal(0, Assert.Single(n.Raids).Health);
+        Assert.Equal("silent", (await Nas.ReadAsync("127.0.0.1", "greshna", stop.Token, port)).State);
+        stop.Cancel();
+    }
+
     [Fact] public void RealSensorsWork()
     {
         using var s = new Sensors();

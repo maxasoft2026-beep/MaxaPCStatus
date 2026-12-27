@@ -41,6 +41,9 @@ public sealed record Readings
     public IReadOnlyList<GpuCard> Gpus { get; init; } = [];
     public IReadOnlyList<DriveState> Drives { get; init; } = [];
     public IReadOnlyList<PhysicalDisk>? Disks { get; init; }
+    /// <summary>Мапнатите и добавените мрежови папки.</summary>
+    public IReadOnlyList<NetDrive> NetDrives { get; init; } = [];
+    public IReadOnlyList<NasInfo> Nas { get; init; } = [];
     /// <summary>Томове, чието огледало изглежда разделено.</summary>
     public IReadOnlyList<string> SplitMirrors { get; init; } = [];
     /// <summary>Вътрешни дискове без буква.</summary>

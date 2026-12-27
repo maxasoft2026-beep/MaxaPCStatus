@@ -73,6 +73,7 @@ public sealed class Tray : IDisposable
 
     public Tray(Application app, Updater updater, SingleInstance one, bool open)
     {
+        NetChoice.Apply(_settings);
         (_app, _updater) = (app, updater);
         _alarm = WithDot(_calm);
         _icon = new() { Text = Strings.Text("app.title"), Icon = _calm, Visible = Stays };

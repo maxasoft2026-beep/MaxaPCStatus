@@ -176,7 +176,7 @@ public sealed class MainWindow : Window
         {
             case "ready":
                 _other = null; // екранът се зарежда наново и винаги започва с този компютър
-                Send(new { type = "init", settings = _settings, version = Store.Version.ToString(), installed = Store.Installed, service = HardwareReading.CurrentService, scenarios = TestScenarios.All, languages = Strings.Languages, gpuMoved = GpuChoice.Names(_settings.GpuMoved), page = _page, auto = _opt.Measure || _opt.Shots != null });
+                Send(new { type = "init", settings = _settings, version = Store.Version.ToString(), installed = Store.Installed, service = HardwareReading.CurrentService, scenarios = TestScenarios.All, languages = Strings.Languages, gpuMoved = GpuChoice.Names(_settings.GpuMoved), netOn = _settings.NetDrives, nas = _settings.NasKeys.Keys, page = _page, auto = _opt.Measure || _opt.Shots != null });
                 if (_opt.Shots != null) (_settings.Share, _computers) = ("X:\\", TestScenarios.Computers(DateTimeOffset.UtcNow));
                 ShowComputers(_computers);
                 ShowPhone(_phone);
@@ -230,6 +230,11 @@ public sealed class MainWindow : Window
             case "notice": NoticeTried?.Invoke(); break;
             case "driver": if (Links.Driver(m.GetProperty("id").GetString() ?? "") is { } site) Links.Open(site); break;
             case "gpuMove": GpuMove(m.GetProperty("name").GetString() ?? "", m.GetProperty("on").GetBoolean()); break;
+            case "netOn": _settings.NetDrives = m.GetProperty("on").GetBoolean(); NetSaved(""); break;
+            case "netAdd": NetSaved(NetChoice.Add(_settings, m.GetProperty("path").GetString() ?? "")); break;
+            case "netRemove": _settings.NetPaths.RemoveAll(p => p.Equals(m.GetProperty("path").GetString(), StringComparison.OrdinalIgnoreCase)); NetSaved("removed"); break;
+            case "nasOn": NetSaved(NetChoice.Nas(_settings, m.GetProperty("host").GetString() ?? "", (m.GetProperty("key").GetString() ?? "").Trim())); break;
+            case "nasOff": _settings.NasKeys.Remove(m.GetProperty("host").GetString() ?? ""); NetSaved("nasOff"); break;
             case "donate": Links.Open(Links.Donate(_settings.Language)); break;
             case "stop": await StopAsync(m.Clone()); break;
             case "update": Send(new { type = "update", result = await _updater.CheckAsync(byHand: true), version = _updater.Ready?.Version }); break;
@@ -334,6 +339,13 @@ public sealed class MainWindow : Window
             : await Task.Run(() => ProcessControl.Run(action, list));
         Send(new { type = "stopped", action = id, name, pids = m.GetProperty("pids"), result = r });
         _ = Task.Run(Tick);
+    }
+
+    void NetSaved(string result)
+    {
+        Store.Save(_settings);
+        NetChoice.Apply(_settings);
+        Send(NetChoice.State(_settings, result));
     }
 
     /// <summary>Казва на Windows на коя видеокарта да пуска програмата следващия път, или връща каквото е било.</summary>

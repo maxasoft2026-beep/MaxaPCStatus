@@ -53,7 +53,7 @@ public sealed class Sensors : IDisposable
         RefreshDisks();
         RefreshTemps();
         var hw = _hw.Latest;
-        return WithDisks(new Readings { Drives = Drives(), CpuTemp = hw?.CpuTemp, CpuTempSustained = HotTemp(hw), GpuTemp = hw?.GpuTemp, Fans = hw?.Fans ?? [], Service = hw?.Service, ServiceDriver = hw?.Driver ?? false }, hw);
+        return WithDisks(new Readings { Drives = Drives(), NetDrives = NetDisks.Shared.Latest(600), Nas = NetDisks.Shared.Nas, CpuTemp = hw?.CpuTemp, CpuTempSustained = HotTemp(hw), GpuTemp = hw?.GpuTemp, Fans = hw?.Fans ?? [], Service = hw?.Service, ServiceDriver = hw?.Driver ?? false }, hw);
     }
 
     /// <summary>Средно натоварване от предишното питане насам и заета памет, в проценти.</summary>
@@ -84,7 +84,7 @@ public sealed class Sensors : IDisposable
         {
             Cpu = cpu, CpuSustained = sustained, Threads = Environment.ProcessorCount,
             MemTotal = memOk ? (long)m.TotalPhys : 0, MemUsed = memOk ? (long)(m.TotalPhys - m.AvailPhys) : 0,
-            Gpu = GpuCards.Load(cards), Gpus = cards, Drives = Drives(),
+            Gpu = GpuCards.Load(cards), Gpus = cards, Drives = Drives(), NetDrives = NetDisks.Shared.Latest(60), Nas = NetDisks.Shared.Nas,
             CpuTemp = hw?.CpuTemp, CpuTempSustained = HotTemp(hw), GpuTemp = hw?.GpuTemp, Fans = hw?.Fans ?? [], Service = hw?.Service, ServiceDriver = hw?.Driver ?? false,
             NetBitsPerSecond = bps, NetLinkBits = link, NetConnected = on,
         }, hw);
