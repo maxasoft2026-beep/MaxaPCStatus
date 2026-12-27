@@ -1,7 +1,7 @@
 // Видовете с видеокарта. Фонът се рисува с по-малко точки, порталите – с повече; качеството се нагажда към мереното време за кадър.
 import {rings} from './model.js';import {spin,pull,ride,earth} from './views2d.js';
 const text=f=>fetch(`shaders/${f}.glsl`).then(r=>r.text());
-const NAMES=['t','sc','MX','VS','H','J1','J2','uQ[0]','uC[0]','uL[0]','B','PL','uS[0]','HS','TU','TV','P','K','Z','uW[0]','EA'];
+const NAMES=['t','sc','MX','VS','H','J1','J2','uQ[0]','uC[0]','uL[0]','B','PL','uS[0]','HS','TU','TV','P','K','Z','uW[0]','EA','uE[0]','HL','TX'];
 let gl,ext;
 export function context(canvas){if(gl)return gl;gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false});
  if(!gl)return null;ext=gl.getExtension('KHR_parallel_shader_compile');const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);return gl}
@@ -26,7 +26,10 @@ function target(w,h){const T={w,h,x:gl.createTexture(),f:gl.createFramebuffer()}
  for(const [a,b] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);
  gl.bindFramebuffer(gl.FRAMEBUFFER,T.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,T.x,0);return T}
 const drop=T=>{if(T){gl.deleteTexture(T.x);gl.deleteFramebuffer(T.f)}};
-export async function glView(canvas,bg,over){if(!context(canvas))throw new Error('no webgl');const A=await program(bg),B=await program(over??'up'),X=await program('blend');
+let skinTex=null;
+async function loadSkins(){if(skinTex&&gl.isTexture(skinTex))return;const s=new Image();s.src='img/planeti.jpg';await s.decode();skinTex=gl.createTexture();gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,skinTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,s);
+ for(const [a,b] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);gl.activeTexture(gl.TEXTURE0)}
+export async function glView(canvas,bg,over){if(!context(canvas))throw new Error('no webgl');if(bg==='cosmos')await Promise.all([loadSkins(),program(bg)]);const A=await program(bg),B=await program(over??'up'),X=await program('blend');
  const px=new Uint8Array(4),was=last.get(bg);let q=was?.q??.3,tiled=was?.tiled??false,part=was?.part??.2,n=0,lv=0,slow=0,mode0=null,one=null,set=[],row=0,ready=0,pass=0,sum=0,ticks=0,from=0,span=1;
  const sync=()=>{gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);return performance.now()};
  const clear=()=>{set.forEach(drop);set=[];row=ready=pass=sum=ticks=0},keep=()=>last.set(bg,{q,tiled,part});
@@ -67,6 +70,6 @@ export async function glView(canvas,bg,over){if(!context(canvas))throw new Error
   const r=rest/ticks,B0=M.tick*(M.strip??M.use),free=Math.max(B0*.4,B0-r);whole1=whole1?whole1*.5+sum/(q*q)*.5:sum/(q*q);v.cost=sum/ticks+r;
   const longest=free*M.cap/M.tick,want=max*Math.min(1,Math.max(.2,Math.sqrt(longest/(whole1*max*max))));if(want<q*.9||want>q*1.1||want===max)q=want;
   part=Math.min(1,Math.max(.01,free/(whole1*q*q)));if(q===max&&whole1*q*q+r<=M.gaps.at(-1)*M.use*.85){tiled=false;v.cost=whole1*q*q;lv=M.gaps.length-1;slow=0}keep()}
- function use(P,t,L,w){gl.useProgram(P.p);const u=P.u,f=(n,...a)=>{if(u[n])gl['uniform'+a.length+'f'](u[n],...a)};f('t',t);f('sc',w/L.W);f('MX',L.moon);f('EA',earth.on?earth.r:0,Math.min(1,Math.max(0,(.3-rings[3].rgb[1])/.27)));f('VS',L.W,L.H);f('H',...L.u([L.hero[0]+spin.at[0],L.hero[1]+spin.at[1]]));f('PL',...spin.pl.slice(0,4));f('J1',...L.j1);f('J2',...L.j2);
+ function use(P,t,L,w){gl.useProgram(P.p);const u=P.u,f=(n,...a)=>{if(u[n])gl['uniform'+a.length+'f'](u[n],...a)};f('t',t);f('sc',w/L.W);f('MX',L.moon);f('HL',spin.glow);if(u.TX){gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,skinTex);gl.uniform1i(u.TX,2);gl.activeTexture(gl.TEXTURE0)}f('EA',earth.on?earth.r:0,rings[3].red);if(u.uE)gl.uniform1fv(u.uE,rings.map(r=>r.red));f('VS',L.W,L.H);f('H',...L.u([L.hero[0]+spin.at[0],L.hero[1]+spin.at[1]]));f('PL',...spin.pl.slice(0,4));f('J1',...L.j1);f('J2',...L.j2);
   gl.uniform2fv(u.uQ,L.rings.flatMap((r,i)=>L.u([r[0]+pull.at[i][0],r[1]+pull.at[i][1]])));if(u.uW)gl.uniform2fv(u.uW,pull.at.flatMap(([x,y])=>[x,-y]));f('TU',ride.z,ride.a,ride.tint,ride.twist);f('TV',...ride.rgb,ride.zoom);f('HS',spin.ph[6]*1.4,Math.max(...pull.s));if(u.uS)gl.uniform1fv(u.uS,pull.s);gl.uniform3fv(u.uC,rings.flatMap(r=>r.rgb));gl.uniform3fv(u.uL,rings.flatMap(r=>[r.v/100,r.brk,r.unk]))}
  return v}

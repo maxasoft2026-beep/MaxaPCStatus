@@ -60,8 +60,8 @@ function paintSats(s){const g=cards();sats(rings.find(r=>r.id==='gpu').el.queryS
  const each=s.diskCards.flatMap(d=>{const p=parts(d,s);return p.length?p:[d]}),main=[...each.map(d=>({...d,tag:diskTag(d)})),...volumes(s).map(v=>({state:v[0].percent>=90?'hot':'ok',percent:v[0].percent,name:v.map(d=>d.name).join(', '),tag:v[0].letter||v[0].path.split('\\').pop()[0].toUpperCase()}))],soft=softs(s).map(v=>({state:v.kind==='cloud'&&v.usedPercent>=90?'hot':'ok',soft:softKind(v),percent:v.usedPercent,name:`${v.name} ${v.label}`,tag:v.name[0]}));
  sats(rings.find(r=>r.id==='disk').el.querySelector('.sats'),main,soft);
  const c=home(s),net=main.slice(each.length);if(!c)return setMoons(main.length+soft.length>1?[...main.map(d=>({...d,r:19})),...soft.map(d=>({...d,r:13}))]:[]);
- const near=v=>v.disks?.some(n=>c.disks?.includes(n))?0:1,own=s.raw.drives.filter(v=>!v.virtual&&v!==c).sort((a,b)=>near(a)-near(b)).map(v=>({tag:v.name,name:v.name,percent:v.usedPercent,state:stateOf(s,v),r:22}));
- setMoons([...own,...s.diskCards.filter(d=>!d.letters.length&&d.number>=0).map(d=>({...d,tag:diskTag(d),r:22})),...net.map(d=>({...d,r:17})),...soft.map(d=>({...d,r:13}))])}
+ const near=v=>v.disks?.some(n=>c.disks?.includes(n))?0:1,own=s.raw.drives.filter(v=>!v.virtual&&v!==c).sort((a,b)=>near(a)-near(b)).map(v=>({tag:v.name,name:v.name,percent:v.usedPercent,state:stateOf(s,v)})).map((d,i)=>({...d,r:i?22:27,skin:i?1+(i-1)%3:0}));
+ setMoons([...own,...s.diskCards.filter(d=>!d.letters.length&&d.number>=0).map(d=>({...d,tag:diskTag(d),r:22,skin:1})),...net.map(d=>({...d,r:17})),...soft.map(d=>({...d,r:13}))])}
 // „Космос“: дискът с Windows е Земята, а всяка друга част – луна. Всеки диск е там точно веднъж и почервенява само този с проблема.
 const home=s=>s.raw.drives.find(v=>!v.virtual&&v.name==='C:');
 const stateOf=(s,v)=>v.usedPercent>=97||s.problems.some(p=>p.ring==='disk'&&!p.notice&&(p.key==='p.diskFull'?p.args?.d===v.name:p.disk<0||v.disks?.includes(p.disk)))?'broken':v.usedPercent>=90?'hot':'ok';
