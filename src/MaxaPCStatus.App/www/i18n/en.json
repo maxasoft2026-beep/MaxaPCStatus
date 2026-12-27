@@ -450,5 +450,13 @@
   "p.nasTemp.advice": "Check the fan of the device and the air around it. The disk is {name}.",
   "p.nasRaid": "RAID in {h} is not in order: {name}",
   "p.nasRaid.advice": "The files may be unprotected. Check in the NAS settings which disk is missing or has failed.",
-  "test.netDrives": "Network drives and NAS"
+  "test.netDrives": "Network drives and NAS",
+  "help.11.t": "Two graphics cards",
+  "help.11": "Click the small mark next to the graphics card to see its load and which programs use it. It is normal for one card to rest: Windows turns it on only when a program needs it.",
+  "help.12.t": "How do I move a program to the other graphics card?",
+  "help.12": "Open “Graphics cards” and choose a card next to the name of the program. The choice applies the next time the program starts. The list shows only the programs that are using a graphics card right now. Windows allows this with drivers from July 2018 onwards.",
+  "help.13.t": "Network drives and NAS",
+  "help.13": "Drives connected in Windows are found automatically. Another folder is added from “Drives” → “Network drives”. If SNMP is turned on in a Synology, QNAP or ASUSTOR, temperature and RAID are shown too.",
+  "help.14.t": "Cloud and virtual drives",
+  "help.14": "They are shown smaller and in a different color because they are not separate disks in the computer. Only their used space is watched."
 }
