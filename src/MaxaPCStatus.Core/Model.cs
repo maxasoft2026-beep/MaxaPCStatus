@@ -18,7 +18,8 @@ public sealed record Problem(string Ring, int Severity, string Key, Dictionary<s
     public string? Computer { get; init; }
 }
 
-public sealed record DriveState(string Name, string Label, long Total, long Free, bool Virtual, IReadOnlyList<int>? Disks = null)
+/// <summary>Kind на виртуалния диск: cloud – облак, virtual – контейнер или образ, link – папка с буква (subst), мястото ѝ вече е броено.</summary>
+public sealed record DriveState(string Name, string Label, long Total, long Free, bool Virtual, IReadOnlyList<int>? Disks = null, string Kind = "")
 {
     public double UsedPercent => Total <= 0 ? 0 : 100.0 * (Total - Free) / Total;
 }

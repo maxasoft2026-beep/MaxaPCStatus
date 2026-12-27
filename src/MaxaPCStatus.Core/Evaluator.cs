@@ -139,7 +139,8 @@ public static class TestScenarios
         "disks" => r with
         {
             Disks = [new("TEST SSD 512GB", 0, 512_000_000_000, "SSD", 0, true, Nvme: true), new("TEST HDD 2TB", 0, 2_000_000_000_000, "HDD", 1, true), new("TEST HDD 2TB", 0, 2_000_000_000_000, "HDD", 2, true), new("TEST SSD 1TB", 1, 1_000_000_000_000, "SSD", 3, true)],
-            Drives = [new("C:", "", 500_000_000_000, 290_000_000_000, false, [0]), new("E:", "", 1_990_000_000_000, 1_100_000_000_000, false, [1, 2]), new("F:", "", 990_000_000_000, 80_000_000_000, false, [3])],
+            Drives = [new("C:", "", 500_000_000_000, 290_000_000_000, false, [0]), new("E:", "", 1_990_000_000_000, 1_100_000_000_000, false, [1, 2]), new("F:", "", 990_000_000_000, 80_000_000_000, false, [3]),
+                new("G:", "Google Drive", 200_000_000_000, 132_000_000_000, true, Kind: "cloud"), new("X:", "TEST", 50_000_000_000, 12_000_000_000, true, Kind: "virtual")],
             DiskTemps = [new(0, "", 40, [40], 80, false), new(1, "", 43, [43], 60, false), new(2, "", 35, [35], 60, false)], DiskLives = [new(0, 97, 4_200, null), new(1, null, 34_197, 0), new(2, null, 34_198, 0), new(3, 8, 20_516, 3)], Raids = [new("E:", 0, [1, 2])], SplitMirrors = [], UnusedDisks = [], LostMirrors = [],
         },
         "netDrives" => r with

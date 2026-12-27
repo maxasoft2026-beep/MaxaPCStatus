@@ -141,12 +141,19 @@ public sealed class Sensors : IDisposable
                 if (d.DriveType != DriveType.Fixed || !d.IsReady) continue;
                 string name = d.Name.TrimEnd('\\');
                 if (!_virtual.TryGetValue(name, out bool v)) _virtual[name] = v = IsVirtual(name);
-                list.Add(new(name, d.VolumeLabel, d.TotalSize, d.AvailableFreeSpace, v, _disks?.DisksOf.GetValueOrDefault(name)));
+                list.Add(new(name, d.VolumeLabel, d.TotalSize, d.AvailableFreeSpace, v, _disks?.DisksOf.GetValueOrDefault(name), v ? VirtualKind(d.VolumeLabel, Target(name)) : ""));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
         return list;
     }
+
+    static readonly string[] Clouds = ["google drive", "googledrive", "onedrive", "dropbox", "icloud", "pcloud", "mega", "proton drive", "nextcloud", "owncloud", "yandex", "box", "koofr", "icedrive", "internxt", "jottacloud", "rclone", "cloud"];
+
+    /// <summary>Windows не казва кой диск е облак. Познава се по името, което му дава самата програма; иначе е просто виртуален.</summary>
+    public static string VirtualKind(string label, string target) =>
+        target.StartsWith(@"\??\", StringComparison.Ordinal) ? "link"
+        : Clouds.Any(c => c.Length > 4 ? label.Contains(c, StringComparison.OrdinalIgnoreCase) : label.Split(' ', '-', '_').Contains(c, StringComparer.OrdinalIgnoreCase)) ? "cloud" : "virtual";
 
     /// <summary>Криптирани контейнери, .vhd и облачни дискове не са истински дискове и не вдигат тревога.</summary>
     static bool IsVirtual(string drive)

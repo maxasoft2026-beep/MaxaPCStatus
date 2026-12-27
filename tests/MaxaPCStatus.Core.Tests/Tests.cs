@@ -57,6 +57,14 @@ public class EvaluatorTests
         Assert.Equal(["p.diskBad", "p.raid", "p.fan"], s.Problems.Select(p => p.Key));
     }
 
+    [Theory]
+    [InlineData("Google Drive", @"\Device\Volume{042dcf0d}", "cloud")]
+    [InlineData("MEGA", @"\Device\Volume{1}", "cloud")]
+    [InlineData("Omega", @"\Device\VeraCryptVolumeX", "virtual")]
+    [InlineData("", @"\Device\HarddiskVolume9", "virtual")]
+    [InlineData("Google Drive", @"\??\C:\Work", "link")]
+    public void CloudIsKnownByItsName(string label, string target, string kind) => Assert.Equal(kind, Sensors.VirtualKind(label, target));
+
     [Fact] public void VirtualFullDriveIsIgnored() =>
         Assert.Empty(Run(Normal with { Drives = [new("V:", "", 100, 0, true), new("C:", "", 100, 50, false)] }).Problems);
 
