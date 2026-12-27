@@ -139,21 +139,21 @@ export const lava={draw(k,L,t){k.clearRect(0,0,L.W,L.H);const dt=t>lT?Math.min(.
   for(let j=14;j>0;j--){const [x,y,r]=at(p.s-j*.011);k.fillStyle=hot(.8-j*.045,.34-j*.021);k.beginPath();k.arc(x,y,r*(1.05-j*.055),0,T);k.fill()}
   const [x,y,r]=at(p.s);halo(k,x,y,r*3,.6,.55);k.fillStyle=hot(.6);k.beginPath();k.arc(x,y,r,0,T);k.fill();k.fillStyle=hot(1);k.beginPath();k.arc(x-r*.15,y-r*.15,r*.58,0,T);k.fill()}drops=left}};
 
-// Тунелът взима цвета на най-натоварения уред и се ускорява, усуква и люлее с товара. Скоростта е до 3,4, защото над това при 20 кадъра шарката изглежда, че върви назад.
+// „Кораб“: скоростта на звездите е натоварването на най-заетия уред; zoom е тя от 0 до 1, tint и twist – люлеенето на курса.
 export const ride={z:0,a:0,tint:0,twist:0,zoom:0,rgb:[.6,.3,.9],load:0,t:0,grow:[0,0,0,0,0,0]};
 // Уредите треперят от 70% нагоре, силно при критично натоварване и най-силно при повреда („Тунел“, „Портал“ и „Око“). Дискът трепери само при критично.
 export const shake=t=>rings.forEach((r,n)=>{const A=r.state==='broken'?14:r.state==='hot'?6+Math.max(0,r.v-90)*.6:r.id==='disk'||r.state==='unknown'?0:Math.min(1,Math.max(0,(r.v-70)/20))*3.5,o=pull.at[n],q=t<=2.2?0:A;o[0]=q*wob(n+610,t*7);o[1]=q*wob(n+620,t*8)});
 export function rush(t){const dt=t>ride.t?Math.min(.2,t-ride.t):0,k=t<=2.2?1:1-Math.exp(-dt*2);ride.t=t;let top=null,best=0;const power=r=>r.state==='broken'?1.2:r.state==='hot'?1:r.id==='disk'||r.state==='unknown'?0:r.v/100;
  for(const r of rings){const p=power(r);if(p>best){best=p;top=r}}const m=Math.min(1,best),c=spin.ch[6];ride.load+=(m-ride.load)*k;const l=ride.load**2;ride.z+=dt*(.55+l*2.2+c*.6);ride.a+=dt*(.05+l*.75+c*.5);
- const tint=Math.min(1,Math.max(0,(ride.load-.35)/.4));ride.tint=tint;if(top)for(let i=0;i<3;i++)ride.rgb[i]+=(top.rgb[i]-ride.rgb[i])*k;ride.twist=l*(.5+.75*Math.sin(t*.8))+c*wob(601,t)*.5;ride.zoom=l*.16*Math.sin(t*1.7)+c*wob(602,t*1.4)*.1;
- shake(t);rings.forEach((r,n)=>{const g=r.state==='broken'?1:r.state==='hot'?.55+Math.min(1,Math.max(0,r.v-90)/10)*.25:0;ride.grow[n]+=(g-ride.grow[n])*(t<=2.2?1:1-Math.exp(-dt*.9))});
- return [l*62*Math.sin(t*1.1)+c*wob(603,t*1.5)*22,l*44*Math.sin(t*1.45+1)+c*wob(604,t*1.6)*18]}
-// Пукнатини от пръстена навън и малко навътре. Растат бавно и се затварят, когато уредът се успокои.
-const crackOf=rings.map((_,n)=>[...Array(11)].flatMap((_,i)=>{const s=n*100+i*13,a0=i/11*T+rnd(s)*.4,out=i%4!==3,lines=[];const walk=(x,y,a,len,w,from,d)=>{const p=[[x,y]];let q=0;for(let j=0;q<len;j++){const e=9+rnd(s+j*3+d*50)*13;a+=(j%2?1:-1)*rnd(s+j*3+1+d*50)*.75;x+=Math.cos(a)*e;y+=Math.sin(a)*e;q+=e;p.push([x,y]);if(d<2&&j>0&&rnd(s+j*3+2+d*50)>.62)walk(x,y,a+(rnd(s+j)>.5?.8:-.8),(len-q)*.6,w*.6,from+q,d+1)}lines.push({p,w,from,len})};
- walk(Math.cos(a0)*(out?90:98),Math.sin(a0)*(out?90:98),out?a0:a0+Math.PI,out?85+rnd(s+5)*130:34,2.6,0,0);return lines}));
-export const cracks={draw(k,L){k.clearRect(0,0,L.W,L.H);k.lineJoin='bevel';k.lineCap='round';rings.forEach((r,n)=>{const g=ride.grow[n];if(g<.03)return;const x=L.rings[n][0]+pull.at[n][0],y=L.rings[n][1]+pull.at[n][1],reach=g*235;
- const trace=(c,l,off)=>{k.beginPath();let left=reach-c.from;if(left<=0)return false;k.moveTo(x+c.p[0][0]+off,y+c.p[0][1]+off);for(let i=1;i<c.p.length&&left>0;i++){const [a,b]=c.p[i-1],[e,f]=c.p[i],d=Math.hypot(e-a,f-b),u=Math.min(1,left/d);k.lineTo(x+a+(e-a)*u+off,y+b+(f-b)*u+off);left-=d}k.lineWidth=l;k.stroke();return true};
- for(const c of crackOf[n]){k.strokeStyle=col(r,58,.2*Math.min(1,g*2));trace(c,c.w*5,0);k.strokeStyle='rgba(2,2,10,.92)';trace(c,c.w*1.9,0);k.strokeStyle=col(r,82,.95);trace(c,c.w*.5,1.1)}});k.lineCap='butt';k.lineJoin='miter'}};
+ if(top)for(let i=0;i<3;i++)ride.rgb[i]+=(top.rgb[i]-ride.rgb[i])*k;ride.zoom=Math.min(1,l+c*.25);ride.tint=l*26*Math.sin(t*1.1)+c*wob(603,t*1.5)*14;ride.twist=l*16*Math.sin(t*1.45+1)+c*wob(604,t*1.6)*10;
+ shake(t);rings.forEach((r,n)=>{const g=r.state==='broken'?1:0;ride.grow[n]+=(g-ride.grow[n])*(t<=2.2?1:1-Math.exp(-dt*.9))});
+ return [0,0]}
+// Напуканото стъкло на повреден уред: лъчи от мястото на удара и няколко дъги между тях. Не излизат извън стъклото.
+const glassOf=rings.map((_,n)=>{const a0=rnd(n*31+5)*T,hx=Math.cos(a0)*46,hy=Math.sin(a0)*46,N=11,rays=[...Array(N)].map((_,i)=>{let a=(i+rnd(n*50+i)*.7)/N*T,x=hx,y=hy;const p=[[x,y]];for(let j=0;j<14&&Math.hypot(x,y)<103;j++){const e=11+rnd(n*70+i*9+j)*15;a+=(rnd(n*90+i*11+j)-.5)*.62;x+=Math.cos(a)*e;y+=Math.sin(a)*e;p.push([x,y])}return p});
+ const webs=[];for(let q=1;q<4;q++)for(let i=0;i<N;i++)if(rnd(n*40+q*17+i)>.38){const a=rays[i][q],b=rays[(i+1)%N][q];if(a&&b&&Math.hypot(a[0]-b[0],a[1]-b[1])<62)webs.push([a,b])}return {rays,webs}});
+export const cracks={draw(k,L){k.clearRect(0,0,L.W,L.H);rings.forEach((r,n)=>{const g=ride.grow[n];if(g<.03)return;k.save();k.translate(L.rings[n][0]+pull.at[n][0],L.rings[n][1]+pull.at[n][1]);k.beginPath();k.arc(0,0,103,0,T);k.clip();k.lineJoin='bevel';
+ const {rays,webs}=glassOf[n],line=(p,part)=>{const m=1+(p.length-1)*part;k.moveTo(...p[0]);for(let i=1;i<m;i++)k.lineTo(...p[i])},all=()=>{k.beginPath();for(const p of rays)line(p,g);if(g>.6)for(const p of webs)line(p,1);k.stroke()};
+ k.translate(1.4,1.6);k.strokeStyle='rgba(0,0,6,.85)';k.lineWidth=3.2;all();k.translate(-1.4,-1.6);k.strokeStyle='rgba(255,226,232,.62)';k.lineWidth=1.3;all();k.restore()})}};
 
 // Пръстените и прашинките на Космос – над шейдъра с черната дупка и планетите.
 // Засмукването: 0 до 50% товар, после расте; при критичен уред е силно, при повреден – най-силно. Уредът се приближава до дупката и се разтяга към нея.
