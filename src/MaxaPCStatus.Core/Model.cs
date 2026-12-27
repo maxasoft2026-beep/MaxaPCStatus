@@ -36,7 +36,9 @@ public sealed record Readings
     public bool CpuSustained { get; init; }
     public long MemTotal { get; init; }
     public long MemUsed { get; init; }
+    /// <summary>Най-натоварената карта; null, ако някоя не може да се измери.</summary>
     public double? Gpu { get; init; }
+    public IReadOnlyList<GpuCard> Gpus { get; init; } = [];
     public IReadOnlyList<DriveState> Drives { get; init; } = [];
     public IReadOnlyList<PhysicalDisk>? Disks { get; init; }
     /// <summary>Томове, чието огледало изглежда разделено.</summary>

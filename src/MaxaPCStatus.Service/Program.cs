@@ -17,6 +17,14 @@ if (args is ["--proba", var file])
     File.WriteAllText(file, JsonSerializer.Serialize(one.Read(), HardwareReading.Json));
     return;
 }
+if (args is ["--proba-gpu", var gpuFile])
+{
+    using var t = new GpuTrace();
+    var all = new List<List<GpuTraceCard>>();
+    for (int i = 0; i < 6; i++) { Thread.Sleep(1000); all.Add(t.Take()); }
+    File.WriteAllText(gpuFile, JsonSerializer.Serialize(all, HardwareReading.Json));
+    return;
+}
 ServiceBase.Run(new SensorService());
 
 /// <summary>Само чете датчици и ги дава на програмата. Не приема команди: връзката е еднопосочна и само от този компютър.</summary>
@@ -28,7 +36,7 @@ sealed class SensorService : ServiceBase
 
     public SensorService() { ServiceName = "MaxaPCStatus"; CanShutdown = true; }
 
-    protected override void OnStart(string[] args) => _loop = Task.Run(ListenAsync);
+    protected override void OnStart(string[] args) => _loop = Task.WhenAll(Task.Run(() => ListenAsync(HardwareReading.PipeName, ServeAsync)), Task.Run(() => ListenAsync(HardwareReading.GpuPipeName, ServeGpuAsync)));
 
     protected override void OnStop()
     {
@@ -39,7 +47,7 @@ sealed class SensorService : ServiceBase
 
     protected override void OnShutdown() => OnStop();
 
-    static NamedPipeServerStream Create()
+    static NamedPipeServerStream Create(string name)
     {
         SecurityIdentifier Sid(WellKnownSidType t) => new(t, null);
         var s = new PipeSecurity();
@@ -47,19 +55,19 @@ sealed class SensorService : ServiceBase
         s.AddAccessRule(new(Sid(WellKnownSidType.LocalSystemSid), PipeAccessRights.FullControl, AccessControlType.Allow));
         s.AddAccessRule(new(Sid(WellKnownSidType.BuiltinAdministratorsSid), PipeAccessRights.Read | PipeAccessRights.Synchronize, AccessControlType.Allow));
         s.AddAccessRule(new(Sid(WellKnownSidType.InteractiveSid), PipeAccessRights.Read | PipeAccessRights.Synchronize, AccessControlType.Allow));
-        return NamedPipeServerStreamAcl.Create(HardwareReading.PipeName, PipeDirection.Out, 8, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 4096, s);
+        return NamedPipeServerStreamAcl.Create(name, PipeDirection.Out, 8, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 4096, s);
     }
 
-    async Task ListenAsync()
+    async Task ListenAsync(string name, Func<NamedPipeServerStream, Task> serve)
     {
         while (!_stop.IsCancellationRequested)
         {
             NamedPipeServerStream? p = null;
             try
             {
-                p = Create();
+                p = Create(name);
                 await p.WaitForConnectionAsync(_stop.Token);
-                _ = ServeAsync(p);
+                _ = serve(p);
             }
             catch (OperationCanceledException) { p?.Dispose(); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -89,6 +97,33 @@ sealed class SensorService : ServiceBase
             catch (Exception e) { Report(e); }
     }
 
+    readonly GpuShare _gpu = new();
+
+    /// <summary>Натоварването на видеокартите, веднъж в секунда, само докато програмата е свързана тук.</summary>
+    async Task ServeGpuAsync(NamedPipeServerStream pipe)
+    {
+        await using (pipe)
+        {
+            bool joined = false;
+            try
+            {
+                _gpu.Join();
+                joined = true;
+                while (true)
+                {
+                    await Task.Delay(1000, _stop.Token);
+                    var line = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(_gpu.Read(), HardwareReading.Json) + "\n");
+                    using var late = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+                    late.CancelAfter(10_000);
+                    await pipe.WriteAsync(line, late.Token);
+                }
+            }
+            catch (Exception e) when (e is IOException or OperationCanceledException) { }
+            catch (Exception e) { Report(e); }
+            finally { if (joined) _gpu.Leave(); }
+        }
+    }
+
     long _reported = -3_600_000;
 
     /// <summary>В дневника на Windows най-много веднъж на час.</summary>
@@ -98,6 +133,30 @@ sealed class SensorService : ServiceBase
         _reported = Environment.TickCount64;
         try { EventLog.WriteEntry(e.ToString(), System.Diagnostics.EventLogEntryType.Warning); }
         catch (Exception x) when (x is InvalidOperationException or System.Security.SecurityException or System.ComponentModel.Win32Exception) { }
+    }
+}
+
+/// <summary>Прозорецът и телефонът ползват едно и също измерване; след последния то спира.</summary>
+sealed class GpuShare
+{
+    readonly Lock _lock = new();
+    GpuTrace? _trace;
+    List<GpuTraceCard> _last = [];
+    int _users;
+    long _at;
+
+    public void Join() { lock (_lock) { _trace ??= new(); _users++; } }
+
+    public void Leave() { lock (_lock) if (--_users == 0) { _trace?.Dispose(); _trace = null; _last = []; } }
+
+    public List<GpuTraceCard> Read()
+    {
+        lock (_lock)
+        {
+            if (_trace is null || Environment.TickCount64 - _at < 900) return _last;
+            _at = Environment.TickCount64;
+            return _last = _trace.Take();
+        }
     }
 }
 
@@ -122,25 +181,35 @@ sealed class HardwareReader : IDisposable
             long now = Environment.TickCount64;
             if (_last is not null && now - _at < 2000) return _last with { Disks = _disks, Lives = _lives };
             var cpu = new List<(string, float?)>();
-            var gpu = new List<double>();
+            var gpu = new List<GpuTemp>();
             var fans = new List<FanReading>();
             foreach (var h in _pc.Hardware) Walk(h);
             _at = now;
-            return _last = new(HardwareReading.CurrentService, PawnIo.IsInstalled, HardwareReading.PickCpu(cpu), gpu.Count > 0 ? gpu.Max() : null, fans, _disks, _lives);
+            return _last = new(HardwareReading.CurrentService, PawnIo.IsInstalled, HardwareReading.PickCpu(cpu), gpu.Count > 0 ? gpu.Max(g => g.Celsius) : null, fans, _disks, _lives, gpu);
 
             void Walk(IHardware h)
             {
+                // Спяща видеокарта не се пита: въпросът би я събудил.
+                if (h.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd && Asleep(h.Name)) return;
                 h.Update();
                 foreach (var s in h.Sensors)
                 {
                     if (s.SensorType == SensorType.Fan && s.Value is > 0 and < 30_000) fans.Add(new(s.Name, (int)s.Value));
                     if (s.SensorType != SensorType.Temperature) continue;
                     if (h.HardwareType == HardwareType.Cpu) cpu.Add((s.Name, s.Value));
-                    else if (h.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel && s.Name == "GPU Core" && s.Value is > 0 and < 150) gpu.Add(s.Value.Value);
+                    else if (h.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel && s.Name == "GPU Core" && s.Value is > 0 and < 150) gpu.Add(new(h.Name, s.Value.Value));
                 }
                 foreach (var x in h.SubHardware) Walk(x);
             }
         }
+    }
+
+    readonly GpuList _cards = new();
+
+    bool Asleep(string name)
+    {
+        var all = _cards.Latest;
+        return all.Count > 1 && all.Where(a => name.Contains(a.Name, StringComparison.OrdinalIgnoreCase) || a.Name.Contains(name, StringComparison.OrdinalIgnoreCase)).ToList() is { Count: > 0 } mine && mine.All(a => GpuList.Asleep(a.Pnp));
     }
 
     /// <summary>Обикновените дискове се питат през Windows, най-често веднъж в минута. NVMe дисковете програмата ги чете сама.</summary>
@@ -201,5 +270,5 @@ sealed class HardwareReader : IDisposable
         return list;
     }
 
-    public void Dispose() { lock (_lock) _pc.Close(); }
+    public void Dispose() { lock (_lock) _pc.Close(); _cards.Dispose(); }
 }

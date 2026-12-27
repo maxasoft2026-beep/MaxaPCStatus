@@ -188,7 +188,7 @@ public sealed class Phone : IDisposable
             }
             if (_sampledAt == 0 || Environment.TickCount64 - _sampledAt >= 900)
             {
-                await Task.Run(() => { _read = _sensors.Read(); _rows = MainWindow.WithLoad(_procs!.Sample(), _sensors.GpuByProcess, _net.Rates); });
+                await Task.Run(() => { _read = _sensors.Read(); _rows = MainWindow.WithLoad(_procs!.Sample(), _sensors.GpuByProcess, _net.Rates); _read = GpuCards.WithPrograms(_read, _rows); });
                 _sampledAt = Environment.TickCount64;
             }
             return Evaluator.Build(_read, all ? _rows : MainWindow.Heaviest(_rows), null);

@@ -176,7 +176,7 @@ public sealed class MainWindow : Window
         {
             case "ready":
                 _other = null; // екранът се зарежда наново и винаги започва с този компютър
-                Send(new { type = "init", settings = _settings, version = Store.Version.ToString(), installed = Store.Installed, service = HardwareReading.CurrentService, scenarios = TestScenarios.All, languages = Strings.Languages, page = _page, auto = _opt.Measure || _opt.Shots != null });
+                Send(new { type = "init", settings = _settings, version = Store.Version.ToString(), installed = Store.Installed, service = HardwareReading.CurrentService, scenarios = TestScenarios.All, languages = Strings.Languages, gpuMoved = GpuChoice.Names(_settings.GpuMoved), page = _page, auto = _opt.Measure || _opt.Shots != null });
                 if (_opt.Shots != null) (_settings.Share, _computers) = ("X:\\", TestScenarios.Computers(DateTimeOffset.UtcNow));
                 ShowComputers(_computers);
                 ShowPhone(_phone);
@@ -228,6 +228,8 @@ public sealed class MainWindow : Window
                 catch (COMException e) { Log("Clipboard: " + e.Message); }
                 break;
             case "notice": NoticeTried?.Invoke(); break;
+            case "driver": if (Links.Driver(m.GetProperty("id").GetString() ?? "") is { } site) Links.Open(site); break;
+            case "gpuMove": GpuMove(m.GetProperty("name").GetString() ?? "", m.GetProperty("on").GetBoolean()); break;
             case "donate": Links.Open(Links.Donate(_settings.Language)); break;
             case "stop": await StopAsync(m.Clone()); break;
             case "update": Send(new { type = "update", result = await _updater.CheckAsync(byHand: true), version = _updater.Ready?.Version }); break;
@@ -334,6 +336,16 @@ public sealed class MainWindow : Window
         _ = Task.Run(Tick);
     }
 
+    /// <summary>Казва на Windows на коя видеокарта да пуска програмата следващия път, или връща каквото е било.</summary>
+    void GpuMove(string name, bool on)
+    {
+        string r;
+        try { r = on ? GpuChoice.Move(name, _settings.GpuMoved) : GpuChoice.Restore(name, _settings.GpuMoved); }
+        catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException) { Log("Gpu choice: " + e.Message); r = "failed"; }
+        if (r is "moved" or "restored") Store.Save(_settings);
+        Send(new { type = "gpuMoved", name, result = r, list = GpuChoice.Names(_settings.GpuMoved) });
+    }
+
     /// <summary>Услугата и драйверът се инсталират отделно, защото само за тях Windows иска администратор.</summary>
     static async Task<bool> InstallServiceAsync()
     {
@@ -384,6 +396,7 @@ public sealed class MainWindow : Window
         {
             var read = _sensors.Read();
             var rows = WithLoad(_procs.Sample(), _sensors.GpuByProcess, _net.Rates);
+            read = GpuCards.WithPrograms(read, rows);
             if (_page != "processes")
                 rows = Heaviest(rows);
             var sc = _scenario;
@@ -471,7 +484,7 @@ public sealed class MainWindow : Window
         Directory.CreateDirectory(dir);
         await Task.Delay(1500);
         string[] views = ["plain", "neon", "reactor", "eye", "cosmos", "portal", "tunnel"];
-        string[] pages = ["disks", "processes", "past", "computers", "settings", "help"];
+        string[] pages = ["disks", "gpus", "processes", "past", "computers", "settings", "help"];
         foreach (var v in _opt.Only?.Split(',') ?? views) await (pages.Contains(v) ? Shot("neon", v, "page_" + v) : Shot(v, "home", v));
         if (_opt.Only is null) foreach (var p in pages) await Shot("neon", p, "page_" + p);
         Close();

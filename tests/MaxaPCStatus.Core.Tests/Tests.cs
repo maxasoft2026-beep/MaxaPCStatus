@@ -76,6 +76,70 @@ public class EvaluatorTests
             ("pid_1_luid_0x0_0x1_phys_0_eng_0_engtype_3D", 20), ("pid_2_luid_0x0_0x1_phys_0_eng_0_engtype_3D", 30),
             ("pid_1_luid_0x0_0x1_phys_0_eng_1_engtype_Copy", 40)]));
 
+    static GpuAdapter Card(long id, string name, uint vendor, uint device, long memory, int year = 2024) => new(id, name, vendor, device, memory, "PCI", new DateTime(year, 1, 1));
+    static readonly GpuAdapter Hd3000 = Card(0xA37E, "Intel(R) HD Graphics 3000", 0x8086, 0x0116, 64L << 20, 2016), Gt540 = Card(0xBB59, "NVIDIA GeForce GT 540M", 0x10DE, 0x0DF4, 2L << 30, 2017);
+    static HardwareReading Hw(int service, params GpuTemp[] t) => new(service, true, 50, 54, [], [], null, t);
+    static readonly Dictionary<long, GpuUse> OnlyNvidia = new() { [0xBB59] = new(0, new Dictionary<int, double>()) };
+
+    [Fact] public void CountersAreSplitByCard()
+    {
+        var r = GpuCounter.ByCard([("pid_1_luid_0x00000000_0x0000BB59_phys_0_eng_0_engtype_3D", 20), ("pid_1_luid_0x00000001_0x0000A37E_phys_0_eng_0_engtype_3D", 70), ("junk", 5)]);
+        Assert.Equal([0xBB59L, 0x10000A37EL], r.Keys.Order());
+        Assert.Equal(20, r[0xBB59].Load);
+        Assert.Equal(70, r[0x10000A37E].Processes[1]);
+    }
+
+    [Fact] public void CardMissingFromWindowsIsUnknownNotZero()
+    {
+        var c = GpuCards.Build([Gt540, Hd3000], OnlyNvidia, null, Hw(2), _ => false);
+        Assert.Equal(0, c[0].Load);
+        Assert.Null(c[0].Advice);
+        Assert.Null(c[1].Load);
+        Assert.Equal("service", c[1].Advice);
+        Assert.Null(GpuCards.Load(c)); // свободната NVIDIA не значи, че и другата е свободна
+    }
+
+    [Fact] public void ServiceFillsTheMissingCard()
+    {
+        var c = GpuCards.Build([Gt540, Hd3000], OnlyNvidia, new Dictionary<long, GpuUse> { [0xA37E] = new(26, new Dictionary<int, double> { [7] = 26 }) }, Hw(3, new GpuTemp("NVIDIA GeForce GT 540M", 54)), a => a == Gt540);
+        Assert.True(c[0].Asleep);
+        Assert.Equal(54, c[0].Temp);
+        Assert.Null(c[1].Temp);
+        Assert.Equal(26, GpuCards.Load(c));
+        var r = GpuCards.WithPrograms(Normal with { Gpus = c }, [new("Google Chrome", "chrome.exe", 7, 1, 0, 0, 0, false)]);
+        Assert.Equal(new GpuProgram("Google Chrome", 26, "chrome.exe"), Assert.Single(r.Gpus[1].Programs));
+    }
+
+    [Fact] public void TraceWithoutTheCardYetStaysUnknown() =>
+        Assert.Null(GpuCards.Build([Hd3000], new Dictionary<long, GpuUse>(), new Dictionary<long, GpuUse>(), Hw(3), _ => false)[0].Load);
+
+    [Theory]
+    [InlineData(0x8086u, 0x0116u, 2016, 3, "old")] [InlineData(0x8086u, 0x0166u, 2013, 3, "old")] [InlineData(0x8086u, 0x3E92u, 2014, 3, "update")]
+    [InlineData(0x10DEu, 0x1F91u, 2024, 3, "check")] [InlineData(0x10DEu, 0x1F91u, 2024, 2, "service")] [InlineData(0x1414u, 0u, 2006, 3, "basic")]
+    public void AdviceFitsTheCard(uint vendor, uint device, int year, int service, string advice) =>
+        Assert.Equal(advice, GpuCards.Advice(Card(1, "X", vendor, device, 0, year), false, false, service));
+
+    [Fact] public void FoundCardIsNotListedAsImpossibleToCheck()
+    {
+        var s = Run(TestScenarios.Apply(Normal, "gpuOld"));
+        Assert.DoesNotContain("gpu", s.Unknown);
+        Assert.Equal("sub.temp", Get(s, "gpu").Sub.Key);
+        Assert.Null(Get(s, "gpu").Value);
+    }
+
+    [Fact] public void BusyTimeDoesNotCountOverlapTwice()
+    {
+        var b = new GpuBusy();
+        b.Card(1, 0xA37E); b.Device(10, 1, 7); b.Device(11, 1, 8); b.Context(100, 10, 0); b.Context(110, 11, 0); b.Context(101, 10, 1);
+        b.Start(100, 1, 0); b.Start(110, 2, 50); b.Stop(100, 1, 100); b.Stop(110, 2, 300); // втората чака първата: 100 + 200
+        b.Start(101, 3, 0); b.Stop(101, 3, 100); // друга част на картата върви едновременно
+        b.Stop(999, 9, 500);
+        var c = Assert.Single(b.Take(1000));
+        Assert.Equal((0xA37EL, 30.0), (c.Luid, c.Load));
+        Assert.Equal(new() { [7] = 10, [8] = 20 }, c.Processes);
+        Assert.Equal(0, Assert.Single(b.Take(1000)).Load);
+    }
+
     [Fact] public void RealSensorsWork()
     {
         using var s = new Sensors();

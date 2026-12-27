@@ -37,6 +37,8 @@ public sealed class Settings
     public bool Box { get; set; } = true;
     /// <summary>Общата папка с другите компютри; празно – изключено.</summary>
     public string Share { get; set; } = "";
+    /// <summary>Програми, пратени на другата видеокарта от тук: път → какво е било преди (празно – нищо).</summary>
+    public Dictionary<string, string> GpuMoved { get; set; } = [];
     /// <summary>Екранът се вижда и от телефона през Tailscale.</summary>
     public bool Phone { get; set; }
     /// <summary>Последното обработено внезапно спиране: кога компютърът е тръгнал пак.</summary>
@@ -96,6 +98,16 @@ public static class Links
         string l = language.Split('-')[0];
         return $"https://maxasoft.app/{(l == "bg" ? "" : (Site.Contains(l) ? l : "en") + "/")}windows/{UpdatePackage.App.ToLowerInvariant()}/#donate";
     }
+
+    /// <summary>Откъде се взима драйвер: само Windows и самите производители.</summary>
+    public static string? Driver(string id) => id switch
+    {
+        "windows" => "ms-settings:windowsupdate",
+        "intel" => "https://www.intel.com/content/www/us/en/support/detect.html",
+        "nvidia" => "https://www.nvidia.com/Download/index.aspx",
+        "amd" => "https://www.amd.com/en/support",
+        _ => null,
+    };
 
     public static void Open(string url)
     {

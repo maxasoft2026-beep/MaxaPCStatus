@@ -6,13 +6,16 @@ namespace MaxaPCStatus.Core;
 
 public sealed record FanReading(string Name, int Rpm);
 public sealed record PlainDiskTemp(int Number, int Celsius);
+public sealed record GpuTemp(string Name, double Celsius);
 
 /// <summary>Един ред от услугата. Service е версията на услугата, Driver – зареден ли е драйверът за процесора.</summary>
-public sealed record HardwareReading(int Service, bool Driver, double? CpuTemp, double? GpuTemp, IReadOnlyList<FanReading> Fans, IReadOnlyList<PlainDiskTemp> Disks, IReadOnlyList<DiskLife>? Lives = null)
+public sealed record HardwareReading(int Service, bool Driver, double? CpuTemp, double? GpuTemp, IReadOnlyList<FanReading> Fans, IReadOnlyList<PlainDiskTemp> Disks, IReadOnlyList<DiskLife>? Lives = null, IReadOnlyList<GpuTemp>? Gpus = null)
 {
     /// <summary>Сменя се само когато се промени самата услуга; тогава програмата предлага да я обнови.</summary>
-    public const int CurrentService = 2;
+    public const int CurrentService = 3;
     public const string PipeName = "MaxaPCStatus.Sensors";
+    /// <summary>Натоварването на старите видеокарти. Мери се само докато някой е свързан тук.</summary>
+    public const string GpuPipeName = "MaxaPCStatus.Gpu";
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     static readonly string[] Main = ["Core (Tctl/Tdie)", "CPU Package", "Core (Tdie)", "Core (Tctl)"];
@@ -28,17 +31,20 @@ public sealed record HardwareReading(int Service, bool Driver, double? CpuTemp, 
 }
 
 /// <summary>Връзката на програмата с услугата. Държи я само докато някой чете, за да не мери услугата напразно.</summary>
-public sealed class HardwareLink : IDisposable
+public sealed class HardwareLink(string pipe = HardwareReading.PipeName) : PipeLink<HardwareReading>(pipe);
+
+/// <summary>Чете редове от услугата, докато някой ги иска.</summary>
+public class PipeLink<T> : IDisposable where T : class
 {
     const int IdleMs = 8000;
     readonly CancellationTokenSource _stop = new();
     readonly string _pipe;
-    volatile HardwareReading? _last;
+    volatile T? _last;
     long _used;
 
-    public HardwareLink(string pipe = HardwareReading.PipeName) { _pipe = pipe; _ = Task.Run(LoopAsync); }
+    public PipeLink(string pipe) { _pipe = pipe; _ = Task.Run(LoopAsync); }
 
-    public HardwareReading? Latest { get { Volatile.Write(ref _used, Environment.TickCount64); return _last; } }
+    public T? Latest { get { Volatile.Write(ref _used, Environment.TickCount64); return _last; } }
     bool Wanted => Volatile.Read(ref _used) is > 0 and var u && Environment.TickCount64 - u < IdleMs;
 
     async Task LoopAsync()
@@ -67,12 +73,12 @@ public sealed class HardwareLink : IDisposable
                 using var late = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
                 late.CancelAfter(30_000);
                 if (await r.ReadLineAsync(late.Token) is not { } line) return;
-                _last = JsonSerializer.Deserialize<HardwareReading>(line, HardwareReading.Json);
+                _last = JsonSerializer.Deserialize<T>(line, HardwareReading.Json);
             }
         }
         catch (OperationCanceledException) when (!_stop.IsCancellationRequested) { }
         catch (Exception e) when (e is IOException or TimeoutException or UnauthorizedAccessException or JsonException) { }
     }
 
-    public void Dispose() => _stop.Cancel();
+    public void Dispose() { _stop.Cancel(); GC.SuppressFinalize(this); }
 }

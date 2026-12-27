@@ -14,7 +14,7 @@ public static class Evaluator
         var problems = FindProblems(r);
         var broken = problems.Where(p => !p.Notice).Select(p => p.Ring).ToHashSet();
         var unknown = new List<string>();
-        if (r.Gpu is null) unknown.Add("gpu");
+        if (r.Gpu is null && r.Gpus.Count == 0) unknown.Add("gpu");
         bool someDiskTemp = r.Disks is null || r.Disks.Any(d => d.Internal && r.DiskTemps.All(t => t.Number != d.Number));
         if (r.CpuTemp is null) unknown.Add(someDiskTemp ? "temps" : "cpuTemp");
         else if (someDiskTemp) unknown.Add("diskTemps");
@@ -40,7 +40,8 @@ public static class Evaluator
                 r.CpuTemp is { } t ? new Msg("sub.temp", A(("t", Math.Round(t)))) : new Msg("sub.threads", A(("n", r.Threads))),
                 r.Cpu is not null, BadgeOf("cpu")),
             Make("mem", mem, mem >= HotPercent, new Msg("sub.mem", A(("used", r.MemUsed), ("total", r.MemTotal))), mem is not null),
-            Make("gpu", r.Gpu, r.Gpu >= 97, r.GpuTemp is { } gt ? new Msg("sub.temp", A(("t", Math.Round(gt)))) : new Msg("sub.gpu"), r.Gpu is not null),
+            // Картата е намерена, но натоварването ѝ не се дава: казва се точно това, а температурата остава на екрана.
+            Make("gpu", r.Gpu, r.Gpu >= 97, r.GpuTemp is { } gt ? new Msg("sub.temp", A(("t", Math.Round(gt)))) : new Msg(r.Gpu is null ? "sub.gpuNoLoad" : "sub.gpu"), r.Gpu is not null || r.Gpus.Count > 0),
             Make("disk", worst?.UsedPercent, worst?.UsedPercent >= HotPercent,
                 hottest is { } dt && worst is not null ? new Msg("sub.diskTemp", A(("d", worst.Name), ("t", dt))) : new Msg("sub.disk", A(("d", worst?.Name ?? ""), ("p", Math.Round(worst?.UsedPercent ?? 0)))), worst is not null, BadgeOf("disk")),
             Make("raid", r.Raids.Count > 0 ? 100 : null, false, r.Raids.Count > 0 ? new Msg("sub.raidOk", A(("d", string.Join(", ", r.Raids.Select(x => x.Name))))) : new Msg("sub.raid"),
@@ -92,7 +93,7 @@ public static class Evaluator
 /// <summary>Изкуствени проблеми. Променят само измерванията – минават през същата оценка като истинските.</summary>
 public static class TestScenarios
 {
-    public static readonly string[] All = ["raid", "mirror", "split", "lost", "unused", "diskBad", "fan", "temp", "diskTemp", "diskWorn", "diskFull", "many", "disks", "load"];
+    public static readonly string[] All = ["raid", "mirror", "split", "lost", "unused", "diskBad", "fan", "temp", "diskTemp", "diskWorn", "diskFull", "many", "disks", "gpus", "gpuOld", "load"];
 
     /// <summary>Измислени компютри за снимките на екрана.</summary>
     public static ShareState Computers(DateTimeOffset now)
@@ -128,6 +129,12 @@ public static class TestScenarios
             Drives = [new("C:", "", 500_000_000_000, 290_000_000_000, false, [0]), new("E:", "", 1_990_000_000_000, 1_100_000_000_000, false, [1, 2]), new("F:", "", 990_000_000_000, 80_000_000_000, false, [3])],
             DiskTemps = [new(0, "", 40, [40], 80, false), new(1, "", 43, [43], 60, false), new(2, "", 35, [35], 60, false)], DiskLives = [new(0, 97, 4_200, null), new(1, null, 34_197, 0), new(2, null, 34_198, 0), new(3, 8, 20_516, 3)], Raids = [new("E:", 0, [1, 2])], SplitMirrors = [], UnusedDisks = [], LostMirrors = [],
         },
+        "gpus" => r with
+        {
+            Gpu = 96, GpuTemp = 61, Gpus = [new("A1", "Intel(R) UHD Graphics 630", "intel", true, 96, null, null, 128L << 20, false, "2024-03-10", null) { Programs = [new("Google Chrome", 71.4, "chrome.exe"), new("Microsoft Teams", 18.2, "ms-teams.exe"), new("Desktop Window Manager", 6.1, "dwm.exe")] },
+                new("B2", "NVIDIA GeForce GTX 1650", "nvidia", false, 2, 61, 310L << 20, 4L << 30, false, "2025-11-04", null) { Programs = [new("Photos", 2, "Photos.exe")] }],
+        },
+        "gpuOld" => r with { Gpu = null, GpuTemp = 54, Gpus = [new("A1", "Intel(R) HD Graphics 3000", "intel", true, null, 54, null, 64L << 20, false, "2016-05-19", "old")] },
         "many" => Apply(Apply(Apply(r, "raid"), "fan"), "diskBad"),
         "load" => r with { Cpu = 98, CpuSustained = true, MemUsed = (long)(r.MemTotal * .95) },
         _ => r,

@@ -25,7 +25,9 @@ public sealed class Sensors : IDisposable
     readonly int _diskEveryMs;
     readonly Lazy<GpuCounter> _gpu = new(() => new());
     /// <summary>Видеокартата по процеси, от последното Read.</summary>
-    public IReadOnlyDictionary<int, double> GpuByProcess => _gpu.Value.Processes;
+    public IReadOnlyDictionary<int, double> GpuByProcess { get; private set; } = new Dictionary<int, double>();
+    readonly GpuList _cards = new();
+    readonly Lazy<PipeLink<List<GpuTraceCard>>> _trace = new(() => new(HardwareReading.GpuPipeName));
     readonly HardwareLink _hw = new();
     readonly Dictionary<string, bool> _virtual = [];
     (long Idle, long Total) _cpu;
@@ -77,14 +79,27 @@ public sealed class Sensors : IDisposable
         RefreshDisks();
         RefreshTemps();
         var hw = _hw.Latest;
+        var cards = Cards(hw);
         return WithDisks(new Readings
         {
             Cpu = cpu, CpuSustained = sustained, Threads = Environment.ProcessorCount,
             MemTotal = memOk ? (long)m.TotalPhys : 0, MemUsed = memOk ? (long)(m.TotalPhys - m.AvailPhys) : 0,
-            Gpu = _gpu.Value.Read(), Drives = Drives(),
+            Gpu = GpuCards.Load(cards), Gpus = cards, Drives = Drives(),
             CpuTemp = hw?.CpuTemp, CpuTempSustained = HotTemp(hw), GpuTemp = hw?.GpuTemp, Fans = hw?.Fans ?? [], Service = hw?.Service, ServiceDriver = hw?.Driver ?? false,
             NetBitsPerSecond = bps, NetLinkBits = link, NetConnected = on,
         }, hw);
+    }
+
+    /// <summary>Броячите на Windows, а за картите, които ги няма в тях – услугата.</summary>
+    List<GpuCard> Cards(HardwareReading? hw)
+    {
+        var list = _cards.Latest;
+        var windows = _gpu.Value.Read();
+        var trace = hw?.Service >= 3 && list.Any(a => a.Vendor != 0x1414 && !windows.ContainsKey(a.Luid))
+            ? _trace.Value.Latest?.ToDictionary(c => c.Luid, c => new GpuUse(c.Load, c.Processes)) : null;
+        var cards = GpuCards.Build(list, windows, trace, hw, a => list.Count > 1 && GpuList.Asleep(a.Pnp));
+        GpuByProcess = GpuCards.ByProcess(cards);
+        return cards;
     }
 
     (double?, bool) Cpu()
@@ -223,5 +238,5 @@ public sealed class Sensors : IDisposable
         return list;
     }
 
-    public void Dispose() { if (_gpu.IsValueCreated) _gpu.Value.Dispose(); _hw.Dispose(); }
+    public void Dispose() { if (_gpu.IsValueCreated) _gpu.Value.Dispose(); if (_trace.IsValueCreated) _trace.Value.Dispose(); _cards.Dispose(); _hw.Dispose(); }
 }
