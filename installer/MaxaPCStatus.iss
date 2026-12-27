@@ -145,9 +145,10 @@ var
   Code, I: Integer;
 begin
   if Running(False) = 0 then Exit;
-  if Polite then Exec(ExpandConstant('{app}\MaxaPCStatus.exe'), '--krai', '', SW_HIDE, ewNoWait, Code);
+  // Повтаря се: програма, която тъкмо тръгва, още не слуша и първата молба се губи.
   if Polite then
-    for I := 1 to 20 do begin
+    for I := 0 to 39 do begin
+      if I mod 6 = 0 then Exec(ExpandConstant('{app}\MaxaPCStatus.exe'), '--krai', '', SW_HIDE, ewWaitUntilTerminated, Code);
       Sleep(500);
       if Running(False) = 0 then Break;
     end;
