@@ -162,8 +162,20 @@ end;
 
 // Програмата тръгва с Windows и обикновено работи: без това процесът, файловете и данните ѝ остават след махането.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Code: Integer;
+  Service: String;
 begin
-  if CurUninstallStep = usUninstall then CloseProgram(True);
+  if CurUninstallStep <> usUninstall then Exit;
+  CloseProgram(True);
+  // Програмите, преместени на друга видеокарта, стават както са били.
+  Exec(ExpandConstant('{app}\MaxaPCStatus.exe'), '--varni', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  // Услугата е сложена с права на администратор, затова Windows пита веднъж и за махането ѝ.
+  Service := ExpandConstant('{commonpf64}\MaxaPCStatus\unins000.exe');
+  if FileExists(Service) then begin
+    if not ShellExec('runas', Service, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+      Log('Service not removed: ' + SysErrorMessage(Code));
+  end;
 end;
 
 // Windows не може да затвори помощника вместо нас и обновяването се отказваше, докато се мери мрежата.

@@ -161,6 +161,7 @@ public static class Program
         if (args is ["--mrezha", var pipe]) { Environment.ExitCode = NetHelper.Run(pipe); return; }
         if (args is ["--spri", var action, var list]) { Environment.ExitCode = (int)ProcessHelper.RunElevatedPart(action, list); return; }
         if (args is ["--krai"]) { SingleInstance.AskToEnd(); return; }
+        if (args is ["--varni"]) { GpuChoice.RestoreAll(Store.Load().GpuMoved); return; }
         bool normal = args.Length == 0 || args is [Tray.Background];
         // Само един прозорец: второто пускане показва вече отворения.
         using var one = normal ? SingleInstance.Take(show: args.Length == 0) : null;

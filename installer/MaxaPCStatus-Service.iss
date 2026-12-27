@@ -38,7 +38,8 @@ Source: "THIRD-PARTY.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "PawnIO_setup.exe"; Flags: dontcopy
 
 [UninstallRun]
-Filename: "{sys}\sc.exe"; Parameters: "stop MaxaPCStatus"; Flags: runhidden; RunOnceId: "Stop"
+; net изчаква услугата да спре; sc не чака и файловете оставаха заети.
+Filename: "{sys}\net.exe"; Parameters: "stop MaxaPCStatus"; Flags: runhidden; RunOnceId: "Stop"
 Filename: "{sys}\sc.exe"; Parameters: "delete MaxaPCStatus"; Flags: runhidden; RunOnceId: "Delete"
 
 [Code]

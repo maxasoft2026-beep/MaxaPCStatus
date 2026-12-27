@@ -50,6 +50,12 @@ static class GpuChoice
         return "restored";
     }
 
+    /// <summary>При махане на програмата: всичко преместено оттук става както е било. Вика го деинсталаторът.</summary>
+    public static void RestoreAll(Dictionary<string, string> moved)
+    {
+        foreach (var name in Names(moved).Distinct(StringComparer.OrdinalIgnoreCase)) Restore(name, moved);
+    }
+
     /// <summary>Частите на Windows и приложенията от Store не се местят оттук.</summary>
     static string? PathOf(string name)
     {
