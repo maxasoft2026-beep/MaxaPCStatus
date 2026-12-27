@@ -56,19 +56,18 @@ public sealed class NetDisks
             {
                 try
                 {
-                    var drives = ReadDrivesAsync(plan);
+                    var drives = await ReadDrivesAsync(plan);
+                    if (plan == _plan) _drives = drives; // преди NAS: той може да се бави
                     if (nas)
                     {
                         var got = await Task.WhenAll(plan.Nas.Select(async n =>
                         {
-                            using var stop = new CancellationTokenSource(25_000);
+                            using var stop = new CancellationTokenSource(60_000);
                             try { return await Core.Nas.ReadAsync(n.Key, n.Value, stop.Token); }
                             catch (Exception e) when (e is SocketException or OperationCanceledException) { return new NasInfo(n.Key, "silent", "", [], []); }
                         }));
                         if (plan == _plan) _nas = got;
                     }
-                    var list = await drives;
-                    if (plan == _plan) _drives = list;
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
                 finally { Volatile.Write(ref _busy, 0); }

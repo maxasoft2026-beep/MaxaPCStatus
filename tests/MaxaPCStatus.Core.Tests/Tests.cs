@@ -199,7 +199,7 @@ public class EvaluatorTests
         static byte[] T(int tag, byte[] b) => b.Length < 128 ? [(byte)tag, (byte)b.Length, .. b] : [(byte)tag, 0x81, (byte)b.Length, .. b];
         static byte[] Part(string oid) { var q = Snmp.Request(1, "x", oid); int i = q.Length - 2; int at = Array.LastIndexOf(q, (byte)6, i - 1); while (at + 2 + q[at + 1] != i) at = Array.LastIndexOf(q, (byte)6, at - 1); return q[at..i]; }
         using var nas = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0));
-        using var stop = new CancellationTokenSource(20_000);
+        using var stop = new CancellationTokenSource(50_000);
         var parts = tree.Select(t => (Oid: Part(t.Oid), t.Value)).ToList();
         _ = Task.Run(async () =>
         {
@@ -213,6 +213,7 @@ public class EvaluatorTests
                 static long[] N(string o) => [.. o.Split('.').Select(long.Parse)];
                 int next = Array.FindIndex(tree, t => N(t.Oid).AsSpan().SequenceCompareTo(N(asked)) > 0);
                 byte[] row = next < 0 ? [.. Part(asked), 0x82, 0] : [.. parts[next].Oid, .. parts[next].Value is long l ? T(2, [(byte)l]) : T(4, System.Text.Encoding.ASCII.GetBytes((string)parts[next].Value))];
+                if (asked.Contains(".44738.5.")) await Task.Delay(3000, stop.Token); // истински AS1002T: 3,5–4 секунди
                 await nas.SendAsync(T(0x30, [2, 1, 1, .. T(4, "taen"u8.ToArray()), .. T(0xA2, [.. id, 2, 1, 0, 2, 1, 0, .. T(0x30, T(0x30, row))])]), q.RemoteEndPoint, stop.Token);
             }
         });

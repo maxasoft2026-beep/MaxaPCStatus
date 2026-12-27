@@ -22,7 +22,7 @@ public static class Snmp
             {
                 await udp.SendAsync(ask, stop);
                 using var wait = CancellationTokenSource.CreateLinkedTokenSource(stop);
-                wait.CancelAfter(2000);
+                wait.CancelAfter(8000); // стар NAS смята таблицата си по 4 секунди
                 try { while (rows is null) rows = Response((await udp.ReceiveAsync(wait.Token)).Buffer, id); }
                 catch (OperationCanceledException) when (!stop.IsCancellationRequested) { }
                 catch (SocketException) { return null; } // портът е затворен
