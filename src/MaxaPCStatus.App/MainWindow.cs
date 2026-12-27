@@ -58,6 +58,7 @@ public sealed class MainWindow : Window
     /// <summary>Отвореният от потребителя запис на черна кутия.</summary>
     string? _boxFile;
     volatile bool _awake;
+    bool _gone;
     (long Cpu, long At) _mark;
     TaskCompletionSource<JsonElement>? _shown, _woke;
 
@@ -83,7 +84,7 @@ public sealed class MainWindow : Window
         SourceInitialized += (_, _) => Dark(true);
         Loaded += async (_, _) => await StartAsync();
         StateChanged += async (_, _) => await VisibilityAsync(WindowState != WindowState.Minimized);
-        Closed += (_, _) => { _awake = false; _timer.Dispose(); _gate.Wait(2000); _net.Watch("window", false); _web.Dispose(); _sensors.Dispose(); };
+        Closed += (_, _) => { _gone = true; _awake = false; _timer.Dispose(); _gate.Wait(2000); _net.Watch("window", false); _web.Dispose(); _sensors.Dispose(); };
     }
 
     /// <summary>Заглавната лента и фонът под екрана следват темата.</summary>
@@ -106,12 +107,15 @@ public sealed class MainWindow : Window
                 // Папката още се държи от предишно пускане, което не е затворило докрай.
                 catch (COMException e) when (e.HResult == unchecked((int)0x800700AA) && i < 8) { await Task.Delay(1000); }
         }
+        // Затворен, докато още се зарежда: няма какво да се показва и не е грешка.
+        catch (Exception) when (_gone) { return; }
         catch (WebView2RuntimeNotFoundException)
         {
             if (!_opt.Probe) MessageBox.Show(Strings.Text("err.webview"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             Close();
             return;
         }
+        if (_gone) return;
         var core = _web.CoreWebView2;
         core.SetVirtualHostNameToFolderMapping(Host, Path.Combine(AppContext.BaseDirectory, "www"), CoreWebView2HostResourceAccessKind.Deny);
         core.Settings.AreDefaultContextMenusEnabled = false;
@@ -165,7 +169,7 @@ public sealed class MainWindow : Window
 
     void Send(object o)
     {
-        if (_web.CoreWebView2 is { } c) c.PostWebMessageAsJson(JsonSerializer.Serialize(o, Json));
+        if (!_gone && _web.CoreWebView2 is { } c) c.PostWebMessageAsJson(JsonSerializer.Serialize(o, Json));
     }
 
     async void OnMessage(string json)
