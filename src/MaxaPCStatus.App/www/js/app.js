@@ -1,13 +1,13 @@
 import {T,loadLanguage,setUnit,pct,bytes,speed,bits,fix,order} from './i18n.js';
-import {rings,setData,step} from './model.js';
+import {rings,setData,step,look} from './model.js';
 import {layout} from './layout.js';
 import {glView,idle,gpuName,MOTION,sharp} from './gl.js';
-import {neon,reactor,eye,gaze,cosmosRings,setMoons,earth,lava,turn,drawIn,pull,spin,rush,shake,cracks} from './views2d.js';
+import {neon,reactor,eye,gaze,cosmosRings,setMoons,setCards,cardAtPoint,earth,lava,turn,drawIn,pull,spin,rush,shake,cracks} from './views2d.js';
 const $=s=>document.querySelector(s),PHONE=!!window.maxaPhone,host=window.maxaPhone??window.chrome?.webview,post=m=>host?.postMessage(m);
 const el=(tag,cls,txt,p)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;p?.append(e);return e};
 const brand=p=>{const b=el('div','brand',null,p),i=el('img','',null,b);i.src='maxasoft-logo.svg';i.alt='';i.width=i.height=34;el('span','','MaxaSoft',b)};
 const VIEWS={plain:{kind:'plain'},neon:{kind:'neon',d2:neon},reactor:{kind:'reactor',d2:reactor},eye:{kind:'sym',d2:eye},cosmos:{kind:'sym',gl:['cosmos'],d2:cosmosRings},portal:{kind:'side',gl:['portal','portal_shake'],d2:lava},tunnel:{kind:'side',gl:['tunnel','tunnel_rings'],d2:cracks}};
-const S={view:'neon',motion:'auto',page:'home',snap:null,visible:true,scenarios:[],sort:'cpu',desc:true,group:true,q:'',measuring:false,panel:'cpu',net:'off',unit:'bit',tray:true,warn:true,box:true,hw:'',past:'',at:0,crashAt:0,share:'',pcs:null,theme:'dark',other:'',self:'',others:[],span:0,end:0,file:'',moved:[],netOn:true,nas:[]};
+const S={prefs:{},view:'neon',motion:'auto',page:'home',snap:null,visible:true,scenarios:[],sort:'cpu',desc:true,group:true,q:'',measuring:false,panel:'cpu',net:'off',unit:'bit',tray:true,warn:true,box:true,hw:'',past:'',at:0,crashAt:0,share:'',pcs:null,theme:'dark',other:'',self:'',others:[],span:0,end:0,file:'',moved:[],netOn:true,nas:[]};
 const PANELS={cpu:'cpu',mem:'memory',gpu:'gpu',disk:'io',net:'net'},panels=id=>PANELS[id]&&!(id==='gpu'&&S.snap?.raw.gpu==null);
 if(PHONE)document.body.classList.add('phone');
 // Другият компютър и телефонът само гледат: нищо не се спира и не се разрешава оттам.
@@ -39,7 +39,7 @@ cGl.addEventListener('webglcontextlost',e=>{e.preventDefault();post({type:'log',
 
 // ---- начален екран ----
 function build(){for(const e of document.querySelectorAll('[data-t]'))e.textContent=T(e.dataset.t);
- for(const r of rings){const b=el('button','ring',null,$('#rings'));el('span','name',T('ring.'+r.id),b);el('span','val','',b);el('span','sub','',b);if(r.id==='disk'||r.id==='gpu')el('span','sats',null,b);b.onclick=()=>panels(r.id)?panel(r.id):r.id==='gpu'&&cards().length?page('gpus'):detail(r.id);r.el=b}
+ for(const r of rings){const b=el('button','ring',null,$('#rings'));el('span','name',T('ring.'+r.id),b);el('span','val','',b);el('span','sub','',b);if(r.id==='disk'||r.id==='gpu')el('span','sats',null,b);b.onclick=e=>{const i=r.id==='gpu'?e.target.closest('.sats i'):null,c=i&&cards()[[...i.parentNode.children].indexOf(i)];if(c)return cardDialog(c.id);return panels(r.id)?panel(r.id):r.id==='gpu'&&cards().length?page('gpus'):detail(r.id)};r.el=b}
  for(const b of document.querySelectorAll('nav button[data-page]'))b.onclick=()=>page(b.dataset.page);$('#donate').textContent='❤ '+T('donate');$('#donate').title=T('donate.text');$('#donate').onclick=()=>post({type:'donate'});$('#ghint').onclick=()=>page('gpus');$('#testoff').onclick=()=>scenario('');$('#crashgo').onclick=()=>{seen();page('processes');past('crash')};$('#crashoff').onclick=seen;buildSettings();buildProcesses();
  $('#help').append(el('h1','',T('help.title')));for(const i of [1,2,3,10,4,6,7,8,9,5]){el('h2','',T(`help.${i}.t`),$('#help'));if(i===9){el('p','',T('phone.tip'),$('#help'));phoneSteps($('#help'))}el('p','',T(`help.${i}`),$('#help'));if(i===7){el('h2','',T('load.t'),$('#help'));el('p','',T('load.text'),$('#help'))}if(i===9){el('h2','',T('pwa.t'),$('#help'));installSteps($('#help'))}}
  el('h2','','❤ '+T('donate'),$('#help'));el('p','',T('donate.text'),$('#help'));const db=el('button','primary donate',T('donate.open'),$('#help'));db.onclick=()=>post({type:'donate'});brand($('#help'))}
@@ -57,6 +57,7 @@ const diskTag=d=>d.letters[0]??'#'+d.number;
 const parts=(d,s)=>{const v=s.raw.drives.filter(v=>!v.virtual&&v.disks?.includes(d.number)&&d.letters.includes(v.name));return v.length>1?v.map(v=>({...d,letters:[v.name],label:v.label,percent:v.usedPercent,free:v.free,total:v.total,state:v.usedPercent>=97?'broken':v.usedPercent>=90?'hot':'ok'})):[]};
 // При две и повече видеокарти – по един и за всяка от тях.
 function paintSats(s){const g=cards();sats(rings.find(r=>r.id==='gpu').el.querySelector('.sats'),g.map(c=>({state:c.load==null?'unknown':c.load>=97?'hot':'ok',percent:c.load,name:c.name,tag:(MAKER[c.vendor]??c.name)[0]})));
+ setCards(g.length>1?g.map((c,i)=>({id:c.id,state:c.load==null?'unknown':c.load>=97?'hot':'ok',percent:c.load,name:c.name+c.id,tag:maker(c)[0],r:20,soft:'card',skin:2+i%2})):[]);
  const each=s.diskCards.flatMap(d=>{const p=parts(d,s);return p.length?p:[d]}),main=[...each.map(d=>({...d,tag:diskTag(d)})),...volumes(s).map(v=>({state:v[0].percent>=90?'hot':'ok',percent:v[0].percent,name:v.map(d=>d.name).join(', '),tag:v[0].letter||v[0].path.split('\\').pop()[0].toUpperCase()}))],soft=softs(s).map(v=>({state:v.kind==='cloud'&&v.usedPercent>=90?'hot':'ok',soft:softKind(v),percent:v.usedPercent,name:`${v.name} ${v.label}`,tag:v.name[0]}));
  sats(rings.find(r=>r.id==='disk').el.querySelector('.sats'),main,soft);
  const c=home(s),net=main.slice(each.length);if(!c)return setMoons(main.length+soft.length>1?[...main.map(d=>({...d,r:19})),...soft.map(d=>({...d,r:13}))]:[]);
@@ -65,7 +66,7 @@ function paintSats(s){const g=cards();sats(rings.find(r=>r.id==='gpu').el.queryS
 // „Космос“: дискът с Windows е Земята, а всяка друга част – луна. Всеки диск е там точно веднъж и почервенява само този с проблема.
 const home=s=>s.raw.drives.find(v=>!v.virtual&&v.name==='C:');
 const stateOf=(s,v)=>v.usedPercent>=97||s.problems.some(p=>p.ring==='disk'&&!p.notice&&(p.key==='p.diskFull'?p.args?.d===v.name:p.disk<0||v.disks?.includes(p.disk)))?'broken':v.usedPercent>=90?'hot':'ok';
-function ringsOf(s){const c=shown==='cosmos'&&home(s);earth.on=!!c;if(!c)return s.rings;const t=s.diskCards.find(d=>c.disks?.includes(d.number))?.temp;
+function ringsOf(s){look.venus=shown==='cosmos';const c=shown==='cosmos'&&home(s);earth.on=!!c;if(!c)return s.rings;const t=s.diskCards.find(d=>c.disks?.includes(d.number))?.temp;
  return s.rings.map(r=>r.id==='disk'?{...r,value:c.usedPercent,state:stateOf(s,c),badge:stateOf(s,c)==='broken'?r.badge:null,sub:t!=null?{key:'sub.diskTemp',args:{d:c.name,t}}:{key:'sub.disk',args:{d:c.name,p:Math.round(c.usedPercent)}}}:r)}
 // Облачните и виртуалните дискове: по-малки, с друг цвят и от другата страна. Папка с буква (subst) не е отделно място.
 const softs=s=>s.raw.drives.filter(v=>v.virtual&&v.kind!=='link'&&v.total>0),softKind=v=>v.kind==='cloud'?'cloud':'virtual';
@@ -107,25 +108,43 @@ let strain={id:'',n:0};
 function gpuHint(){const g=cards(),a=g.find(c=>c.load>=90),b=g.find(c=>c!==a&&!c.integrated&&c.load!=null&&c.load<10);if(!a||!b){strain={id:'',n:0};return null}return strain.id===a.id&&strain.n>=15||S.snap.testScenario?{a,b}:null}
 function tickGpu(){const a=cards().find(c=>c.load>=90);strain=a?{id:a.id,n:strain.id===a.id?strain.n+1:1}:{id:'',n:0};$('nav [data-page=gpus]').hidden=!cards().length}
 // Преди средата на 2018 г. драйверите сами избират картата и не гледат настройката на Windows.
-const newDrivers=()=>cards().every(c=>c.driverDate>='2018-07');
+const oldCard=()=>cards().find(c=>!(c.driverDate>='2018-07'));
+// Windows избира само между вградена и отделна карта; причината да не може се казва, вместо изборът просто да липсва.
+function cannotMove(){const g=cards();if(g.length<2)return '';if(watching())return T('gpu.cant.remote');if(!g.some(c=>c.integrated)||g.every(c=>c.integrated))return T('gpu.cant.pair');const o=oldCard();return !o?'':o.driverDate?T('gpu.cant.old',{b:maker(o),d:month(o.driverDate)}):T('gpu.cant.date',{b:maker(o)})}
+const month=d=>new Intl.DateTimeFormat(S.language,{year:'numeric',month:'long'}).format(new Date(d));
+const exe=p=>p.exe.replace(/\.exe$/i,''),prefOf=p=>S.prefs[exe(p).toLowerCase()]??0,movable=p=>!!p.exe&&p.name!=='MaxaPCStatus'&&p.exe.toLowerCase()!=='dwm.exe';
 // На коя карта работи сега преместената програма: там, където товари най-много.
-function movedNow(n){let best=null,load=0;for(const c of cards())for(const p of c.programs)if(p.exe?.replace(/\.exe$/i,'').toLowerCase()===n.toLowerCase()&&p.load>load){best=c;load=p.load}return best?T(best.integrated?'gpu.now.no':'gpu.now.yes',{b:maker(best)}):T('gpu.now.idle')}
-const canMove=(p,c)=>!watching()&&newDrivers()&&c.integrated&&p.exe&&p.name!=='MaxaPCStatus'&&p.exe.toLowerCase()!=='dwm.exe'&&!S.moved.some(m=>m.toLowerCase()===p.exe.replace(/\.exe$/i,'').toLowerCase())&&cards().some(x=>x!==c&&!x.integrated);
-function paintGpus(){const b=$('#gpus');if(!S.snap||S.page!=='gpus')return;const g=cards(),h=gpuHint(),key=JSON.stringify([g,!!h,S.moved,S.other]);if(key===gpuKey)return;gpuKey=key;const at=document.activeElement?.dataset?.k;b.replaceChildren();el('h1','',T('gpus.title'),b);
- if(h){const x=el('div','prob note',null,b),p=h.a.programs.find(p=>canMove(p,h.a));el('b','',T('gpu.hint',{a:maker(h.a),n:Math.round(h.a.load),b:maker(h.b)}),x);if(p)el('p','',T('gpu.hint.advice',{p:p.name,b:maker(h.b)}),x)}
+function movedNow(n){let best=null,load=0;for(const c of cards())for(const p of c.programs)if(p.exe?.replace(/\.exe$/i,'').toLowerCase()===n.toLowerCase()&&p.load>load){best=c;load=p.load}return best?T(!S.prefs[n.toLowerCase()]?'gpu.auto':best.integrated===(S.prefs[n.toLowerCase()]===1)?'gpu.now.yes':'gpu.now.no',{b:maker(best)}):T('gpu.now.idle')}
+// Програмите на една карта: колко я товари всяка и на коя карта да се пуска.
+function users(c,parent){if(!c.programs.length)return el('p','dim',T('gpu.quiet'),parent);const l=el('div','users',null,parent),no=cards().length<2||!!cannotMove();
+ for(const p of c.programs){const r=el('div','u',null,l);el('span','n',p.name,r).title=p.name;el('b','',p.load<9.95?fix(p.load,1)+'%':pct(p.load),r);if(no)continue;if(!movable(p)){el('small','dim',T('gpu.fixed'),r);continue}
+  const q=el('select','',null,r);q.setAttribute('aria-label',T('gpu.where',{p:p.name}));for(const [v,t] of [[0,T('gpu.auto')],[1,maker(cards().find(x=>x.integrated))],[2,maker(cards().find(x=>!x.integrated))]])el('option','',t,q).value=v;q.value=prefOf(p);q.dataset.k=c.id+p.exe;
+  q.onchange=()=>{const pref=+q.value;q.blur();post({type:'gpuMove',name:exe(p),pref})};q.onblur=()=>{gpuKey='';setTimeout(()=>{paintGpus();paintCard()})}}}
+// Отвореното падащо меню не се прерисува, за да не се затвори само.
+const choosing=b=>document.activeElement?.tagName==='SELECT'&&b.contains(document.activeElement);
+// Прозорчето на една видеокарта: натоварването ѝ и кой я товари, обновява се на живо.
+let cardId='',cardBody=null;
+function cardDialog(id){const c=cards().find(c=>c.id===id);if(!c)return;cardId=id;cardBody=open(c.name);cardBody.classList.add('card');$('#dlg').classList.add('wide');paintCard()}
+function paintCard(){if(!cardBody?.isConnected||!$('#dlg').open||choosing(cardBody))return;const c=cards().find(c=>c.id===cardId);if(!c)return;const b=cardBody;b.replaceChildren();el('div','big',c.load==null?'–':pct(c.load),b);const bar=el('div','bar',null,b);el('i','',null,bar).style.width=(c.load??0)+'%';
+ el('p','dim',[c.integrated?T('gpu.integrated'):'',c.asleep?T('gpu.sleep'):c.temp!=null?T('sub.temp',{t:Math.round(c.temp)}):'',c.memUsed!=null&&c.memTotal>=2**29?T('sub.mem',{used:c.memUsed,total:c.memTotal}):''].filter(Boolean).join(' · '),b);if(c.load==null)el('p','',T('gpu.found'),b);
+ el('h3','',T('gpu.who'),b);users(c,b);const w=cannotMove();el('p','dim',w||(c.programs.length&&cards().length>1?T('gpu.moveTip'):''),b)}
+document.addEventListener('click',e=>{if(shown!=='cosmos'||S.page!=='home'||!e.detail||!e.target.closest('#home'))return;const h=$('#home').getBoundingClientRect(),id=cardAtPoint((e.clientX-h.left)/L.s,(e.clientY-h.top)/L.s);if(id){e.preventDefault();e.stopPropagation();cardDialog(id)}},true);
+$('#home').addEventListener('pointermove',e=>{if(shown!=='cosmos')return $('#home').style.cursor='';const h=$('#home').getBoundingClientRect();$('#home').style.cursor=cardAtPoint((e.clientX-h.left)/L.s,(e.clientY-h.top)/L.s)?'pointer':''});
+function paintGpus(){const b=$('#gpus');if(!S.snap||S.page!=='gpus'||choosing(b))return;const g=cards(),h=gpuHint(),key=JSON.stringify([g,!!h,S.moved,S.prefs,S.other]);if(key===gpuKey)return;gpuKey=key;const at=document.activeElement?.dataset?.k;b.replaceChildren();el('h1','',T('gpus.title'),b);
+ const why=cannotMove();
+ if(h){const x=el('div','prob note',null,b),p=why?null:h.a.programs.find(p=>movable(p)&&prefOf(p)!==2);el('b','',T('gpu.hint',{a:maker(h.a),n:Math.round(h.a.load),b:maker(h.b)}),x);if(p){el('p','',T('gpu.hint.advice',{p:p.name,b:maker(h.b)}),x);const m=el('button','primary',T('gpu.hint.go',{p:p.name,b:maker(h.b)}),x);m.dataset.k='go';m.onclick=()=>post({type:'gpuMove',name:exe(p),pref:2})}}
+ if(g.length>1)el('p','dim',why||T('gpu.moveTip'),b);
  if(!g.length)el('p','dim',T('cannotCheck'),b);const w=el('div','disks gpus',null,b);
  for(const c of g){const a=el('article','disk gpu',null,w),un=c.load==null;a.dataset.state=un?'unknown':c.load>=97?'hot':'ok';const o=el('div','orb',null,a);o.style.setProperty('--p',(c.load??0)+'%');el('b','',un?'–':pct(c.load),o);el('span','',c.asleep?T('gpu.sleep'):c.temp!=null?T('sub.temp',{t:Math.round(c.temp)}):T('disk.noTemp'),o);
-  el('h2','',c.name,a);el('p','dim',[c.integrated?T('gpu.integrated'):'',c.memUsed!=null&&c.memTotal>=2**29?T('sub.mem',{used:c.memUsed,total:c.memTotal}):'',c.driverDate?T('gpu.driver',{d:new Intl.DateTimeFormat(S.language,{year:'numeric',month:'long'}).format(new Date(c.driverDate))}):''].filter(Boolean).join(' · '),a);
+  el('h2','',c.name,a);el('p','dim',[c.integrated?T('gpu.integrated'):'',c.memUsed!=null&&c.memTotal>=2**29?T('sub.mem',{used:c.memUsed,total:c.memTotal}):'',c.driverDate?T('gpu.driver',{d:month(c.driverDate)}):''].filter(Boolean).join(' · '),a);
   if(c.advice){el('p','health',T('gpu.found'),a);const y=el('button','stop',T('gpu.why'),a);y.dataset.k='why'+c.id;y.onclick=()=>gpuAdvice(c)}
-  else if(!c.programs.length)el('p','dim',T('gpu.quiet'),a);
-  if(c.programs.length){const l=el('div','users',null,a);for(const p of c.programs){const r=el('div','u',null,l);el('span','n',p.name,r).title=p.name;el('b','',p.load<9.95?fix(p.load,1)+'%':pct(p.load),r);if(canMove(p,c)){const to=g.find(x=>x!==c&&!x.integrated),m=el('button','stop',T('gpu.move',{b:maker(to)}),r);m.dataset.k=c.id+p.exe;m.onclick=()=>moveDialog(p,to)}}}}
- if(S.moved.length&&!watching()){el('h3','',T('gpu.moved'),b);for(const n of S.moved){const r=el('div','line',null,b);el('span','',n+' – '+movedNow(n),r);const x=el('button','stop',T('gpu.back'),r);x.dataset.k='back'+n;x.onclick=()=>post({type:'gpuMove',name:n,on:false})}}
+  if(!c.advice||c.programs.length)users(c,a)}
+ if(S.moved.length&&!watching()){el('h3','',T('gpu.moved'),b);for(const n of S.moved){const r=el('div','line',null,b);el('span','',n+' – '+movedNow(n),r);const x=el('button','stop',T('gpu.back'),r);x.dataset.k='back'+n;x.onclick=()=>post({type:'gpuMove',name:n,pref:-1})}}
  if(at)b.querySelector(`[data-k="${CSS.escape(at)}"]`)?.focus()}
 let gpuKey='';
 // Малкото прозорче: защо не се вижда натоварването и какво има смисъл да се направи точно за тази карта.
 function gpuAdvice(c){const d=open(c.name);el('p','',T('gpu.adv.'+c.advice),d);if(watching())return;const r=el('div','row',null,d),go=(t,f)=>{const b=el('button','primary',t,r);b.onclick=()=>{$('#dlg').close();f()}};
  if(c.advice==='service')go(T('nav.settings'),()=>page('settings'));if(['update','check','basic'].includes(c.advice)){go(T('gpu.openWindows'),()=>post({type:'driver',id:'windows'}));if(MAKER[c.vendor])go(T('gpu.openMaker',{b:maker(c)}),()=>post({type:'driver',id:c.vendor}))}}
-function moveDialog(p,to){const d=open(T('gpu.moveTitle',{p:p.name,b:maker(to)}),'cancel');el('p','',T('gpu.moveTip'),d);const b=el('button','primary',T('gpu.move',{b:maker(to)}),d);b.onclick=()=>{$('#dlg').close();post({type:'gpuMove',name:p.exe.replace(/\.exe$/i,''),on:true})}}
 // ---- другите компютри ----
 const ago=t=>{const m=Math.round((t-Date.now()/1000)/60),f=new Intl.RelativeTimeFormat(S.language,{numeric:'auto'});return m>-60?f.format(Math.min(0,m),'minute'):m>-1440?f.format(Math.round(m/60),'hour'):f.format(Math.round(m/1440),'day')};
 function share(m){S.share=m.folder;S.pcs=m.state;const nav=$('nav [data-page=computers]');nav.hidden=!S.share;nav.classList.toggle('alarm',!!S.pcs?.computers.some(c=>!c.mine&&(c.silent||c.status.state==='on'&&c.status.problems.length)));if(!S.share&&S.page==='computers')page('settings');paintShare();paintComputers()}
@@ -261,8 +280,8 @@ async function measure(only){if(S.measuring)return;S.measuring=true;const keep=S
 
 let hideAt=0;
 host?.addEventListener('message',async e=>{const m=e.data;if(m.type!=='init'&&!S.ready)return;
- if(m.type==='init'){S.languages=m.languages;S.language=m.settings.language;await loadLanguage(S.language);S.scenarios=m.scenarios;S.moved=m.gpuMoved??[];S.netOn=m.netOn??true;S.nas=m.nas??[];S.version=m.version;S.service=m.service;S.tray=m.settings.tray;S.warn=m.settings.warn;S.box=m.settings.box;S.installed=m.installed;S.theme=['light','system'].includes(m.settings.theme)?m.settings.theme:'dark';theme();$('#pick').onclick=()=>choosePc();$('#away').lastChild.onclick=()=>lookAt('');S.motion=MOTION[m.settings.motion]?m.settings.motion:'auto';S.unit=m.settings.netUnit==='byte'?'byte':'bit';setUnit(S.unit);S.view=VIEWS[m.settings.view]?m.settings.view:'portal';build();new ResizeObserver(()=>{if(S.page==='home')resize()}).observe($('#home'));S.ready=true;crash(m.settings.crashAt,m.settings.crashShow);await page(m.page);post({type:'pcs'});if(m.other)lookAt(m.other)}
- else if(m.type==='data'){if((m.pc??'')!==S.other)return;$('#lost').hidden=true;S.snap=m.snap;S.net=m.net;tickGpu();setData(ringsOf(m.snap));{const d=rings.find(r=>r.id==='disk'),a=Math.min(1,Math.log10(1+m.snap.processes.reduce((s,p)=>s+p.io,0)/2e6)/2.4);d.act=(d.act??a)*.6+a*.4}if(S.page==='home'){paint();wake()}else{paintProc();paintDisks();paintGpus();if(S.page==='settings')paintHw()}$('#testbar').hidden=!m.snap.testScenario;const s=$('#scn');if(s&&document.activeElement!==s)s.value=m.snap.testScenario??''}
+ if(m.type==='init'){S.languages=m.languages;S.language=m.settings.language;await loadLanguage(S.language);S.scenarios=m.scenarios;S.moved=m.gpuMoved??[];S.prefs=m.gpuPrefs??{};S.netOn=m.netOn??true;S.nas=m.nas??[];S.version=m.version;S.service=m.service;S.tray=m.settings.tray;S.warn=m.settings.warn;S.box=m.settings.box;S.installed=m.installed;S.theme=['light','system'].includes(m.settings.theme)?m.settings.theme:'dark';theme();$('#pick').onclick=()=>choosePc();$('#away').lastChild.onclick=()=>lookAt('');S.motion=MOTION[m.settings.motion]?m.settings.motion:'auto';S.unit=m.settings.netUnit==='byte'?'byte':'bit';setUnit(S.unit);S.view=VIEWS[m.settings.view]?m.settings.view:'portal';build();new ResizeObserver(()=>{if(S.page==='home')resize()}).observe($('#home'));S.ready=true;crash(m.settings.crashAt,m.settings.crashShow);await page(m.page);post({type:'pcs'});if(m.other)lookAt(m.other)}
+ else if(m.type==='data'){if((m.pc??'')!==S.other)return;$('#lost').hidden=true;S.snap=m.snap;S.net=m.net;tickGpu();setData(ringsOf(m.snap));{const d=rings.find(r=>r.id==='disk'),a=Math.min(1,Math.log10(1+m.snap.processes.reduce((s,p)=>s+p.io,0)/2e6)/2.4);d.act=(d.act??a)*.6+a*.4}paintCard();if(S.page==='home'){paint();wake()}else{paintProc();paintDisks();paintGpus();if(S.page==='settings')paintHw()}$('#testbar').hidden=!m.snap.testScenario;const s=$('#scn');if(s&&document.activeElement!==s)s.value=m.snap.testScenario??''}
  else if(m.type==='visible'){if(!m.on){S.visible=false;hideAt=frames;cancelAnimationFrame(raf);raf=0}else{post({type:'woke',frames:frames-hideAt});S.visible=true;resize();wake()}}
  else if(m.type==='update'){$('#upb').disabled=false;const r=m.result==='ready'&&!S.installed?'newFolder':m.result;$('#upt').textContent=T({upToDate:'up.latest',ready:'up.ready',newFolder:'up.newFolder',busy:'up.wait'}[r]??'up.failed',{v:m.version})}
  else if(m.type==='page')page(m.page);
@@ -272,7 +291,7 @@ host?.addEventListener('message',async e=>{const m=e.data;if(m.type!=='init'&&!S
  else if(m.type==='boxFile'){if(!m.info)toast(T('box.badFile',{name:m.name}));else{lookAt('');S.file=m.name;page('processes');S.past='';past('file')}}
  else if(m.type==='stopped')stopped(m);
  else if(m.type==='netSet'){S.netOn=m.on;S.nas=m.nas;diskKey='';paintDisks();if(m.result)toast(T('netd.r.'+m.result))}
- else if(m.type==='gpuMoved'){S.moved=m.list;gpuKey='';paintGpus();toast(T('gpu.r.'+m.result,{name:m.name}))}
+ else if(m.type==='gpuMoved'){S.moved=m.list;S.prefs=m.prefs;gpuKey='';paintGpus();paintCard();toast(T('gpu.r.'+m.result,{name:m.name}))}
  else if(m.type==='share')share(m);
  else if(m.type==='phone'){S.phone=m.state;paintPhone()}
  else if(m.type==='lost')$('#lost').hidden=!m.on;

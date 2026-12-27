@@ -7,20 +7,37 @@ namespace MaxaPCStatus.App;
 /// <summary>Същият избор като „Настройки“ → „Екран“ → „Графики“ в Windows: само за този потребител и от следващото пускане на програмата.</summary>
 static class GpuChoice
 {
-    const string Key = @"Software\Microsoft\DirectX\UserGpuPreferences", Strong = "GpuPreference=2;";
+    const string Key = @"Software\Microsoft\DirectX\UserGpuPreferences", Pref = "GpuPreference=";
 
     public static string[] Names(Dictionary<string, string> moved) => [.. moved.Keys.Select(p => Path.GetFileNameWithoutExtension(p)).Order()];
 
-    public static string Move(string name, Dictionary<string, string> moved)
+    /// <summary>Какво е избрано сега в Windows, и извън тази програма: 1 – вградената (пести ток), 2 – по-силната; без избор го няма в списъка.</summary>
+    public static Dictionary<string, int> Prefs()
     {
-        if (PathOf(name) is not { } path) return "cannot";
+        var all = new Dictionary<string, int>();
+        using var k = Registry.CurrentUser.OpenSubKey(Key);
+        foreach (var path in k?.GetValueNames() ?? [])
+            if (k!.GetValue(path) is string v && v.Split(';').FirstOrDefault(x => x.StartsWith(Pref, StringComparison.OrdinalIgnoreCase)) is { } p && int.TryParse(p[Pref.Length..], out int n) && n is 1 or 2 && path.Contains('\\'))
+                all[Path.GetFileNameWithoutExtension(path).ToLowerInvariant()] = n;
+        return all;
+    }
+
+    /// <summary>pref: 0 – Windows решава, 1 – вградената, 2 – по-силната.</summary>
+    public static string Move(string name, int pref, Dictionary<string, string> moved)
+    {
+        if (pref is < 0 or > 2 || PathOf(name) is not { } path) return "cannot";
         using var k = Registry.CurrentUser.CreateSubKey(Key);
         var was = k.GetValue(path) as string ?? "";
         moved.TryAdd(path, was);
-        // Другите избори на реда (например за HDR) остават.
-        k.SetValue(path, string.Concat(was.Split(';', StringSplitOptions.RemoveEmptyEntries).Where(x => !x.StartsWith("GpuPreference=", StringComparison.OrdinalIgnoreCase)).Select(x => x + ";")) + Strong);
+        string now = With(was, pref);
+        if (now == "") k.DeleteValue(path, false); else k.SetValue(path, now);
+        if (now == moved[path]) moved.Remove(path);
         return "moved";
     }
+
+    /// <summary>Другите избори на реда (например за HDR) остават.</summary>
+    public static string With(string was, int pref) =>
+        string.Concat(was.Split(';', StringSplitOptions.RemoveEmptyEntries).Where(x => !x.StartsWith(Pref, StringComparison.OrdinalIgnoreCase)).Select(x => x + ";")) + (pref > 0 ? $"{Pref}{pref};" : "");
 
     public static string Restore(string name, Dictionary<string, string> moved)
     {

@@ -17,18 +17,20 @@ vec3 planet(vec2 p,float r,bool E,float id,float rd,float un,vec3 g,vec2 L,float
 vec3 c=skin(id,q);if(E){w.xz*=R(t*.14+.6);c=mix(c,vec3(.95),skin(7.,w).r);}else c=mix(c,skin(6.,q),un);
 c=mix(c,c*vec3(1.05,.28,.28)+vec3(.28,0.,.02),rd*.75);if(bk>.01){float v=1.-abs(fb(q*3.+id)*2.-1.);c=mix(c,mix(vec3(.05,.01,.03),vec3(1.,.16,.12),smoothstep(.86,.99,v))+vec3(1.,.7,.4)*smoothstep(.965,1.,v),bk);}
 float l=max(dot(N,normalize(vec3(L,.75))),0.);c*=.18+1.17*l;c*=mix(.65,1.,smoothstep(7.,55.,d));return c+g*pow(1.-N.z,2.5)*1.5;}
-void main(){vec2 u=gl_FragCoord.xy/sc-VS*.5-H;vec3 c;float b=length(u)/38.;
-if(b<11.){mat2 ro=R(-.16);vec2 e=ro*u;vec3 d=normalize(vec3(e/38.,22.)),p=vec3(0,0,-22.)+d*11.;mat2 ti=R(.17);p.yz*=ti;d.yz*=ti;vec3 hh=cross(p,d);float h2=dot(hh,hh);vec3 a=vec3(0);float tr=1.;bool in_=false;
+void main(){vec2 u=gl_FragCoord.xy/sc-VS*.5-H;vec3 c;float b=length(u)/33.;
+if(b<11.){mat2 ro=R(-.16);vec2 e=ro*u;vec3 d=normalize(vec3(e/33.,22.)),p=vec3(0,0,-22.)+d*11.;mat2 ti=R(.17);p.yz*=ti;d.yz*=ti;vec3 hh=cross(p,d);float h2=dot(hh,hh);vec3 a=vec3(0);float tr=1.;bool in_=false;
 for(int i=0;i<230;i++){float r=length(p);if(r<1.){in_=true;break;}if(r>14.&&dot(p,d)>0.)break;float s=clamp(r*.055,.03,.4);vec3 o=p;d+=-1.5*h2*p/pow(r,5.)*s;p+=d*s;
 if(o.y*p.y<0.){vec3 q=mix(o,p,o.y/(o.y-p.y));float R0=length(q.xz);if(R0>2.5&&R0<6.6){float w=HS.x,cs=q.x/R0,sn=q.z/R0;vec2 k=R(w)*vec2(cs,sn);float m=fb(vec3(R0*5.,k*2.6))*.75+n(vec3(R0*17.,k*3.))*.45;float x=(R0-2.5)/4.1;float den=smoothstep(0.,.07,x)*pow(1.-x,1.4)*smoothstep(.22,.85,m)*1.9;
 // Нажежен газ: най-горещ и почти бял отвътре, жълт, оранжев и тъмночервен навън. С натоварването белият край се разширява.
 float T=x/(.62+.75*HL);vec3 hc=mix(vec3(1.,.95,.86),vec3(1.,.72,.34),smoothstep(0.,.35,T));hc=mix(hc,vec3(1.,.40,.10),smoothstep(.3,.75,T));hc=mix(hc,vec3(.62,.13,.03),smoothstep(.75,1.4,T));vec3 v=vec3(-sn,0.,cs);float dp=pow(1.+.5*dot(v,-normalize(d)),3.);a+=tr*hc*den*dp*1.7;tr*=1.-min(den,1.)*.6;}}}
-vec3 bgc=vec3(0);if(!in_){d.yz*=R(-.17);vec2 z=d.z>.05?d.xy/d.z*22.*38.:d.xy*3000.;z=z*ro;bgc=mix(sky(z)*vec3(.35,.8,.9),sky(u),smoothstep(6.,11.,b));}c=a*(.5+1.1*HL)*(1.+HS.y*.55)+bgc*tr;c+=vec3(.55,.24,.07)*(.45+.9*HL)*exp(-abs(b-3.6)*.75)*.22*(in_?0.:1.);}
+vec3 bgc=vec3(0);if(!in_){d.yz*=R(-.17);vec2 z=d.z>.05?d.xy/d.z*22.*33.:d.xy*3000.;z=z*ro;bgc=mix(sky(z)*vec3(.35,.8,.9),sky(u),smoothstep(6.,11.,b));}c=a*(.5+1.1*HL)*(1.+HS.y*.55)+bgc*tr;c+=vec3(.55,.24,.07)*(.45+.9*HL)*exp(-abs(b-3.6)*.75)*.22*(in_?0.:1.);}
 else c=sky(u);
 // Всяка точка е най-много в една планета: тя се намира тук, а повърхността се смята само веднъж след цикъла.
 float I=-1.,S=0.,RD=0.,UN=0.,BK=0.,RR=78.;vec2 Q=vec2(0),G=vec2(0);vec3 K=vec3(0);
 for(int i=0;i<6;i++){vec2 q=u+H-uQ[i];float s=uS[i];if(dot(q,q)<40000.+s*80000.){vec2 g=normalize(H-uQ[i]);float x=dot(q,g),y=dot(q,vec2(-g.y,g.x)),X=max(x,0.),z=X/(1.+1.75*s);y=(y-s*.0017*X*X)*(1.+s*1.9*z/78.);q=g*(min(x,0.)+z)+vec2(-g.y,g.x)*y;
 bool E=i==3&&EA.x>0.;float r=E?EA.x:78.,d=length(q);vec3 k=E?mix(vec3(.12,.42,1.),vec3(1.,.08,.12),EA.y):mix(uC[i]*.62,mix(uC[i],vec3(1.),.42),.4);
-if(d<r){I=float(i);S=s*smoothstep(45.,200.,x)*smoothstep(82.,60.,d);Q=q;G=g*.95;K=k;RR=r;RD=uE[i];UN=uL[i].z;BK=uL[i].y;}else c+=k*.83*exp(-(d-r)/(E?14.:17.));}}
-if(I>=0.)c=planet(Q,RR,EA.x>0.&&I>2.5&&I<3.5,I,RD,UN,K,G,BK)+vec3(1.,.42,.16)*S*1.3;
+// Сияние има само Земята; при другите то е червено предупреждение за проблем.
+float w=E?1.:max(uE[i],uL[i].y);
+if(d<r){I=float(i);S=s*smoothstep(45.,200.,x)*smoothstep(82.,60.,d);Q=q;G=g*.95;K=k*w;RR=r;RD=uE[i];UN=uL[i].z;BK=uL[i].y;}else c+=k*w*.83*exp(-(d-r)/(E?14.:17.));}}
+if(I>=0.)c=mix(c,planet(Q,RR,EA.x>0.&&I>2.5&&I<3.5,I,RD,UN,K,G,BK)+vec3(1.,.42,.16)*S*1.3,smoothstep(0.,1.3,RR-length(Q)));
 c=1.-exp(-c*1.35);gl_FragColor=vec4(pow(c,vec3(.88)),1.);}

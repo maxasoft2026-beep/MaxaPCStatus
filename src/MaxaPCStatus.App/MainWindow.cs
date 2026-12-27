@@ -176,7 +176,7 @@ public sealed class MainWindow : Window
         {
             case "ready":
                 _other = null; // екранът се зарежда наново и винаги започва с този компютър
-                Send(new { type = "init", settings = _settings, version = Store.Version.ToString(), installed = Store.Installed, service = HardwareReading.CurrentService, scenarios = TestScenarios.All, languages = Strings.Languages, gpuMoved = GpuChoice.Names(_settings.GpuMoved), netOn = _settings.NetDrives, nas = _settings.NasKeys.Keys, page = _page, auto = _opt.Measure || _opt.Shots != null });
+                Send(new { type = "init", settings = _settings, version = Store.Version.ToString(), installed = Store.Installed, service = HardwareReading.CurrentService, scenarios = TestScenarios.All, languages = Strings.Languages, gpuMoved = GpuChoice.Names(_settings.GpuMoved), gpuPrefs = GpuChoice.Prefs(), netOn = _settings.NetDrives, nas = _settings.NasKeys.Keys, page = _page, auto = _opt.Measure || _opt.Shots != null });
                 if (_opt.Shots != null) (_settings.Share, _computers) = ("X:\\", TestScenarios.Computers(DateTimeOffset.UtcNow));
                 ShowComputers(_computers);
                 ShowPhone(_phone);
@@ -229,7 +229,7 @@ public sealed class MainWindow : Window
                 break;
             case "notice": NoticeTried?.Invoke(); break;
             case "driver": if (Links.Driver(m.GetProperty("id").GetString() ?? "") is { } site) Links.Open(site); break;
-            case "gpuMove": GpuMove(m.GetProperty("name").GetString() ?? "", m.GetProperty("on").GetBoolean()); break;
+            case "gpuMove": GpuMove(m.GetProperty("name").GetString() ?? "", m.GetProperty("pref").GetInt32()); break;
             case "netOn": _settings.NetDrives = m.GetProperty("on").GetBoolean(); NetSaved(""); break;
             case "netAdd": NetSaved(NetChoice.Add(_settings, m.GetProperty("path").GetString() ?? "")); break;
             case "netRemove": _settings.NetPaths.RemoveAll(p => p.Equals(m.GetProperty("path").GetString(), StringComparison.OrdinalIgnoreCase)); NetSaved("removed"); break;
@@ -348,14 +348,14 @@ public sealed class MainWindow : Window
         Send(NetChoice.State(_settings, result));
     }
 
-    /// <summary>Казва на Windows на коя видеокарта да пуска програмата следващия път, или връща каквото е било.</summary>
-    void GpuMove(string name, bool on)
+    /// <summary>Казва на Windows на коя видеокарта да пуска програмата следващия път, или връща каквото е било (-1).</summary>
+    void GpuMove(string name, int pref)
     {
         string r;
-        try { r = on ? GpuChoice.Move(name, _settings.GpuMoved) : GpuChoice.Restore(name, _settings.GpuMoved); }
+        try { r = pref >= 0 ? GpuChoice.Move(name, pref, _settings.GpuMoved) : GpuChoice.Restore(name, _settings.GpuMoved); }
         catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException) { Log("Gpu choice: " + e.Message); r = "failed"; }
         if (r is "moved" or "restored") Store.Save(_settings);
-        Send(new { type = "gpuMoved", name, result = r, list = GpuChoice.Names(_settings.GpuMoved) });
+        Send(new { type = "gpuMoved", name, result = r, list = GpuChoice.Names(_settings.GpuMoved), prefs = GpuChoice.Prefs() });
     }
 
     /// <summary>Услугата и драйверът се инсталират отделно, защото само за тях Windows иска администратор.</summary>
