@@ -401,5 +401,8 @@
   "gpu.r.cannot": "“{name}” cannot be moved from here.",
   "gpu.r.failed": "Windows did not allow the change for “{name}”.",
   "test.gpus": "Two graphics cards, one overloaded",
-  "test.gpuOld": "Old graphics card"
+  "test.gpuOld": "Old graphics card",
+  "gpu.now.yes": "moved, now running on {b}",
+  "gpu.now.no": "now running on {b}. If you have already restarted it, Windows did not move it",
+  "gpu.now.idle": "not using a graphics card right now"
 }

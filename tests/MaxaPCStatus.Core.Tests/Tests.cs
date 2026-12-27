@@ -119,6 +119,14 @@ public class EvaluatorTests
     public void AdviceFitsTheCard(uint vendor, uint device, int year, int service, string advice) =>
         Assert.Equal(advice, GpuCards.Advice(Card(1, "X", vendor, device, 0, year), false, false, service));
 
+    [Fact] public void RingShowsLoadAndTemperatureOfTheSameCard()
+    {
+        GpuCard intel = new("1", "Intel", "intel", true, 40, null, null, 0, false, null, null), nvidia = new("2", "NVIDIA", "nvidia", false, 0, 58, null, 0, false, null, null);
+        var r = Normal with { Gpu = 40, GpuTemp = 58, Gpus = [intel, nvidia] };
+        Assert.Equal("sub.gpu", Get(Run(r), "gpu").Sub.Key); // 58 °C са на другата карта
+        Assert.Equal("sub.temp", Get(Run(r with { Gpu = 70, Gpus = [intel, nvidia with { Load = 70 }] }), "gpu").Sub.Key);
+    }
+
     [Fact] public void FoundCardIsNotListedAsImpossibleToCheck()
     {
         var s = Run(TestScenarios.Apply(Normal, "gpuOld"));

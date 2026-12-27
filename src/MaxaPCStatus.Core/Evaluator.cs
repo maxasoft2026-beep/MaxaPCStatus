@@ -9,6 +9,9 @@ public static class Evaluator
     public const int WornPercent = 10;
     public const double CpuTempCritical = 95;
 
+    /// <summary>Температурата на същата карта, чието натоварване е в пръстена, а не на някоя друга.</summary>
+    static double? CardTemp(Readings r) => r.Gpus.Count == 0 ? r.GpuTemp : (r.Gpu is null ? r.Gpus.First(c => c.Load is null) : r.Gpus.MaxBy(c => c.Load)!).Temp;
+
     public static Snapshot Build(Readings r, IReadOnlyList<ProcessRow> processes, string? scenario = null)
     {
         var problems = FindProblems(r);
@@ -41,7 +44,7 @@ public static class Evaluator
                 r.Cpu is not null, BadgeOf("cpu")),
             Make("mem", mem, mem >= HotPercent, new Msg("sub.mem", A(("used", r.MemUsed), ("total", r.MemTotal))), mem is not null),
             // Картата е намерена, но натоварването ѝ не се дава: казва се точно това, а температурата остава на екрана.
-            Make("gpu", r.Gpu, r.Gpu >= 97, r.GpuTemp is { } gt ? new Msg("sub.temp", A(("t", Math.Round(gt)))) : new Msg(r.Gpu is null ? "sub.gpuNoLoad" : "sub.gpu"), r.Gpu is not null || r.Gpus.Count > 0),
+            Make("gpu", r.Gpu, r.Gpu >= 97, CardTemp(r) is { } gt ? new Msg("sub.temp", A(("t", Math.Round(gt)))) : new Msg(r.Gpu is null ? "sub.gpuNoLoad" : "sub.gpu"), r.Gpu is not null || r.Gpus.Count > 0),
             Make("disk", worst?.UsedPercent, worst?.UsedPercent >= HotPercent,
                 hottest is { } dt && worst is not null ? new Msg("sub.diskTemp", A(("d", worst.Name), ("t", dt))) : new Msg("sub.disk", A(("d", worst?.Name ?? ""), ("p", Math.Round(worst?.UsedPercent ?? 0)))), worst is not null, BadgeOf("disk")),
             Make("raid", r.Raids.Count > 0 ? 100 : null, false, r.Raids.Count > 0 ? new Msg("sub.raidOk", A(("d", string.Join(", ", r.Raids.Select(x => x.Name))))) : new Msg("sub.raid"),

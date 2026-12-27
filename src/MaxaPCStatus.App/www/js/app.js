@@ -76,7 +76,11 @@ const MAKER={intel:'Intel',nvidia:'NVIDIA',amd:'AMD'},maker=c=>MAKER[c.vendor]??
 let strain={id:'',n:0};
 function gpuHint(){const g=cards(),a=g.find(c=>c.load>=90),b=g.find(c=>c!==a&&!c.integrated&&c.load!=null&&c.load<10);if(!a||!b){strain={id:'',n:0};return null}return strain.id===a.id&&strain.n>=15||S.snap.testScenario?{a,b}:null}
 function tickGpu(){const a=cards().find(c=>c.load>=90);strain=a?{id:a.id,n:strain.id===a.id?strain.n+1:1}:{id:'',n:0};$('nav [data-page=gpus]').hidden=!cards().length}
-const canMove=(p,c)=>!watching()&&c.integrated&&p.exe&&p.name!=='MaxaPCStatus'&&p.exe.toLowerCase()!=='dwm.exe'&&!S.moved.some(m=>m.toLowerCase()===p.exe.replace(/\.exe$/i,'').toLowerCase())&&cards().some(x=>x!==c&&!x.integrated);
+// Преди средата на 2018 г. драйверите сами избират картата и не гледат настройката на Windows.
+const newDrivers=()=>cards().every(c=>c.driverDate>='2018-07');
+// На коя карта работи сега преместената програма: там, където товари най-много.
+function movedNow(n){let best=null,load=0;for(const c of cards())for(const p of c.programs)if(p.exe?.replace(/\.exe$/i,'').toLowerCase()===n.toLowerCase()&&p.load>load){best=c;load=p.load}return best?T(best.integrated?'gpu.now.no':'gpu.now.yes',{b:maker(best)}):T('gpu.now.idle')}
+const canMove=(p,c)=>!watching()&&newDrivers()&&c.integrated&&p.exe&&p.name!=='MaxaPCStatus'&&p.exe.toLowerCase()!=='dwm.exe'&&!S.moved.some(m=>m.toLowerCase()===p.exe.replace(/\.exe$/i,'').toLowerCase())&&cards().some(x=>x!==c&&!x.integrated);
 function paintGpus(){const b=$('#gpus');if(!S.snap||S.page!=='gpus')return;const g=cards(),h=gpuHint(),key=JSON.stringify([g,!!h,S.moved,S.other]);if(key===gpuKey)return;gpuKey=key;const at=document.activeElement?.dataset?.k;b.replaceChildren();el('h1','',T('gpus.title'),b);
  if(h){const x=el('div','prob note',null,b),p=h.a.programs.find(p=>canMove(p,h.a));el('b','',T('gpu.hint',{a:maker(h.a),n:Math.round(h.a.load),b:maker(h.b)}),x);if(p)el('p','',T('gpu.hint.advice',{p:p.name,b:maker(h.b)}),x)}
  if(!g.length)el('p','dim',T('cannotCheck'),b);const w=el('div','disks gpus',null,b);
@@ -85,7 +89,7 @@ function paintGpus(){const b=$('#gpus');if(!S.snap||S.page!=='gpus')return;const
   if(c.advice){el('p','health',T('gpu.found'),a);const y=el('button','stop',T('gpu.why'),a);y.dataset.k='why'+c.id;y.onclick=()=>gpuAdvice(c)}
   else if(!c.programs.length)el('p','dim',T('gpu.quiet'),a);
   if(c.programs.length){const l=el('div','users',null,a);for(const p of c.programs){const r=el('div','u',null,l);el('span','n',p.name,r).title=p.name;el('b','',p.load<9.95?fix(p.load,1)+'%':pct(p.load),r);if(canMove(p,c)){const to=g.find(x=>x!==c&&!x.integrated),m=el('button','stop',T('gpu.move',{b:maker(to)}),r);m.dataset.k=c.id+p.exe;m.onclick=()=>moveDialog(p,to)}}}}
- if(S.moved.length&&!watching()){el('h3','',T('gpu.moved'),b);for(const n of S.moved){const r=el('div','line',null,b);el('span','',n,r);const x=el('button','stop',T('gpu.back'),r);x.dataset.k='back'+n;x.onclick=()=>post({type:'gpuMove',name:n,on:false})}}
+ if(S.moved.length&&!watching()){el('h3','',T('gpu.moved'),b);for(const n of S.moved){const r=el('div','line',null,b);el('span','',n+' – '+movedNow(n),r);const x=el('button','stop',T('gpu.back'),r);x.dataset.k='back'+n;x.onclick=()=>post({type:'gpuMove',name:n,on:false})}}
  if(at)b.querySelector(`[data-k="${CSS.escape(at)}"]`)?.focus()}
 let gpuKey='';
 // Малкото прозорче: защо не се вижда натоварването и какво има смисъл да се направи точно за тази карта.
