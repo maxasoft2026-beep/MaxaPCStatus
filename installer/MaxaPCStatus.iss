@@ -125,20 +125,54 @@ begin
   end;
 end;
 
-// Програмата тръгва с Windows и обикновено работи: без това процесът, файловете и данните ѝ остават след махането.
-procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+// Помощникът за мрежата работи с права на администратор и пътят му не се вижда. Той спира сам, щом програмата я няма.
+function Helpers: Integer;
+var
+  Wmi: Variant;
+begin
+  Result := 0;
+  try
+    Wmi := CreateOleObject('WbemScripting.SWbemLocator');
+    Result := Wmi.ConnectServer('.', 'root\cimv2').ExecQuery('SELECT * FROM Win32_Process WHERE Name = ''MaxaPCStatus.exe'' AND ExecutablePath IS NULL').Count;
+  except
+    Log('Helpers: ' + GetExceptionMessage);
+  end;
+end;
+
+// Polite: програмата знае --krai (от 0.14.3) и се затваря сама.
+procedure CloseProgram(const Polite: Boolean);
 var
   Code, I: Integer;
 begin
-  if (CurUninstallStep <> usUninstall) or (Running(False) = 0) then Exit;
-  Exec(ExpandConstant('{app}\MaxaPCStatus.exe'), '--krai', '', SW_HIDE, ewNoWait, Code);
-  for I := 1 to 20 do begin
-    Sleep(500);
-    if Running(False) = 0 then Break;
-  end;
+  if Running(False) = 0 then Exit;
+  if Polite then Exec(ExpandConstant('{app}\MaxaPCStatus.exe'), '--krai', '', SW_HIDE, ewNoWait, Code);
+  if Polite then
+    for I := 1 to 20 do begin
+      Sleep(500);
+      if Running(False) = 0 then Break;
+    end;
   if Running(True) > 0 then Log('Stopped by force');
+  for I := 1 to 20 do begin
+    if Helpers = 0 then Break;
+    Sleep(500);
+  end;
   // Прозорецът (WebView2) пуска файловете си малко след програмата.
   Sleep(2000);
+end;
+
+// Програмата тръгва с Windows и обикновено работи: без това процесът, файловете и данните ѝ остават след махането.
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then CloseProgram(True);
+end;
+
+// Windows не може да затвори помощника вместо нас и обновяването се отказваше, докато се мери мрежата.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  V: Int64;
+begin
+  Result := '';
+  CloseProgram(GetPackedVersion(ExpandConstant('{app}\MaxaPCStatus.exe'), V) and (ComparePackedVersion(V, PackVersionComponents(0, 14, 3, 0)) >= 0));
 end;
 
 function WantsTray: Boolean;
